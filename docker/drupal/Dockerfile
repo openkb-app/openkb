@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # openkb-drupal: FrankenPHP serving Drupal on :8080, plus drush and composer.
 
-FROM dunglas/frankenphp:1.14.0-php8.3-alpine@sha256:9da795f599861c7d3ca4fdb265b64b0d051b2de9cacd6387f256ec589654f839 AS base
+FROM dunglas/frankenphp:1.14.1-php8.3-alpine@sha256:b5ef57c2de9f02adc6ab1eab10fe1ac7a4c159d0ee6716d434e2f502d2a0f73e AS base
 
 RUN install-php-extensions apcu gd intl opcache pdo_mysql zip \
  && apk --no-cache upgrade \
