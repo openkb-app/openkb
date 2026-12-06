@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   accountItemIcon,
+  isLogoutItem,
   renderableAccountItems,
   signInItem,
   type AccountMenuItem,
@@ -50,6 +51,14 @@ describe('accountItemIcon', () => {
 
   it('falls back for an item Drupal added', () => {
     expect(accountItemIcon(item({ relative: '/handbook' }))).toBe('i-lucide-circle-user')
+  })
+})
+
+describe('isLogoutItem', () => {
+  it('reads the target, not the plugin id', () => {
+    expect(isLogoutItem(item())).toBe(true)
+    expect(isLogoutItem(SIGNED_OUT)).toBe(false)
+    expect(isLogoutItem(MY_ACCOUNT)).toBe(false)
   })
 })
 

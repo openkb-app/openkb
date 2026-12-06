@@ -6,8 +6,8 @@
  *
  * The menu items are Drupal's `account` menu, fetched with the connector's
  * menu support exactly as the Lupus Decoupled starter's account navigation
- * does. Nothing about signing out is reimplemented here: "Log out" is the link
- * Drupal delivers, carrying the CSRF token `user.logout` requires, and
+ * does. Nothing about signing out is reimplemented here: "Log out" goes to the
+ * URL Drupal delivers, carrying the CSRF token `user.logout` requires, and
  * following it is an ordinary page load. That request reaches Drupal through
  * the same CE proxy every page uses, so Drupal ends the session, expires its
  * own session cookie through the proxy's passed-through `Set-Cookie`, and
@@ -28,12 +28,20 @@
  * state — the auth middleware normally keeps anonymous sessions off these
  * pages, but a session can expire between SSR and this fetch.
  *
+ * Before following "Log out", the account's offline copies are deleted, so the
+ * next account on this browser cannot read them. With edits the server never
+ * acknowledged, or a page whose leave-page prompt would ask, the copies are
+ * deleted only once the user confirms, and the browser's leave-page prompt
+ * does not ask again. "Log out" is a menu button,
+ * so no click opens the logout URL around the clean-up.
+ *
  * Opening on hover is `HoverDropdownMenu`'s, not this component's.
  */
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { ConfigProvider } from 'reka-ui'
-import { accountItemIcon, signInItem, type AccountMenuItem } from '#shared/utils/account-menu'
+import { accountItemIcon, isLogoutItem, signInItem, type AccountMenuItem } from '#shared/utils/account-menu'
 import { backendUrl } from '#shared/utils/user'
+import { deleteOfflineCopies, offlineCopiesOf } from '~/utils/offline-copies'
 
 withDefaults(defineProps<{
   /** Show the account name next to the avatar (the sidebar footer variant). */
@@ -88,20 +96,89 @@ const helpItems: DropdownMenuItem[] = [{
 }]
 
 const items = computed<DropdownMenuItem[][]>(() => [
-  [{ label: name.value ?? 'Account', type: 'label' }],
+  [{ label: name.value ?? 'Account', type: 'label' as const }],
   helpItems,
   accountItems.value,
-  accountMenu.value.map(item => ({
-    label: item.title,
-    icon: accountItemIcon(item),
-    // A full page load, not a router navigation: the SSR pass is what carries
-    // the session cookie to Drupal, and only a real request re-runs it. A
-    // client-side route change would neither reach Drupal nor clear the
-    // killed session's payload off the screen.
-    to: item.relative,
-    external: true,
-  })),
+  accountMenu.value.map((item): DropdownMenuItem => isLogoutItem(item)
+    ? {
+        label: item.title,
+        icon: accountItemIcon(item),
+        onSelect: () => logOutDeletingOfflineCopies(item.relative),
+      }
+    : {
+        label: item.title,
+        icon: accountItemIcon(item),
+        // A full page load, not a router navigation: the SSR pass is what carries
+        // the session cookie to Drupal, and only a real request re-runs it.
+        to: item.relative,
+        external: true,
+      }),
 ].filter(group => group.length > 0))
+
+// Shared by both menus: a click during a running logout starts no second one.
+const loggingOut = useState('user-menu-logging-out', () => false)
+
+/**
+ * Deletes this account's offline copies, then loads the logout URL.
+ *
+ * - Asks first when unsaved edits would go: copies the server never
+ *   acknowledged, or a page whose leave-page prompt would ask. Only a
+ *   cancelled confirm keeps the session and the copies.
+ * - A copy that cannot be read or deleted does not keep the session. Without a
+ *   uid there are no copies (`mirrorKey()`).
+ * - The in-flight flag stays set until the page unloads; a back/forward
+ *   restore clears it.
+ */
+async function logOutDeletingOfflineCopies(href: string): Promise<void> {
+  if (loggingOut.value) {
+    return
+  }
+  loggingOut.value = true
+  try {
+    const confirmed = await confirmAndDeleteOfflineCopies()
+    if (!confirmed) {
+      loggingOut.value = false
+      return
+    }
+  }
+  catch (error) {
+    loggingOut.value = false
+    throw error
+  }
+  window.addEventListener('pageshow', () => {
+    loggingOut.value = false
+  }, { once: true })
+  window.location.assign(href)
+}
+
+/**
+ * Asks before unsaved edits are lost, then deletes the account's copies.
+ *
+ * Returns false when the user cancels. An accepted question is not asked
+ * again by the leave-page prompt.
+ */
+async function confirmAndDeleteOfflineCopies(): Promise<boolean> {
+  const account = uid.value
+  const copies = account == null ? [] : await offlineCopiesOf(account)
+  const unsynced = copies.filter(copy => copy.unsynced).length
+  if (unsynced > 0 || hasDirtyBeforeUnloadGuards()) {
+    if (!window.confirm(unsavedLogoutQuestion(unsynced))) {
+      return false
+    }
+    skipBeforeUnloadGuards()
+  }
+  await deleteOfflineCopies(copies)
+  return true
+}
+
+/** The question asked before a logout loses unsaved edits. */
+function unsavedLogoutQuestion(unsyncedPages: number): string {
+  if (unsyncedPages === 0) {
+    return 'This page has changes that are not saved yet. Logging out leaves them unsaved. Log out?'
+  }
+  const where = unsyncedPages === 1 ? '1 page' : `${unsyncedPages} pages`
+  return `This browser holds edits to ${where} that never reached the server. Logging out deletes them. Log out?`
+}
 
 const signIn = computed<AccountMenuItem | undefined>(() => signInItem(accountMenu.value))
 

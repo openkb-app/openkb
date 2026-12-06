@@ -6,8 +6,9 @@ import type { AwarenessPeerState } from '#shared/utils/presence'
 import { isNoEditAccessReason } from '#shared/utils/collab-auth'
 import { deletedAtOf } from '#shared/utils/collab-meta'
 import { batchRemoteUpdates } from '~/editor/collab-batching'
-import { serializeDocToMarkdown } from '~/comark/markdown-engine'
 import { isAuthFailedStatus } from '~/utils/node-chrome'
+import { compareKeptCopy, type KeptCopyBlock } from '~/editor/kept-copy-blocks'
+import { UNSYNCED_SINCE_KEY, rememberOfflineCopy } from '~/utils/offline-copies'
 
 // 'live': the socket is open and this connection has synced, so the editor
 // holds the server's document.
@@ -23,9 +24,6 @@ export type LiveStatus = 'connecting' | 'live' | 'offline' | 'auth-error' | 'no-
 export function editorAcceptsInput(hydrated: boolean, status: LiveStatus): boolean {
   return hydrated && !isAuthFailedStatus(status)
 }
-
-/** Mirror meta key: when the oldest edit the server has not acknowledged was made. */
-export const UNSYNCED_SINCE_KEY = 'unsynced_since'
 
 /** How long the first sync waits for IndexedDB before opening without a mirror. */
 export const MIRROR_OPEN_TIMEOUT_MS = 3000
@@ -43,27 +41,12 @@ export interface LiveCollabOptions {
   ydoc: Y.Doc
   /** Document name on the Hocuspocus server, e.g. `node:42`. */
   name: string
-  /** IndexedDB database name for the local mirror, from {@link mirrorKey}.
+  /** IndexedDB database name for the local mirror, from `mirrorKey()`.
    *  Read on mount; `null` runs without a mirror. */
   localKey: MaybeRefOrGetter<string | null>
   /** The mirror key of the account the session acts as now. Asked on every
    *  authentication; another answer than the mounted key drops the mirror. */
   currentLocalKey: () => Promise<string | null>
-}
-
-/**
- * The mirror's database name, or `null` without a uid.
- *
- * - Per page, so offline edits to page A don't clobber page B.
- * - Per user, so a shared browser profile never hands one user's unsaved
- *   edits to another. Users without a known uid would share one mirror, so
- *   they get none.
- */
-export function mirrorKey(nid: number, uid: number | null | undefined): string | null {
-  if (!uid) {
-    return null
-  }
-  return `openkb-node-${nid}-${uid}`
 }
 
 /**
@@ -152,8 +135,9 @@ export function useLiveCollab(options: LiveCollabOptions) {
     return confirmLeave()
   })
 
-  /** Opens the mirror on the doc. */
+  /** Opens the mirror on the doc, and notes its name for the logout clean-up. */
   function openMirror(key: string): void {
+    rememberOfflineCopy(key)
     persistence.value = new IndexeddbPersistence(key, options.ydoc)
   }
 
@@ -281,12 +265,14 @@ export function useLiveCollab(options: LiveCollabOptions) {
     }
   }
 
-  /** The kept copy's body as Markdown, for copying back. */
-  async function keptCopyMarkdown(): Promise<string> {
+  /** The kept copy's blocks as Markdown, each marked by how it differs from the page. */
+  async function keptCopyBlocks(): Promise<KeptCopyBlock[]> {
     if (!keptDoc) {
-      return ''
+      return []
     }
-    return serializeDocToMarkdown(yXmlFragmentToProsemirrorJSON(keptDoc.getXmlFragment('default')))
+    const copy = yXmlFragmentToProsemirrorJSON(keptDoc.getXmlFragment('default'))
+    const page = yXmlFragmentToProsemirrorJSON(options.ydoc.getXmlFragment('default'))
+    return compareKeptCopy(copy, page)
   }
 
   /** Deletes the kept copy; the page's own edits are mirrored from then on. */
@@ -409,7 +395,7 @@ export function useLiveCollab(options: LiveCollabOptions) {
     deleted,
     mirrorEnabled,
     keptCopy,
-    keptCopyMarkdown,
+    keptCopyBlocks,
     discardKeptCopy,
   }
 }
@@ -421,6 +407,7 @@ export function useLiveCollab(options: LiveCollabOptions) {
 async function loadMirror(localKey: string): Promise<{ doc: Y.Doc, persistence: IndexeddbPersistence } | null> {
   const doc = new Y.Doc()
   let persistence: IndexeddbPersistence
+  rememberOfflineCopy(localKey)
   try {
     persistence = new IndexeddbPersistence(localKey, doc)
   }

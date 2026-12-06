@@ -531,7 +531,7 @@ useHead(() => ({
       <EditorKeptCopyBanner
         v-if="session?.keptCopy.value"
         :since="session.keptCopy.value.since"
-        :read-copy="session.keptCopyMarkdown"
+        :read-copy="session.keptCopyBlocks"
         @discard="session.discardKeptCopy"
       />
 

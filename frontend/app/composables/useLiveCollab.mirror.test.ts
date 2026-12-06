@@ -5,7 +5,8 @@ import { createApp, defineComponent, h, onBeforeUnmount, onMounted, ref, toValue
 import * as Y from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
-import { MIRROR_OPEN_TIMEOUT_MS, mirrorKey, useLiveCollab } from './useLiveCollab'
+import { mirrorKey } from '~/utils/offline-copies'
+import { MIRROR_OPEN_TIMEOUT_MS, useLiveCollab } from './useLiveCollab'
 
 interface ProviderOptions {
   onSynced: () => void
@@ -225,7 +226,10 @@ describe('useLiveCollab offline mirror', () => {
     expect(fragmentText(fresh)).toBe('Text Drupal holds.')
     expect(second.session.keptCopy.value!.since).toBeGreaterThanOrEqual(typedAt)
     expect(second.session.mirrorEnabled.value).toBe(false)
-    expect(await second.session.keptCopyMarkdown()).toContain('Typed offline.')
+    expect(await second.session.keptCopyBlocks()).toEqual([
+      { markdown: 'Old text.', change: 'missing' },
+      { markdown: 'Typed offline.', change: 'missing' },
+    ])
     second.unmount()
 
     // Still kept on the next open.

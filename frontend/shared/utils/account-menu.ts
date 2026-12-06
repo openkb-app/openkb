@@ -44,9 +44,14 @@ export function renderableAccountItems(
  */
 export function accountItemIcon(item: AccountMenuItem): string {
   const path = item.relative.split('?')[0] ?? ''
-  if (path.startsWith('/user/logout')) return 'i-lucide-log-out'
+  if (isLogoutItem(item)) return 'i-lucide-log-out'
   if (path.startsWith('/user/login')) return 'i-lucide-log-in'
   return 'i-lucide-circle-user'
+}
+
+/** Whether the item ends the session: read off where it goes, as for the icon. */
+export function isLogoutItem(item: AccountMenuItem): boolean {
+  return (item.relative.split('?')[0] ?? '').startsWith('/user/logout')
 }
 
 /** The item that starts a session, for the signed-out chrome. */

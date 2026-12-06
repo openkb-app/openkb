@@ -218,7 +218,7 @@ export async function useEditorSession(
 
   const {
     provider, liveStatus, peers, awarenessStates, synced, deleted: deletedRemotely,
-    keptCopy, keptCopyMarkdown, discardKeptCopy,
+    keptCopy, keptCopyBlocks, discardKeptCopy,
   } = useLiveCollab({
     ydoc,
     name: docName.value,
@@ -1401,7 +1401,7 @@ export async function useEditorSession(
     synced,
     deletedRemotely,
     keptCopy,
-    keptCopyMarkdown,
+    keptCopyBlocks,
     discardKeptCopy,
     commitStatus,
     commitError,
