@@ -45,6 +45,12 @@ const recent = computed(() =>
 
 const settingsOpen = ref(false)
 const query = ref('')
+// Hydration resets the box to `query`: keep what was typed before it.
+const queryInputId = useId()
+onBeforeMount(() => {
+  const typed = (document.getElementById(queryInputId) as HTMLInputElement | null)?.value
+  if (typed) query.value = typed
+})
 
 function search() {
   void navigateTo({ path: '/search', query: { q: query.value.trim(), space: slug.value } })
@@ -103,6 +109,7 @@ function search() {
         >
           <input type="hidden" name="space" :value="slug">
           <UInput
+            :id="queryInputId"
             v-model="query"
             name="q"
             class="min-w-[220px] flex-1"
