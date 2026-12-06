@@ -100,7 +100,8 @@ loopback address.
 Updating is one command, `docker compose pull && docker compose up -d`: it
 fetches what `OPENKB_TAG` names now. Run the `curl` line above before it
 to also move MariaDB and OpenSearch to the versions the newest release was
-tested with. Database updates run at <http://localhost:8643/update.php>, as
+tested with. A newer OpenSearch cannot be undone without rebuilding the
+search index. Database updates run at <http://localhost:8643/update.php>, as
 [`docs/self-hosting.md`](https://github.com/openkb-app/openkb/blob/1.x/docs/self-hosting.md#updating)
 describes.
 
