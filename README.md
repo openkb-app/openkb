@@ -65,7 +65,7 @@ The rest is as in [Try it in five minutes](#try-it-in-five-minutes). [`docs/self
 
 **Outside containers.** Running the backend and the frontend on your own hosting is advanced. It is for people who run Drupal and Nuxt themselves; the images are what the release tests run.
 
-- Backend: a Composer-managed Drupal 11 project ([`composer.json`](composer.json), [`web/`](web/), the `drupal/openkb` module from [drupal.org](https://www.drupal.org/project/openkb)). PHP 8.3, MariaDB, an OpenSearch 3 cluster. [`scripts/site-install.sh`](scripts/site-install.sh) installs, [`scripts/site-update.sh`](scripts/site-update.sh) updates. See [Drupal's requirements](https://www.drupal.org/docs/getting-started/system-requirements).
+- Backend: a Composer-managed Drupal 11 project ([`composer.json`](composer.json), [`web/`](web/), the `drupal/openkb` module from [drupal.org](https://www.drupal.org/project/openkb)). PHP 8.4 (`drupal/openkb` requires it, above Drupal 11's minimum of 8.3), MariaDB, an OpenSearch 3 cluster. [`scripts/site-install.sh`](scripts/site-install.sh) installs, [`scripts/site-update.sh`](scripts/site-update.sh) updates. See [Drupal's requirements](https://www.drupal.org/docs/getting-started/system-requirements).
 - Frontend: a Nuxt 4 application ([`frontend/`](frontend/)), `npm run build`, one long-lived Node 22 process with a persistent `frontend/var/`. See the [Nuxt](https://nuxt.com/docs/getting-started/deployment) and [Nitro](https://nitro.build/deploy) deployment guides and the constraints in [`docs/self-hosting.md`](docs/self-hosting.md#hosting-the-collaboration-server).
 - The two halves talk as any [Lupus Decoupled](https://lupus-decoupled.org/get-started/how-it-works) site does.
 

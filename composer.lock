@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6019fc567214fe0389d5ae2d2b768458",
+    "content-hash": "e26d18f68273fc8706d5d3d2218578ba",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -4433,11 +4433,11 @@
         },
         {
             "name": "drupal/openkb",
-            "version": "1.0.0-beta5",
+            "version": "1.x-dev",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/openkb.git",
-                "reference": "09cc5c73913372f0a276133a281cb282c14c4317"
+                "reference": "9a4573411017a7b9e91ae8d869518e6a4da8b256"
             },
             "require": {
                 "drupal/ai": "^1.5.3",
@@ -4463,7 +4463,7 @@
                 "drupal/tool": "1.0.0-beta12",
                 "drupal/tool_belt": "1.0.0-alpha7",
                 "drupal/userprotect": "^1.4.0",
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "drupal/ai_provider_anthropic": "^1.2.2",
@@ -4471,45 +4471,46 @@
                 "drupal/ai_provider_openai": "1.3.0-beta3",
                 "drupal/trash": "^3.1.1"
             },
+            "default-branch": true,
             "type": "drupal-module",
             "extra": {
                 "composer-exit-on-patch-failure": true,
                 "patches": {
                     "drupal/ai": {
-                        "OKB-309: Embed nothing for a lexical_only query. The ai_search backend embeds the query's keys before every search and only reaches a provider's vectorSearch() when it holds a vector, so a search that wants the lexical arm alone still costs an embeddings call. The option is passed through instead, and the provider answers it off the index's own text fields. Against 1.5.3. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_search-lexical-only-skips-the-embedding.patch",
-                        "OKB-451: Type a topic guardrail's llm_config like ai.provider_config's config (ignore). The settings form is the ai_provider_configuration element and stores the selected provider's configuration there (reasoning_effort, temperature, ...); the empty mapping makes every key missing schema. Against 1.5.3. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai-guardrail-llm-config-schema.patch"
+                        "OKB-309: Embed nothing for a lexical_only query. The ai_search backend embeds the query's keys before every search and only reaches a provider's vectorSearch() when it holds a vector, so a search that wants the lexical arm alone still costs an embeddings call. The option is passed through instead, and the provider answers it off the index's own text fields. Against 1.5.3. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_search-lexical-only-skips-the-embedding.patch",
+                        "OKB-451: Type a topic guardrail's llm_config like ai.provider_config's config (ignore). The settings form is the ai_provider_configuration element and stores the selected provider's configuration there (reasoning_effort, temperature, ...); the empty mapping makes every key missing schema. Against 1.5.3. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai-guardrail-llm-config-schema.patch"
                     },
                     "drupal/ai_provider_openai": {
-                        "OKB-451: Treat gpt-6 models as reasoning models. isReasoningModel() matches gpt-5* and the o-series only, so reasoning_effort is never sent for a gpt-6 model and the API applies its own default, medium. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_provider_openai-gpt-6-reasoning-model.patch"
+                        "OKB-451: Treat gpt-6 models as reasoning models. isReasoningModel() matches gpt-5* and the o-series only, so reasoning_effort is never sent for a gpt-6 model and the API applies its own default, medium. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_provider_openai-gpt-6-reasoning-model.patch"
                     },
                     "drupal/ai_vdb_provider_opensearch": {
-                        "OKB-295: Map every stored field as a keyword. createCollection() declares only the vector, so the item keys and the strategy's attributes are dynamically mapped as analyzed text — no `term` filter matches one, which also leaves deleteItems() matching nothing and duplicating every chunk on reindex. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-attributes-mapped-as-keywords.patch",
-                        "OKB-295: Store a row under its own id, scoped by index, and delete it by the same scope, surviving a concurrent save. insertIntoCollection() mints a uniqid() for every row, so nothing a reindex writes can replace what is there; the collection belongs to the server, so the index has to be part of the id. deleteItems() then removes by drupal_entity_id alone, which takes a second index's rows for the same entity with it, and runs delete_by_query without `conflicts` or `refresh`, so a row whose version moved while another save was indexing the same page fails the whole request — a 500 on the save — and the rows it did delete are invisible to the next one. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-chunk-id-as-document-id.patch",
-                        "OKB-295: Answer one bool filter list from prepareFilters(). It writes the index id into the clause the condition group built, which puts either two fields in one `term` or a `term` beside a `bool`; OpenSearch rejects both, so any query carrying a condition fails. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-one-bool-filter-list.patch",
-                        "OKB-295: List only the provider's own collections. getCollections() answers every index in the cluster, under its prefixed name, so foreign indices are offered as collections and the names it returns cannot be passed back to createCollection() or dropCollection(). An index made before the marker is recognised by its vector field. Applies on top of the keyword-mapping patch, whose comment is in its context. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-own-collections-only.patch",
-                        "OKB-295: Answer the stored row on the read path. vectorSearch() narrows `_source` to the output_fields ai_search asks for — id, drupal_entity_id, drupal_long_id, content — so every attribute the embedding strategy stored is dropped before the result item is built and a consumer can neither render nor cite one. Applies on top of the collections patch. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-stored-row-on-the-read-path.patch",
-                        "OKB-306: Search a collection on both arms at once. vectorSearch() only ever issues a kNN clause, so a term a section spells out is unreachable unless the embedding places it near. Where a site declares an analyzed text field on the new CollectionMappingEvent, one hybrid query runs a match clause beside the kNN one, a search pipeline fuses the scores, a vector_min_score option floors the kNN arm, and highlight fragments come back on the row, marked with private-use characters no stored text carries. The match clause mirrors the parsed keys' conjunction, and an excluded key goes into the filter both arms share rather than into a clause of either. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-hybrid-knn-and-match.patch",
-                        "OKB-309: Run the match clause on its own where a query asks for it. vectorSearch() always issues a kNN clause, so a caller that wants the lexical arm alone — a title prefix offered while someone types, where an embedding costs a provider call and a fragment embeds to noise — has no way to ask for it. A `lexical_only` query option answers off the analyzed text fields the CollectionMappingEvent declares, with no kNN clause and no search pipeline, and its value names the OpenSearch match type (`bool_prefix` for a prefix match). Applies on top of the hybrid patch. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-lexical-only-query.patch",
-                        "OKB-311: List a collection through the lexical-only path. A `lexical_only` query with the `match_all` match type matches no keys at all, so a caller with nothing to rank by — an agent asking for the newest pages of a space — reads the rows the filters leave without embedding a query, `vectorSearch()` passes that arm's own sorts down as the OpenSearch `sort` so the order is the caller's, and a `collapse` key names the attribute the listing answers one row per, so its `size` counts groups. Applies on top of the lexical-only patch. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/ai_vdb_provider_opensearch-listing-query.patch"
+                        "OKB-295: Map every stored field as a keyword. createCollection() declares only the vector, so the item keys and the strategy's attributes are dynamically mapped as analyzed text — no `term` filter matches one, which also leaves deleteItems() matching nothing and duplicating every chunk on reindex. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-attributes-mapped-as-keywords.patch",
+                        "OKB-295: Store a row under its own id, scoped by index, and delete it by the same scope, surviving a concurrent save. insertIntoCollection() mints a uniqid() for every row, so nothing a reindex writes can replace what is there; the collection belongs to the server, so the index has to be part of the id. deleteItems() then removes by drupal_entity_id alone, which takes a second index's rows for the same entity with it, and runs delete_by_query without `conflicts` or `refresh`, so a row whose version moved while another save was indexing the same page fails the whole request — a 500 on the save — and the rows it did delete are invisible to the next one. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-chunk-id-as-document-id.patch",
+                        "OKB-295: Answer one bool filter list from prepareFilters(). It writes the index id into the clause the condition group built, which puts either two fields in one `term` or a `term` beside a `bool`; OpenSearch rejects both, so any query carrying a condition fails. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-one-bool-filter-list.patch",
+                        "OKB-295: List only the provider's own collections. getCollections() answers every index in the cluster, under its prefixed name, so foreign indices are offered as collections and the names it returns cannot be passed back to createCollection() or dropCollection(). An index made before the marker is recognised by its vector field. Applies on top of the keyword-mapping patch, whose comment is in its context. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-own-collections-only.patch",
+                        "OKB-295: Answer the stored row on the read path. vectorSearch() narrows `_source` to the output_fields ai_search asks for — id, drupal_entity_id, drupal_long_id, content — so every attribute the embedding strategy stored is dropped before the result item is built and a consumer can neither render nor cite one. Applies on top of the collections patch. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-stored-row-on-the-read-path.patch",
+                        "OKB-306: Search a collection on both arms at once. vectorSearch() only ever issues a kNN clause, so a term a section spells out is unreachable unless the embedding places it near. Where a site declares an analyzed text field on the new CollectionMappingEvent, one hybrid query runs a match clause beside the kNN one, a search pipeline fuses the scores, a vector_min_score option floors the kNN arm, and highlight fragments come back on the row, marked with private-use characters no stored text carries. The match clause mirrors the parsed keys' conjunction, and an excluded key goes into the filter both arms share rather than into a clause of either. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-hybrid-knn-and-match.patch",
+                        "OKB-309: Run the match clause on its own where a query asks for it. vectorSearch() always issues a kNN clause, so a caller that wants the lexical arm alone — a title prefix offered while someone types, where an embedding costs a provider call and a fragment embeds to noise — has no way to ask for it. A `lexical_only` query option answers off the analyzed text fields the CollectionMappingEvent declares, with no kNN clause and no search pipeline, and its value names the OpenSearch match type (`bool_prefix` for a prefix match). Applies on top of the hybrid patch. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-lexical-only-query.patch",
+                        "OKB-311: List a collection through the lexical-only path. A `lexical_only` query with the `match_all` match type matches no keys at all, so a caller with nothing to rank by — an agent asking for the newest pages of a space — reads the rows the filters leave without embedding a query, `vectorSearch()` passes that arm's own sorts down as the OpenSearch `sort` so the order is the caller's, and a `collapse` key names the attribute the listing answers one row per, so its `size` counts groups. Applies on top of the lexical-only patch. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/ai_vdb_provider_opensearch-listing-query.patch"
                     },
                     "drupal/core": {
-                        "#3210926: Call to a member function getAlias on null in PathItem->postSave(). Saving a pending revision whose path field carries a pid for an alias entity that is gone fatals; the guard re-creates the alias instead. Paths are relative to the drupal repository root; composer-patches knows drupal/core takes patch depth 2.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/drupal-core-3210926-pathitem-postsave-missing-alias.patch"
+                        "#3210926: Call to a member function getAlias on null in PathItem->postSave(). Saving a pending revision whose path field carries a pid for an alias entity that is gone fatals; the guard re-creates the alias instead. Paths are relative to the drupal repository root; composer-patches knows drupal/core takes patch depth 2.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/drupal-core-3210926-pathitem-postsave-missing-alias.patch"
                     },
                     "drupal/lupus_ce_renderer": {
-                        "OKB-151: Answer a plain 3xx Response as the CE redirect payload too — a controller answering in PSR-7 (simple_oauth's /oauth/authorize) reaches the response event as a plain Response, so the class check alone lets a raw 302 leave /ce-api for a consumer's HTTP layer to follow server-side. drupal.org issue pending; swap for its patch once merged.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/lupus_ce_renderer-psr7-redirect-as-ce-payload.patch",
-                        "OKB-270: Keep a CE redirect to the destination query parameter relative. Core resolves the destination against the backend host, so a form submitted from the frontend with ?destination= sends the reader to the backend. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/lupus_ce_renderer-destination-relative.patch"
+                        "OKB-151: Answer a plain 3xx Response as the CE redirect payload too — a controller answering in PSR-7 (simple_oauth's /oauth/authorize) reaches the response event as a plain Response, so the class check alone lets a raw 302 leave /ce-api for a consumer's HTTP layer to follow server-side. drupal.org issue pending; swap for its patch once merged.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/lupus_ce_renderer-psr7-redirect-as-ce-payload.patch",
+                        "OKB-270: Keep a CE redirect to the destination query parameter relative. Core resolves the destination against the backend host, so a form submitted from the frontend with ?destination= sends the reader to the backend. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/lupus_ce_renderer-destination-relative.patch"
                     },
                     "drupal/lupus_decoupled": {
-                        "OKB-270: Show a login flood block as a form error on custom elements requests. Core answers it with a bare 403 HTML page, which a frontend cannot show, so the reader never learns the account or IP is blocked. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/lupus_decoupled-user-form-flood-error.patch"
+                        "OKB-270: Show a login flood block as a form error on custom elements requests. Core answers it with a bare 403 HTML page, which a frontend cannot show, so the reader never learns the account or IP is blocked. drupal.org issue pending; swap for its patch once filed.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/lupus_decoupled-user-form-flood-error.patch"
                     },
                     "drupal/mail_login": {
-                        "#3640965, OKB-646: Let the login field take a whole email address. The login form keeps core's 60-character limit for a user name, so an email longer than that is cut in the field and refused on submit, while the password reset form already takes 254. While email login is enabled, the field takes the longer of both limits, as user_pass does. Pending upstream as MR !28; swap for its merge commit once merged.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/mail_login-login-field-email-length.patch"
+                        "#3640965, OKB-646: Let the login field take a whole email address. The login form keeps core's 60-character limit for a user name, so an email longer than that is cut in the field and refused on submit, while the password reset form already takes 254. While email login is enabled, the field takes the longer of both limits, as user_pass does. Pending upstream as MR !28; swap for its merge commit once merged.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/mail_login-login-field-email-length.patch"
                     },
                     "drupal/mcp_server_tool_bridge": {
-                        "OKB-506: Pass a tool's description to its MCP definition as Markup, so the @text placeholder does not HTML-escape the quotes and angle brackets an agent reads in tools/list. Against 1.0.0-beta5. drupal.org issue pending.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/mcp_server_tool_bridge-plain-text-tool-descriptions.patch"
+                        "OKB-506: Pass a tool's description to its MCP definition as Markup, so the @text placeholder does not HTML-escape the quotes and angle brackets an agent reads in tools/list. Against 1.0.0-beta5. drupal.org issue pending.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/mcp_server_tool_bridge-plain-text-tool-descriptions.patch"
                     },
                     "drupal/tool_belt": {
-                        "OKB-615: Add tool_belt_file: a single-use upload URL an agent sends a local file to with curl, so the bytes never pass through the tool call. MR !82 of https://git.drupalcode.org/project/tool_belt/-/work_items/3616238 without its phpstan.neon and cspell hunks. Against 1.0.0-alpha7.": "https://git.drupalcode.org/project/openkb/-/raw/1.x/patches/tool_belt-file-upload-url.patch"
+                        "OKB-615: Add tool_belt_file: a single-use upload URL an agent sends a local file to with curl, so the bytes never pass through the tool call. MR !82 of https://git.drupalcode.org/project/tool_belt/-/work_items/3616238 without its phpstan.neon and cspell hunks. Against 1.0.0-alpha7.": "https://git.drupalcode.org/project/openkb/-/raw/1850f7f2fcde1abb784081f1a68462ce4def2d87/patches/tool_belt-file-upload-url.patch"
                     }
                 }
             },
@@ -4521,7 +4522,7 @@
             "support": {
                 "source": "https://github.com/openkb-app/openkb"
             },
-            "time": "2026-11-26T20:09:28+00:00"
+            "time": "2026-12-06T17:11:06+00:00"
         },
         {
             "name": "drupal/pathauto",
@@ -19596,14 +19597,15 @@
     ],
     "minimum-stability": "dev",
     "stability-flags": {
-        "drupal/ai_provider_mistral": 5
+        "drupal/ai_provider_mistral": 5,
+        "drupal/openkb": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.32"
+        "php": "8.4.28"
     },
     "plugin-api-version": "2.11.0"
 }

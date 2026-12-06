@@ -37,7 +37,7 @@ updates:
       php-deps:
         patterns: ["*"]
   # The base images are pinned as version@digest. Minor and patch releases and
-  # re-pushed digests move here; a major or a PHP line (8.4) is a decision.
+  # re-pushed digests move here; a major or a PHP line (8.5) is a decision.
   # - One PR per image directory: a hand bump of one pin closes only that
   #   image's PR.
   # - Daily: a closed PR comes back the next day, not the next week.

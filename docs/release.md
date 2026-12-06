@@ -97,7 +97,7 @@ The workflow:
 - makes `release/1.2.3` from `v1.2.3`, or continues it for a later revision
 - sets each `image:tag@sha256:…` in `docker/*/Dockerfile` to the tag and
   digest `1.x` pins for the same image and major (Node 22, FrankenPHP 1 on
-  PHP 8.3)
+  PHP 8.4)
 - stops when that changes nothing
 - adds an `Image revision rN` part to the version's `CHANGELOG.md` section
 - commits `release: v1.2.3+rN.`, then tags and pushes `v1.2.3+rN`
