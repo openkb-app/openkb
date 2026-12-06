@@ -14,14 +14,14 @@
  * answers with a redirect the connector follows. Presentation — the avatar
  * chip, the name, the dropdown — is this app's; every href in it is Drupal's.
  *
- * One entry is this app's own page rather than Drupal's: the help page at
- * `/help/shortcuts`, which the account menu is the visible way into.
+ * Two entries are this app's own pages rather than Drupal's menu links:
+ * - the help page at `/help/shortcuts`, which the account menu is the visible
+ *   way into;
+ * - "Edit profile" at `/user/<uid>/edit`, Drupal's account form (name,
+ *   password, picture) rendered in this frontend through the CE API.
  *
- * Two entries address the Drupal backend directly, because Drupal owns those
- * screens and this frontend has no rendering for them: the account form (where
- * the user picture is set) and, for an admin session only, the backend itself.
- * Both are full navigations to the backend origin — one URL the platform
- * already knows, `public.drupalBaseUrl`.
+ * One entry addresses the Drupal backend directly, for an admin session only:
+ * the backend itself, a full navigation to `public.drupalBaseUrl`.
  *
  * An anonymous session gets the menu's sign-in link instead of the dropdown:
  * there is no identity to show and nothing to sign out of. That is a real
