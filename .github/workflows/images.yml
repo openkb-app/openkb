@@ -261,7 +261,9 @@ jobs:
             type=semver,pattern={{version}},value=${{ steps.version.outputs.release }}
             type=ref,event=branch,enable=${{ env.BRANCH_BUILD }}
 
-      # The context and Dockerfile docker-compose.yml builds with.
+      # - The context and Dockerfile docker-compose.yml builds with.
+      # - No layer cache: every publish runs the Dockerfiles' `apk upgrade`
+      #   and takes Alpine's current fixes.
       - name: Build and push
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -277,8 +279,6 @@ jobs:
             REVISION=${{ steps.checkout.outputs.commit }}
           provenance: true
           sbom: true
-          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.platform.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.platform.arch }}
 
       - name: Export the digest
         env:
