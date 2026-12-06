@@ -50,7 +50,9 @@ if [ ! -f "$INSTALLED" ]; then
   # The database decides, never the bootstrap: a site whose bootstrap fails for
   # a transient reason still holds its data, and site-install.sh begins by
   # dropping the database.
-  if ! TABLES=$($DRUSH sql:query "SHOW TABLES" 2>&1); then
+  # The semicolon is needed: Drush lists PostgreSQL's tables only for
+  # "SHOW TABLES;", and psql answers any other query here with no output.
+  if ! TABLES=$($DRUSH sql:query "SHOW TABLES;" 2>&1); then
     echo "openkb-boot: THE DATABASE DID NOT ANSWER, so this boot cannot tell an empty" >&2
     echo "openkb-boot: database from a site of its own and installs nothing. The database" >&2
     echo "openkb-boot: has to exist and be reachable with the credentials in the" >&2

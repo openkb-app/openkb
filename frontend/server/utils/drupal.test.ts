@@ -497,11 +497,31 @@ describe('deleteKbPageWithAuth', () => {
     expect(calls).toEqual(['DELETE http://drupal.test/jsonapi/node/kb_page/u-1'])
   })
 
-  it('retries a deadlock and succeeds', async () => {
+  /** A JSON:API 500 as Drupal answers it: the database message is the `detail`. */
+  function jsonapiError(detail: string): string {
+    return JSON.stringify({ errors: [{ title: 'Internal Server Error', status: '500', detail }] })
+  }
+
+  /**
+   * One case per text `isDeadlock()` recognises. The PostgreSQL one is the
+   * message Drupal's pgsql driver throws on a forced deadlock.
+   */
+  const RETRYABLE = {
+    'MariaDB deadlock': DEADLOCK,
+    'SQLSTATE 40001 alone': 'SQLSTATE[40001]: Serialization failure',
+    'MariaDB error 1213 alone': 'General error: 1213 Deadlock found when trying to get lock',
+    'PostgreSQL deadlock': 'SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected\n'
+      + 'DETAIL:  Process 68 waits for ShareLock on transaction 736; blocked by process 75.\n'
+      + 'Process 75 waits for ShareLock on transaction 734; blocked by process 68.\n'
+      + 'HINT:  See server log for query details.\n'
+      + 'CONTEXT:  while updating tuple (0,1) in relation "node": UPDATE "node" SET "vid"=:db_update_placeholder_0',
+  }
+
+  it.each(Object.entries(RETRYABLE))('retries a %s and succeeds', async (_name, message) => {
     vi.useFakeTimers()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const calls = stubDeleteSequence([
-      { status: 500, text: DEADLOCK },
+      { status: 500, text: jsonapiError(message) },
       { status: 204 },
     ])
     const done = deleteKbPageWithAuth({ Cookie: 'SESS=x' }, 'u-1')
@@ -519,6 +539,16 @@ describe('deleteKbPageWithAuth', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await expect(done).resolves.toBeUndefined()
     vi.useRealTimers()
+  })
+
+  it('does not retry a database error that is no deadlock', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const calls = stubDeleteSequence([
+      { status: 500, text: jsonapiError('SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value') },
+    ])
+    await expect(deleteKbPageWithAuth({ Cookie: 'SESS=x' }, 'u-1'))
+      .rejects.toMatchObject({ statusCode: 503 })
+    expect(calls.filter(c => c.startsWith('DELETE'))).toHaveLength(1)
   })
 
   it('does not retry a non-deadlock failure, and reports it as the class it is', async () => {

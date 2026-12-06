@@ -717,13 +717,20 @@ export async function probeDeleteAccess(event: H3Event, nid: number): Promise<De
 const DELETE_ATTEMPTS = 3
 const DELETE_BACKOFF_MS = 300
 
-/** MariaDB's "retry this transaction" answer, as it reaches us through Drupal. */
+/**
+ * The database's "retry this transaction" answer, as it reaches us through Drupal.
+ *
+ * - MariaDB/MySQL: `SQLSTATE[40001] … 1213 Deadlock found`.
+ * - PostgreSQL: `SQLSTATE[40P01]: Deadlock detected`.
+ */
 function isDeadlock(body: string): boolean {
-  return body.includes('SQLSTATE[40001]') || body.includes('1213 Deadlock found')
+  return body.includes('SQLSTATE[40001]')
+    || body.includes('1213 Deadlock found')
+    || body.includes('SQLSTATE[40P01]')
 }
 
 /**
- * Deletes a kb_page, retrying only on an InnoDB deadlock.
+ * Deletes a kb_page, retrying only on a database deadlock.
  *
  * The collab session is settled before this runs, so the known concurrent
  * writer is gone — but a node is also written by anything else holding it
