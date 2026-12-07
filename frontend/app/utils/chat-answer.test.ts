@@ -264,7 +264,7 @@ describe('sourceRowsFor', () => {
 describe('searchesFor', () => {
   it('reads each search off its tool call, running or answered', () => {
     const searches = searchesFor(turn(
-      call(SEARCH_TOOL, { toolCallId: 'c-1', input: { terms: 'XK-4471B', question: 'Who maintains the coolant pump XK-4471B?' }, output: { success: true, message: '3 result(s)', outputs: { total: 3 } } }),
+      call(SEARCH_TOOL, { toolCallId: 'c-1', input: { terms: 'XK-4471B', question: 'Who maintains the coolant pump XK-4471B?' }, output: { success: true, message: 'The sections matching XK-4471B, best first, are in the hits.', outputs: { hits: [{}, {}, {}] } } }),
       call('tool__openkb_get_page', { input: { path: '/ops/pump' } }),
       call(SEARCH_TOOL, { toolCallId: 'c-2', state: 'input-available', input: { q: 'pump maintenance' }, output: undefined }),
     ))

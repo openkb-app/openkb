@@ -347,12 +347,12 @@ export function searchesFor(m: UIMessage): ToolSearch[] {
       }
       if (!query.terms && !query.question) return []
       // A Tool API result carries the tool's outputs under `outputs`.
-      const total = (run.output as { outputs?: { total?: unknown } } | undefined)?.outputs?.total
+      const hits = (run.output as { outputs?: { hits?: unknown } } | undefined)?.outputs?.hits
       return [{
         toolCallId: run.toolCallId,
         query,
         running: run.running,
-        hits: typeof total === 'number' ? total : undefined,
+        hits: Array.isArray(hits) ? hits.length : undefined,
       }]
     })
 }
