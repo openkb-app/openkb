@@ -7,17 +7,33 @@ import {
   holdAgentSession,
   keepAgentSessionAlive,
   agentSessionRemainingMs,
+  tokenExpiresAt,
 } from './agent-sessions'
-import { AGENT_SESSION_IDLE_MS, AGENT_SESSION_MAX_MS } from './collab-timing'
+import { AGENT_SESSION_IDLE_MS, AGENT_SESSION_MAX_MS, COLLAB_DRUPAL_TIMEOUT_MS } from './collab-timing'
 import type { AgentActor, AgentSession } from './agent-peer'
+
+/** A clock on a whole second, so a JWT `exp` lands exactly. */
+const WHOLE_SECOND = 1_800_000_000_000
 
 const ACTOR: AgentActor = { token: 'tok', uid: 7, name: 'fago', via: 'Claude' }
 
-function stub(documentName = 'node:1') {
+/**
+ * A token lifetime that ends inside the age cap, in whole seconds. Derived
+ * from the configured windows: CI shortens them.
+ */
+const TOKEN_LIFETIME_S = Math.floor(AGENT_SESSION_MAX_MS / 2 / 1000)
+
+function stub(documentName = 'node:1', actor = ACTOR) {
   const leave = vi.fn(async () => {})
   const persist = vi.fn(async () => true)
   const session = { documentName, leave } as unknown as AgentSession
-  return { session, actor: ACTOR, persist, leave }
+  return { session, actor, persist, leave }
+}
+
+/** A JWT-shaped token expiring `seconds` from now. */
+function jwt(seconds: number): string {
+  const claims = { exp: Math.floor(Date.now() / 1000) + seconds }
+  return `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
 }
 
 afterEach(async () => {
@@ -174,6 +190,57 @@ describe('the session registry', () => {
     expect(held.leave).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(200)
     expect(held.leave).toHaveBeenCalledOnce()
+  })
+
+  it('closes when its token expires, however busy it stayed', async () => {
+    vi.useFakeTimers({ now: WHOLE_SECOND })
+    const held = stub('node:1', { ...ACTOR, token: jwt(TOKEN_LIFETIME_S) })
+    await holdAgentSession('k', held)
+    const deadline = WHOLE_SECOND + TOKEN_LIFETIME_S * 1000
+    expect(agentSessionRemainingMs('k')).toBe(deadline - WHOLE_SECOND)
+
+    const step = AGENT_SESSION_IDLE_MS / 2
+    while (Date.now() < deadline - step) {
+      await vi.advanceTimersByTimeAsync(step)
+      expect(await heldAgentSession('k')).not.toBeNull()
+    }
+    await vi.advanceTimersByTimeAsync(deadline - Date.now() - 1)
+    expect(held.leave).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(held.leave).toHaveBeenCalledOnce()
+    // What it took under the valid token is checkpointed as usual.
+    expect(held.persist).toHaveBeenCalledOnce()
+  })
+
+  it('hands out no session once its token expired', async () => {
+    vi.useFakeTimers({ now: WHOLE_SECOND })
+    const held = stub('node:1', { ...ACTOR, token: jwt(TOKEN_LIFETIME_S) })
+    await holdAgentSession('k', held)
+    const deadline = WHOLE_SECOND + TOKEN_LIFETIME_S * 1000
+
+    expect(await heldAgentSession('k', deadline - 1)).not.toBeNull()
+    expect(await heldAgentSession('k', deadline)).toBeNull()
+  })
+
+  it('stays open for one Drupal call on a token about to expire', async () => {
+    vi.useFakeTimers({ now: WHOLE_SECOND })
+    const held = stub('node:1', { ...ACTOR, token: jwt(1) })
+    await holdAgentSession('k', held)
+    // The call is in flight, so the idle window cannot close the session.
+    keepAgentSessionAlive('k')
+
+    await vi.advanceTimersByTimeAsync(COLLAB_DRUPAL_TIMEOUT_MS - 1)
+    expect(held.leave).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(held.leave).toHaveBeenCalledOnce()
+  })
+
+  it('gives a token without a readable `exp` the age cap only', async () => {
+    vi.useFakeTimers()
+    expect(tokenExpiresAt('tok')).toBeNull()
+    expect(tokenExpiresAt('h.not-json.s')).toBeNull()
+    await holdAgentSession('k', stub())
+    expect(agentSessionRemainingMs('k')).toBe(AGENT_SESSION_MAX_MS)
   })
 
   it('holds nothing on a key no session is open for', () => {

@@ -100,7 +100,7 @@ export function waitForChangesTool(): KbTool {
           watch,
           cursor,
           kinds.kinds,
-          // Never past the session's own age cap: the seat goes with it, and
+          // Never past the session's own deadline: the seat goes with it, and
           // answering is what gets it back — the next call rejoins.
           Math.min(seconds * 1_000, MAX_TIMEOUT_SEC * 1_000, remainingMs),
           reader,

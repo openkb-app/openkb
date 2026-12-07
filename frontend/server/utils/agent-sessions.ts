@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { AGENT_SESSION_IDLE_MS, AGENT_SESSION_MAX_MS } from './collab-timing'
+import { AGENT_SESSION_IDLE_MS, AGENT_SESSION_MAX_MS, COLLAB_DRUPAL_TIMEOUT_MS } from './collab-timing'
 import type { AgentActor, AgentSession } from './agent-peer'
 
 /**
@@ -17,19 +17,22 @@ import type { AgentActor, AgentSession } from './agent-peer'
  * account: one account may hold several tokens with different scopes, and a
  * session must never be reusable by a caller who did not earn it.
  *
- * Two lifetimes bound how long one decision may stand:
+ * Three bounds limit how long one decision may stand:
  *
  *   - idle ({@link AGENT_SESSION_IDLE_MS}), reset on every write and suspended
  *     while a call is in flight ({@link keepAgentSessionAlive}) — a thinking
  *     agent keeps its seat, a crashed one gives it up;
  *   - absolute age ({@link AGENT_SESSION_MAX_MS}) — an idle timer alone never
  *     expires a session that keeps writing, and it also caps every idle window,
- *     so the age is the whole session's bound and not the last window's start.
+ *     so the age is the whole session's bound and not the last window's start;
+ *   - the token's expiry — a session closes when its token expires, at the
+ *     earliest one Drupal call after it opened.
  *
- * Either lapse closes the session, and the next write opens a fresh one against
+ * Any of them closes the session, and the next write opens a fresh one against
  * a fresh gate. That is also the revocation bound: a token revoked, or write
  * access withdrawn, mid-session is noticed when the session closes and not
- * before.
+ * before. What the session took until then was written under a valid token and
+ * is checkpointed like any other write.
  */
 
 /** An open session and the authorization it holds. */
@@ -77,14 +80,40 @@ export function agentSessionKey(nid: number, carrier: { token?: string }): strin
   return `${nid}:${createHash('sha256').update(carrier.token ?? '').digest('hex')}`
 }
 
+/** When a JWT access token expires, in ms since the epoch; null when it states none. */
+export function tokenExpiresAt(token: string | undefined): number | null {
+  const payload = token?.split('.')[1]
+  if (!payload) return null
+  try {
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { exp?: unknown }
+    return typeof claims.exp === 'number' ? claims.exp * 1000 : null
+  }
+  catch {
+    return null
+  }
+}
+
+/**
+ * When a session closes, however busy: at its age cap, or when its token
+ * expires. A token without a readable `exp` gets the age cap only.
+ *
+ * Open for at least one Drupal call ({@link COLLAB_DRUPAL_TIMEOUT_MS}), so the
+ * write that opened it lands.
+ */
+function sessionDeadline(entry: OpenSession): number {
+  const tokenExpiry = tokenExpiresAt(entry.actor.token) ?? Infinity
+  const tokenDeadline = Math.max(tokenExpiry, entry.openedAt + COLLAB_DRUPAL_TIMEOUT_MS)
+  return Math.min(entry.openedAt + AGENT_SESSION_MAX_MS, tokenDeadline)
+}
+
 /**
  * A session's timers are its own; none may hold the process open. The window is
- * cut short at the absolute deadline, so a session that writes until just
- * before its age cap still closes at the cap.
+ * cut short at the session's deadline, so a session that writes until just
+ * before it still closes there.
  */
 function idleTimer(key: string, entry: OpenSession, now = Date.now()): ReturnType<typeof setTimeout> {
   const idle = entry.inFlight > 0 ? Infinity : AGENT_SESSION_IDLE_MS
-  const delay = Math.min(idle, entry.openedAt + AGENT_SESSION_MAX_MS - now)
+  const delay = Math.min(idle, sessionDeadline(entry) - now)
   const handle = setTimeout(() => { void lapse(key) }, Math.max(delay, 0))
   ;(handle as { unref?: () => void }).unref?.()
   return handle
@@ -108,7 +137,7 @@ async function lapse(key: string): Promise<void> {
 export async function heldAgentSession(key: string, now = Date.now()): Promise<HeldAgentSession | null> {
   const entry = open.get(key)
   if (!entry) return null
-  if (now - entry.openedAt >= AGENT_SESSION_MAX_MS) {
+  if (now >= sessionDeadline(entry)) {
     await lapse(key)
     return null
   }
@@ -152,13 +181,13 @@ export function keepAgentSessionAlive(key: string): () => void {
 }
 
 /**
- * What is left of a session's absolute age — the longest a call riding it may
- * run, since the cap closes the session under a long-poll and takes the agent's
- * seat with it.
+ * What is left until a session's deadline — the longest a call riding it may
+ * run, since the deadline closes the session under a long-poll and takes the
+ * agent's seat with it.
  */
 export function agentSessionRemainingMs(key: string, now = Date.now()): number {
   const entry = open.get(key)
-  return entry ? Math.max(entry.openedAt + AGENT_SESSION_MAX_MS - now, 0) : AGENT_SESSION_MAX_MS
+  return entry ? Math.max(sessionDeadline(entry) - now, 0) : AGENT_SESSION_MAX_MS
 }
 
 /**
