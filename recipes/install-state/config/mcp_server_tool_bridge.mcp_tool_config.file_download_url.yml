@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - openkb_tools
+      - tool_belt_file
+id: file_download_url
+tool_id: 'tool_belt:file_download_url'
+description: null

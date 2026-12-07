@@ -31,7 +31,7 @@ field_settings:
   contributors:
     label: Contributors
     datasource_id: 'entity:node'
-    property_path: 'field_contributors:entity:name'
+    property_path: 'field_kb_contributors:entity:name'
     type: string
   created:
     label: 'Authored on'
@@ -50,7 +50,7 @@ field_settings:
   owner:
     label: Owner
     datasource_id: 'entity:node'
-    property_path: 'field_owner:entity:name'
+    property_path: 'field_kb_owner:entity:name'
     type: string
   path:
     label: Path
@@ -59,22 +59,22 @@ field_settings:
   space:
     label: Space
     datasource_id: 'entity:node'
-    property_path: 'field_space:entity:label'
+    property_path: 'field_kb_space:entity:label'
     type: string
   space_id:
     label: 'Space ID'
     datasource_id: 'entity:node'
-    property_path: field_space
+    property_path: field_kb_space
     type: string
   summary:
     label: Summary
     datasource_id: 'entity:node'
-    property_path: field_summary
+    property_path: field_kb_summary
     type: text
   tags:
     label: Tags
     datasource_id: 'entity:node'
-    property_path: 'field_tags:entity:name'
+    property_path: 'field_kb_tags:entity:name'
     type: string
   title:
     label: Title
@@ -84,7 +84,7 @@ field_settings:
   type:
     label: Type
     datasource_id: 'entity:node'
-    property_path: field_type
+    property_path: field_kb_type
     type: string
 datasource_settings:
   'entity:node':

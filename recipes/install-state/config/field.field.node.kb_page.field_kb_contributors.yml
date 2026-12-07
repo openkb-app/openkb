@@ -2,10 +2,10 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_contributors
+    - field.storage.node.field_kb_contributors
     - node.type.kb_page
-id: node.kb_page.field_contributors
-field_name: field_contributors
+id: node.kb_page.field_kb_contributors
+field_name: field_kb_contributors
 entity_type: node
 bundle: kb_page
 label: Contributors

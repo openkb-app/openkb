@@ -4,8 +4,8 @@ dependencies:
   module:
     - node
     - options
-id: node.field_type
-field_name: field_type
+id: node.field_kb_type
+field_name: field_kb_type
 entity_type: node
 type: list_string
 settings:

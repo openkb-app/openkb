@@ -1,5 +1,7 @@
 upload_url:
   lifetime: 900
+download_url:
+  lifetime: 300
 download:
   allowed_hosts: {  }
   timeout: 60

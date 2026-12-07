@@ -2,14 +2,12 @@ langcode: en
 status: true
 dependencies:
   module:
-    - node
     - openkb_space
-id: node.field_space
-field_name: field_space
-entity_type: node
-type: entity_reference
-settings:
-  target_type: openkb_space
+id: openkb_space.field_kb_moderation
+field_name: field_kb_moderation
+entity_type: openkb_space
+type: boolean
+settings: {  }
 module: core
 locked: false
 cardinality: 1

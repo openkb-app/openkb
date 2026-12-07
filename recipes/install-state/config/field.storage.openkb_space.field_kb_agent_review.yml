@@ -2,13 +2,12 @@ langcode: en
 status: true
 dependencies:
   module:
-    - node
-id: node.field_block_meta
-field_name: field_block_meta
-entity_type: node
-type: string_long
-settings:
-  case_sensitive: false
+    - openkb_space
+id: openkb_space.field_kb_agent_review
+field_name: field_kb_agent_review
+entity_type: openkb_space
+type: boolean
+settings: {  }
 module: core
 locked: false
 cardinality: 1

@@ -2,12 +2,12 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_type
+    - field.storage.node.field_kb_type
     - node.type.kb_page
   module:
     - options
-id: node.kb_page.field_type
-field_name: field_type
+id: node.kb_page.field_kb_type
+field_name: field_kb_type
 entity_type: node
 bundle: kb_page
 label: Type

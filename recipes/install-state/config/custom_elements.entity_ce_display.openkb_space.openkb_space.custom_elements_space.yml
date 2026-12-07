@@ -3,8 +3,8 @@ status: true
 dependencies:
   config:
     - core.entity_view_mode.openkb_space.custom_elements_space
-    - field.field.openkb_space.openkb_space.field_agent_review
-    - field.field.openkb_space.openkb_space.field_moderation
+    - field.field.openkb_space.openkb_space.field_kb_agent_review
+    - field.field.openkb_space.openkb_space.field_kb_moderation
   module:
     - openkb_schema
     - openkb_space
@@ -18,7 +18,7 @@ customElementName: kb-space
 content:
   agentReview:
     formatter: boolean
-    field_name: field_agent_review
+    field_name: field_kb_agent_review
     is_slot: false
     weight: -4
   id:
@@ -28,7 +28,7 @@ content:
     weight: -9
   moderation:
     formatter: boolean
-    field_name: field_moderation
+    field_name: field_kb_moderation
     is_slot: false
     weight: -5
   name:
