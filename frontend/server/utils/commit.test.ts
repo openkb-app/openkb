@@ -30,6 +30,24 @@ function readsPage(page: unknown): void {
 }
 const commitMock = vi.mocked(commitKbPageWithAuth)
 
+/** Drupal's answer to a write that stored `body` at `changed`. */
+function writes(changed: number, body: string) {
+  return {
+    changed,
+    review: null,
+    files: {},
+    stored: { titleHeading: '', body, title: 'Page', changed, blockMeta: '{"v":1,"blocks":{}}' },
+  }
+}
+
+/** Appends a paragraph to the document's body. */
+function appendParagraph(ydoc: Y.Doc, text: string): void {
+  const paragraph = new Y.XmlElement('paragraph')
+  paragraph.insert(0, [new Y.XmlText(text)])
+  const fragment = ydoc.getXmlFragment('default')
+  fragment.insert(fragment.length, [paragraph])
+}
+
 type Json = Record<string, unknown>
 
 function seed(json: Json): Y.Doc {
@@ -143,6 +161,79 @@ describe('commitDocument', () => {
     expect(meta.get('last_commit_hash')).toBe(res.hash)
     expect(meta.get('last_save_at')).toBe(1234)
     expect(meta.get('last_commit')).toMatchObject({ at: 1234, changed: 200, trigger: 'manual' })
+  })
+
+  it('writes the next checkpoint against the revision it wrote, with no read', async () => {
+    const ydoc = seed(DOC_MARKS)
+    readsPage({ titleHeading: '', body: '', title: 'Page', id: 'uuid-1', nid: 1, changed: 100 } as never)
+    commitMock.mockResolvedValueOnce(writes(200, await serializeYDoc(ydoc)))
+    const arg = { trigger: 'quiet' as const, identity: { token: 'collab' } }
+
+    const first = await commit(hp('node:1', ydoc), 'node:1', arg)
+    expect(first.blockMeta).toBe('{"v":1,"blocks":{}}')
+    appendParagraph(ydoc, 'more')
+    commitMock.mockResolvedValueOnce(writes(300, await serializeYDoc(ydoc)))
+    const second = await commit(hp('node:1', ydoc), 'node:1', arg)
+
+    expect(second.outcome).toBe('committed')
+    expect(readMock).toHaveBeenCalledOnce()
+    expect(commitMock.mock.calls[1]![3]!.basedOnChanged).toBe(200)
+  })
+
+  it('re-reads once when Drupal refuses the revision it wrote as stale', async () => {
+    const ydoc = seed(DOC_MARKS)
+    readsPage({ titleHeading: '', body: '', title: 'Page', id: 'uuid-1', nid: 1, changed: 100 } as never)
+    commitMock.mockResolvedValueOnce(writes(200, await serializeYDoc(ydoc)))
+    const arg = { trigger: 'quiet' as const, identity: { token: 'collab' } }
+    await commit(hp('node:1', ydoc), 'node:1', arg)
+
+    // Somebody else wrote the page meanwhile.
+    appendParagraph(ydoc, 'more')
+    commitMock.mockRejectedValueOnce({ statusCode: 409, data: { conflict: { expected: 200, actual: 250 } } })
+    readsPage({ titleHeading: '', body: 'Their text', title: 'Page', id: 'uuid-1', nid: 1, changed: 250 } as never)
+    const res = await commit(hp('node:1', ydoc), 'node:1', arg)
+
+    expect(res).toMatchObject({ outcome: 'conflict', expected: 200, changed: 250 })
+    expect(readMock).toHaveBeenCalledTimes(2)
+    expect(commitMock).toHaveBeenCalledTimes(2)
+    expect(ydoc.getMap('_meta').get('external_change_detected')).toMatchObject({ actual: 250 })
+  })
+
+  it('writes on a fresh read when the stale refusal was a change to exactly this text', async () => {
+    const ydoc = seed(DOC_MARKS)
+    readsPage({ titleHeading: '', body: '', title: 'Page', id: 'uuid-1', nid: 1, changed: 100 } as never)
+    commitMock.mockResolvedValueOnce(writes(200, await serializeYDoc(ydoc)))
+    const arg = { trigger: 'quiet' as const, identity: { token: 'collab' } }
+    await commit(hp('node:1', ydoc), 'node:1', arg)
+
+    appendParagraph(ydoc, 'more')
+    commitMock.mockRejectedValueOnce({ statusCode: 409, data: { conflict: { expected: 200, actual: 250 } } })
+    // A write whose answer was lost already stored this text.
+    readsPage({ titleHeading: '', body: await serializeYDoc(ydoc), title: 'Page', id: 'uuid-1', nid: 1, changed: 250 } as never)
+    commitMock.mockResolvedValueOnce(writes(300, await serializeYDoc(ydoc)))
+    const res = await commit(hp('node:1', ydoc), 'node:1', { ...arg, hooks: { dirtyChecks: [() => true] } })
+
+    expect(res.outcome).toBe('committed')
+    expect(commitMock).toHaveBeenCalledTimes(3)
+    expect(commitMock.mock.calls[2]![3]!.basedOnChanged).toBe(250)
+  })
+
+  it('reads again once something else moved the session token', async () => {
+    const ydoc = seed(DOC_MARKS)
+    readsPage({ titleHeading: '', body: '', title: 'Page', id: 'uuid-1', nid: 1, changed: 100 } as never)
+    commitMock.mockResolvedValueOnce(writes(200, await serializeYDoc(ydoc)))
+    const arg = { trigger: 'quiet' as const, identity: { token: 'collab' } }
+    await commit(hp('node:1', ydoc), 'node:1', arg)
+
+    // A revert re-seeded the document onto another revision.
+    ydoc.getMap('_meta').set('drupal_changed', 260)
+    appendParagraph(ydoc, 'more')
+    readsPage({ titleHeading: '', body: '', title: 'Page', id: 'uuid-1', nid: 1, changed: 260 } as never)
+    commitMock.mockResolvedValueOnce(writes(300, await serializeYDoc(ydoc)))
+    await commit(hp('node:1', ydoc), 'node:1', arg)
+
+    expect(readMock).toHaveBeenCalledTimes(2)
+    expect(commitMock.mock.calls[1]![3]!.basedOnChanged).toBe(260)
   })
 
   it('is idempotent: unchanged doc (matching hash) writes zero revisions', async () => {

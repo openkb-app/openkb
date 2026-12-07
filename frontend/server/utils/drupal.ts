@@ -474,6 +474,19 @@ export interface CommittedRevision {
   review: ReviewOutcome | null
   /** The file UUIDs the revision holds, per page file field the write named. */
   files: Record<string, string[]>
+  /** The stored revision as Drupal answered it; absent when the answer lacks the body. */
+  stored?: StoredRevision
+}
+
+/** The fields of a stored revision a checkpoint writes against. */
+export interface StoredRevision {
+  /** Body below the title heading. */
+  body: string
+  titleHeading: string
+  title: string
+  changed: number
+  /** Raw `field_kb_block_meta`, as presave stamped it; absent when the answer lacks the attribute. */
+  blockMeta?: string
 }
 
 export interface KbPagePatchExtra {
@@ -515,7 +528,12 @@ export async function commitKbPageWithAuth(
 ): Promise<CommittedRevision> {
   const result = await drupalFetchWithAuth<{
     data?: {
-      attributes?: { changed: string }
+      attributes?: {
+        changed: string
+        title?: string
+        field_kb_body?: { value?: string } | null
+        field_kb_block_meta?: string | null
+      }
       relationships?: Record<string, { data?: Array<{ id?: string }> | null }>
     }
     meta?: { review?: ReviewOutcome }
@@ -550,10 +568,25 @@ export async function commitKbPageWithAuth(
       files[name] = data.flatMap(item => typeof item?.id === 'string' ? [item.id] : [])
     }
   }
+  const changed = iso ? Math.floor(new Date(iso).getTime() / 1000) : Math.floor(Date.now() / 1000)
+  const attributes = result?.data?.attributes
+  const storedBody = attributes?.field_kb_body?.value
   return {
-    changed: iso ? Math.floor(new Date(iso).getTime() / 1000) : Math.floor(Date.now() / 1000),
+    changed,
     review: result?.meta?.review ?? null,
     files,
+    ...(typeof storedBody === 'string' && iso
+      ? {
+          stored: {
+            ...splitTitleHeading(storedBody),
+            title: attributes?.title ?? '',
+            changed,
+            ...(attributes && 'field_kb_block_meta' in attributes
+              ? { blockMeta: attributes.field_kb_block_meta ?? '' }
+              : {}),
+          },
+        }
+      : {}),
   }
 }
 

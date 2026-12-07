@@ -10,7 +10,9 @@ import type { ReviewOutcome } from './drupal'
 import {
   commitKbPageWithAuth,
   fetchCeWorkingCopy,
+  type CommittedRevision,
   type KbPagePatchExtra,
+  type StoredRevision,
 } from './drupal'
 import { storedBody } from './title-heading'
 import { keepStoredSpellingOfUntouchedBlocks } from './block-versions'
@@ -257,6 +259,8 @@ export interface CommitResult {
   review?: ReviewOutcome
   /** On `committed`: the file UUIDs Drupal kept, per page file field written. */
   files?: Record<string, string[]>
+  /** On `committed`: the sidecar Drupal stored with the revision. */
+  blockMeta?: string
 }
 
 /** One name as the log prints it — "fago", or "fago via Claude". */
@@ -387,6 +391,188 @@ async function anyDirtyCheck(checks: DirtyCheck[], ctx: CommitContext): Promise<
   return false
 }
 
+/** The page fields a write is assembled against. */
+type PageBase = Omit<StoredRevision, 'blockMeta'>
+
+/** A write's answer, or the outcome that stopped it before writing. */
+type AttemptResult = CommittedRevision | CommitResult
+
+/** The revision each document last wrote, as Drupal answered the write. */
+const lastWritten = new WeakMap<Y.Doc, StoredRevision>()
+
+/**
+ * The revision this document last wrote, while the session's token still names it.
+ *
+ * A seed, a revert or an adopted external change moves `drupal_changed`, and
+ * the entry no longer counts.
+ */
+function lastWrittenRevision(doc: Y.Doc): PageBase | null {
+  const written = lastWritten.get(doc)
+  const token = Number(doc.getMap('_meta').get('drupal_changed') ?? 0)
+  return written && written.changed === token ? written : null
+}
+
+/** Reads the working copy's fields a write is assembled against. */
+async function readWorkingCopy(auth: Record<string, string>, nid: number): Promise<PageBase> {
+  // The working copy, not the published default: every checkpoint writes a
+  // forward draft on a moderated page, and `_meta.drupal_changed` tracks it.
+  const { page } = await fetchCeWorkingCopy(auth, nid)
+  return page
+}
+
+/** Drupal's stale-write refusal carried by an error, or null for any other. */
+function conflictOf(err: unknown): { expected: number, actual: number } | null {
+  const e = err as { statusCode?: number, data?: { drupalStatus?: number, conflict?: { expected: number, actual: number } } }
+  const status = e?.data?.drupalStatus ?? e?.statusCode
+  return status === 409 && e?.data?.conflict ? e.data.conflict : null
+}
+
+/**
+ * Assembles the write against one stored revision and sends it.
+ *
+ * Returns Drupal's answer, or the outcome that stopped the write.
+ */
+async function writeAgainst(
+  page: PageBase,
+  ctx: CommitContext,
+  auth: Record<string, string>,
+  markdown: string,
+  hash: string,
+  extra: KbPagePatchExtra,
+  claimed: () => Promise<boolean>,
+  now: () => number,
+): Promise<AttemptResult> {
+  const doc = ctx.doc
+  const meta = doc.getMap('_meta')
+
+  // A document that serializes to nothing while Drupal holds a page is
+  // not a deletion — it is a document caught mid-flight: loaded from the
+  // snapshot store before the first client hydrated its fragment, or between
+  // a session-less reconcile clearing the fragment and re-filling it. A
+  // disconnect checkpoint is immediate and lands in exactly that window.
+  //
+  // Committing it cannot succeed (`field_kb_body` is required) and leaves
+  // `drupal_changed` behind. Skipping leaves the document, Drupal and the
+  // baselines untouched; the next checkpoint, once a peer has hydrated,
+  // writes the real content.
+  if (markdown.trim() === '' && (page.body ?? '').trim() !== '') {
+    console.warn(`[collab] ${ctx.docName}: ${ctx.trigger} checkpoint skipped — document is empty, Drupal is not`)
+    return { outcome: 'empty-body', committed: false, markdown, hash, changed: page.changed }
+  }
+
+  const body = await keepStoredSpellingOfUntouchedBlocks(page.body ?? '', markdown)
+  const extraHasContent
+    = Object.keys(extra.attributes ?? {}).length > 0
+      || Object.keys(extra.relationships ?? {}).length > 0
+
+  // Optimistic concurrency, first pass: if Drupal moved since the session's
+  // last-known `changed`, do not overwrite — flag the external change so
+  // every peer shows the reload banner. Drupal's own check on
+  // `based_on_changed` is the guarantee; this pass serves the adopt branch.
+  const expected = Number(meta.get('drupal_changed') ?? 0)
+  if (expected > 0 && page.changed !== expected) {
+    if (page.body === body) {
+      // Drupal moved, but to exactly what this session holds — a lost `_meta`
+      // write, or the user reverted onto the external revision. Adopt the
+      // baseline, then write whatever this commit still owes: an extender
+      // payload, or a dirty claim the body does not carry.
+      Y.transact(doc, () => {
+        meta.set('drupal_changed', page.changed)
+        meta.set('last_commit_hash', hash)
+        meta.delete('external_change_detected')
+      })
+      if (!extraHasContent && !(await claimed())) {
+        return { outcome: 'clean', committed: false, adopted: true, markdown, hash, changed: page.changed }
+      }
+    }
+    else {
+      Y.transact(doc, () => {
+        meta.set('external_change_detected', { actual: page.changed, at: now() })
+      })
+      return { outcome: 'conflict', committed: false, markdown, hash, changed: page.changed, expected }
+    }
+  }
+  // The revision log names the trigger and the co-authors; merged under the
+  // extenders, so an extender can still override it.
+  const payload: KbPagePatchExtra = {
+    ...extra,
+    basedOnChanged: page.changed,
+    attributes: {
+      revision_log: revisionLog(ctx),
+      ...(extra.attributes ?? {}),
+    },
+    // From the context, not the options: a pre-serialize seam may have
+    // rewritten the map to follow a block whose id it re-minted.
+    collabWrite: {
+      acting_uid: ctx.collabWrite.actingUid,
+      blocks: ctx.collabWrite.blocks,
+      actions: ctx.collabWrite.actions,
+      ...(ctx.collabWrite.files ? { files: ctx.collabWrite.files } : {}),
+    },
+  }
+
+  // The title heading and the final newline belong to the stored body, not
+  // to the document (server/utils/title-heading.ts). The heading is spelt
+  // from the title this write leaves behind, so a rename carries it.
+  const stored = storedBody(page.titleHeading, payload.attributes?.title ?? page.title, body)
+  return commitKbPageWithAuth(auth, ctx.nid, stored, payload)
+}
+
+/** Maps a failed commit onto its outcome, and onto the peers' `_meta`. */
+function commitFailure(
+  err: unknown,
+  ctx: CommitContext,
+  markdown: string,
+  hash: string,
+  now: () => number,
+): CommitResult {
+  const meta = ctx.doc.getMap('_meta')
+  // Extender-side rejection (unresolvable ref, bad value): the payload never
+  // reached Drupal; the per-field messages come straight from the extender.
+  if (err instanceof CommitValidationError) {
+    Y.transact(ctx.doc, () => {
+      meta.set('commit_error', {
+        at: now(),
+        kind: 'validation',
+        message: err.message,
+        fields: err.fields,
+        trigger: ctx.trigger,
+      })
+    })
+    return { outcome: 'invalid', committed: false, markdown, hash, message: err.message, fields: err.fields }
+  }
+
+  const conflict = conflictOf(err)
+  if (conflict) {
+    // Somebody landed a revision between this session's read and its commit.
+    // Same peer-visible state as the first-pass check: one reload banner.
+    Y.transact(ctx.doc, () => {
+      meta.set('external_change_detected', { actual: conflict.actual, at: now() })
+    })
+    return { outcome: 'conflict', committed: false, markdown, hash, changed: conflict.actual, expected: conflict.expected }
+  }
+
+  const e = err as {
+    statusCode?: number
+    data?: {
+      drupalStatus?: number
+      violations?: Array<{ detail?: string, source?: { pointer?: string } }>
+    }
+    message?: string
+  }
+  const status = e?.data?.drupalStatus ?? e?.statusCode
+  if (status === 422) {
+    const message = e?.message ?? 'Validation failed'
+    const fields = violationFields(e?.data?.violations)
+    // The per-field map (JSON:API field names) feeds the FrontmatterForm slots.
+    Y.transact(ctx.doc, () => {
+      meta.set('commit_error', { at: now(), kind: 'validation', message, fields, trigger: ctx.trigger })
+    })
+    return { outcome: 'invalid', committed: false, markdown, hash, message, fields }
+  }
+  return { outcome: 'error', committed: false, markdown, hash, status, message: e?.message ?? String(err) }
+}
+
 /**
  * Commit one document. Idempotent: an unchanged doc (hash matches
  * _meta.last_commit_hash) writes zero revisions regardless of trigger.
@@ -455,112 +641,36 @@ export async function commitDocument(
     return { outcome: 'no-credentials', committed: false, markdown, hash }
   }
 
+  // Extenders do not depend on Drupal's copy, so a re-read below reuses them.
+  // A CommitValidationError (unresolvable ref, bad value) surfaces through the
+  // catch as `invalid` with its per-field messages.
+  let extra: KbPagePatchExtra = {}
   try {
-    // The working copy, not the published default: every checkpoint writes a
-    // forward draft on a moderated page, so the revision this session last
-    // wrote — the one `_meta.drupal_changed` tracks — is the working copy. On
-    // the published default the concurrency check below would see its own
-    // draft as an external change and wedge the session at the second
-    // checkpoint.
-    const { page } = await fetchCeWorkingCopy(auth, nid)
-
-    // A document that serializes to nothing while Drupal holds a page is
-    // not a deletion — it is a document caught mid-flight: loaded from the
-    // snapshot store before the first client hydrated its fragment, or between
-    // a session-less reconcile clearing the fragment and re-filling it. A
-    // disconnect checkpoint is immediate and lands in exactly that window.
-    //
-    // Committing it cannot succeed (`field_kb_body` is required, so Drupal
-    // answers 422 "This value should not be null") and the failure is not
-    // harmless: `drupal_changed` never advances, so the session is left looking
-    // like it never checkpointed. Skipping leaves the document, Drupal and the
-    // baselines untouched — the next checkpoint, once a peer has hydrated,
-    // writes the real content.
-    //
-    // An editor genuinely emptying a page is unaffected: that write is
-    // rejected by the same required-field constraint whether it is sent or not.
-    if (markdown.trim() === '' && (page.body ?? '').trim() !== '') {
-      console.warn(`[collab] ${docName}: ${ctx.trigger} checkpoint skipped — document is empty, Drupal is not`)
-      return { outcome: 'empty-body', committed: false, markdown, hash, changed: page.changed }
-    }
-
-    const body = await keepStoredSpellingOfUntouchedBlocks(page.body ?? '', markdown)
-
-    // Extenders run before the concurrency verdict so the adopt branch below
-    // can tell "nothing at all to write" from "body adopted, fields pending".
-    // A CommitValidationError from an extender (unresolvable ref, bad value)
-    // surfaces through the catch as `invalid` with its per-field messages.
-    let extra: KbPagePatchExtra = {}
     for (const extend of hooks.payloadExtenders) extra = await extend(extra, ctx)
-    const extraHasContent
-      = Object.keys(extra.attributes ?? {}).length > 0
-        || Object.keys(extra.relationships ?? {}).length > 0
+  }
+  catch (err) {
+    return commitFailure(err, ctx, markdown, hash, now)
+  }
 
-    // Optimistic concurrency, first pass: if Drupal moved since the session's
-    // last-known `changed`, do not overwrite — flag the external change so
-    // every peer shows the reload banner.
-    //
-    // This pass exists for the adopt branch below and to save a round trip; it
-    // is not the guarantee. The comparison is client-side (find → compare →
-    // write), so a write landing between the find and the commit passes it.
-    // The token rides the payload as `based_on_changed` and Drupal refuses a
-    // stale one with 409, inside the lock that orders the writers.
-    const expected = Number(meta.get('drupal_changed') ?? 0)
-    if (expected > 0 && page.changed !== expected) {
-      if (page.body === body) {
-        // Drupal moved, but to exactly what this session holds — a lost `_meta`
-        // write, or the user reverted onto the external revision. Adopt the
-        // baseline so the session is not wedged behind a conflict it can never
-        // resolve. The adopted baseline then unblocks the PATCH for anything
-        // this commit still owes: an extender payload (a field-only change),
-        // or a dirty claim the body does not carry (an explicit Save). Fall
-        // through and write it.
-        Y.transact(doc, () => {
-          meta.set('drupal_changed', page.changed)
-          meta.set('last_commit_hash', hash)
-          meta.delete('external_change_detected')
-        })
-        if (!extraHasContent && !(await claimed())) {
-          return { outcome: 'clean', committed: false, adopted: true, markdown, hash, changed: page.changed }
-        }
-      }
-      else {
-        Y.transact(doc, () => {
-          meta.set('external_change_detected', { actual: page.changed, at: now() })
-        })
-        return { outcome: 'conflict', committed: false, markdown, hash, changed: page.changed, expected }
-      }
+  try {
+    // The revision this session wrote last, when nothing has moved the
+    // session's token since; Drupal refuses the write with 409 if it is stale,
+    // and the write is then assembled once more against a fresh read.
+    const written = lastWrittenRevision(doc)
+    const writeOn = (page: PageBase) => writeAgainst(page, ctx, auth, markdown, hash, extra, claimed, now)
+    let attempt: AttemptResult
+    try {
+      attempt = await writeOn(written ?? await readWorkingCopy(auth, nid))
     }
-    // Trigger + identity on the revision itself, so Drupal's revision log tells
-    // an editor which of the four commit paths wrote it without correlating
-    // timestamps against the frontend log. Merged after the extenders and
-    // under them, so an extender can still override it deliberately.
-    extra = {
-      ...extra,
-      // The revision this payload was assembled against, for Drupal's own
-      // conditional write. `page.changed`, not `expected`: it is the value
-      // the body above was compared with, and the adopt branch has just moved
-      // `expected` onto it.
-      basedOnChanged: page.changed,
-      attributes: {
-        revision_log: revisionLog(ctx),
-        ...(extra.attributes ?? {}),
-      },
-      // From the context, not the options: a pre-serialize seam may have
-      // rewritten the map to follow a block whose id it re-minted.
-      collabWrite: {
-        acting_uid: ctx.collabWrite.actingUid,
-        blocks: ctx.collabWrite.blocks,
-        actions: ctx.collabWrite.actions,
-        ...(ctx.collabWrite.files ? { files: ctx.collabWrite.files } : {}),
-      },
+    catch (err) {
+      if (!written || conflictOf(err) === null) throw err
+      lastWritten.delete(doc)
+      attempt = await writeOn(await readWorkingCopy(auth, nid))
     }
-
-    // The title heading and the final newline belong to the stored body, not
-    // to the document (server/utils/title-heading.ts). The heading is spelt
-    // from the title this write leaves behind, so a rename carries it.
-    const stored = storedBody(page.titleHeading, extra.attributes?.title ?? page.title, body)
-    const { changed, review, files } = await commitKbPageWithAuth(auth, nid, stored, extra)
+    if ('outcome' in attempt) return attempt
+    const { changed, review, files, stored } = attempt
+    if (stored) lastWritten.set(doc, stored)
+    else lastWritten.delete(doc)
 
     const at = now()
     Y.transact(doc, () => {
@@ -584,6 +694,7 @@ export async function commitDocument(
       changed,
       ...(review ? { review } : {}),
       ...(files && Object.keys(files).length > 0 ? { files } : {}),
+      ...(stored?.blockMeta !== undefined ? { blockMeta: stored.blockMeta } : {}),
     }
 
     // Lane bookkeeping (fields baseline, provenance baseline) writes to the
@@ -612,51 +723,6 @@ export async function commitDocument(
     return result
   }
   catch (err) {
-    // Extender-side rejection (unresolvable ref, bad value): the payload never
-    // reached Drupal; the per-field messages come straight from the extender.
-    if (err instanceof CommitValidationError) {
-      Y.transact(doc, () => {
-        meta.set('commit_error', {
-          at: now(),
-          kind: 'validation',
-          message: err.message,
-          fields: err.fields,
-          trigger: options.trigger,
-        })
-      })
-      return { outcome: 'invalid', committed: false, markdown, hash, message: err.message, fields: err.fields }
-    }
-
-    const e = err as {
-      statusCode?: number
-      data?: {
-        drupalStatus?: number
-        violations?: Array<{ detail?: string, source?: { pointer?: string } }>
-        conflict?: { expected: number, actual: number }
-      }
-      message?: string
-    }
-    const status = e?.data?.drupalStatus ?? e?.statusCode
-    if (status === 409 && e?.data?.conflict) {
-      // Drupal refused the write: somebody landed a revision between this
-      // session's read and its commit. Same peer-visible state the first-pass
-      // check raises, so every peer gets the one reload banner.
-      const { expected: base, actual } = e.data.conflict
-      Y.transact(doc, () => {
-        meta.set('external_change_detected', { actual, at: now() })
-      })
-      return { outcome: 'conflict', committed: false, markdown, hash, changed: actual, expected: base }
-    }
-    if (status === 422) {
-      const message = e?.message ?? 'Validation failed'
-      const fields = violationFields(e?.data?.violations)
-      // Stateless-ish surface: a peer-visible error, not a state reset. The
-      // per-field map (JSON:API field names) feeds the FrontmatterForm slots.
-      Y.transact(doc, () => {
-        meta.set('commit_error', { at: now(), kind: 'validation', message, fields, trigger: options.trigger })
-      })
-      return { outcome: 'invalid', committed: false, markdown, hash, message, fields }
-    }
-    return { outcome: 'error', committed: false, markdown, hash, status, message: e?.message ?? String(err) }
+    return commitFailure(err, ctx, markdown, hash, now)
   }
 }

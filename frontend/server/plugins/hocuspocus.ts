@@ -753,42 +753,44 @@ export default defineNitroPlugin((nitroApp) => {
   /**
    * Takes Drupal's sidecar back into the live session.
    *
-   * The one place that re-takes the mirror, called after every checkpoint —
-   * the moment Drupal's copy is newer than the session's rather than older.
-   * Drupal wrote the flags, the contributors, the four-eyes baselines and the
-   * sign-offs the statement carried, all in the save that wrote the text;
-   * anything this server mirrored while people typed was a running estimate of
-   * the same thing.
-   *
-   * So the chips end up showing what the gate will actually enforce, and
-   * nothing this session accumulated can drift away from it.
+   * Called after every checkpoint: Drupal wrote the flags, the contributors,
+   * the four-eyes baselines and the sign-offs in the save that wrote the text,
+   * so the chips show what the gate enforces, not this session's estimate.
+   * Null leaves the session's sidecar as it is.
    */
-  async function syncSidecarFromDrupal(documentName: string, wrote: boolean): Promise<void> {
-    const nid = Number(/^node:(\d+)$/.exec(documentName)?.[1])
-    if (!Number.isFinite(nid)) return
-
-    // Drupal has just been written and the memoized working copy predates it,
-    // so the sidecar re-read below would take back a copy without this very
-    // checkpoint's flags — and hold it for the memo's lifetime.
-    if (wrote) workingCopyMemo.delete(nid)
-
-    const stored = await fetchDrupalBlockMeta(nid)
+  function takeSidecar(documentName: string, stored: string | null): void {
     const document = hp.documents.get(documentName)
     if (!document) return
     if (stored !== null) seedBlockMeta(document as unknown as Y.Doc, stored)
     // Conversations about blocks the page no longer holds. The sidecar gets
-    // this sweep on Drupal's side and arrives already coherent; comments live
-    // only in this document, so nothing else would ever drop them — and a
-    // thread on a block nobody can read is one nobody can answer.
+    // this sweep on Drupal's side; comments live only in this document, so
+    // nothing else would ever drop them.
     //
-    // A document holding no addressable blocks at all is not a page whose
-    // blocks were deleted — it is one caught mid-flight, loaded from the
-    // snapshot store before a peer hydrated it (the same window the commit
-    // service's empty-body guard describes). Pruning against that reads as
-    // "every block is gone" and takes every conversation with it, which is the
-    // one outcome this sweep must never produce.
+    // A document holding no addressable blocks at all is one caught
+    // mid-flight (loaded from the snapshot store before a peer hydrated it),
+    // not one whose blocks were all deleted, so it is not pruned.
     const present = new Set(blockPrints(proseDocOf(document as unknown as Y.Doc)).keys())
     if (present.size > 0) pruneComments(document as unknown as Y.Doc, present)
+  }
+
+  /** Takes the sidecar a checkpoint's write answered with; re-reads when the answer lacked it. */
+  async function onCheckpointWritten(documentName: string, result: CommitResult): Promise<void> {
+    const nid = Number(/^node:(\d+)$/.exec(documentName)?.[1])
+    // The seed memo predates this write.
+    if (Number.isFinite(nid)) workingCopyMemo.delete(nid)
+    if (result.blockMeta !== undefined) takeSidecar(documentName, result.blockMeta)
+    else await syncSidecarFromDrupal(documentName)
+  }
+
+  /**
+   * Re-reads Drupal's sidecar into a session whose checkpoint wrote nothing.
+   *
+   * A moderation action moves the flags with no checkpoint behind it.
+   */
+  async function syncSidecarFromDrupal(documentName: string): Promise<void> {
+    const nid = Number(/^node:(\d+)$/.exec(documentName)?.[1])
+    if (!Number.isFinite(nid)) return
+    takeSidecar(documentName, await fetchDrupalBlockMeta(nid))
   }
 
   /**
@@ -1155,8 +1157,9 @@ export default defineNitroPlugin((nitroApp) => {
           // other bookkeeping that writes to the doc: a doc write landing after
           // the confirmed-checkpoint signal resurrects the y-indexeddb mirror
           // the peers just cleared.
-          // The postCommit lane runs only after a PATCH Drupal accepted.
-          { postCommit: [async () => { await syncSidecarFromDrupal(documentName, true) }] },
+          // The postCommit lane runs only after a PATCH Drupal accepted, and
+          // the write answered with the sidecar it stored.
+          { postCommit: [result => onCheckpointWritten(documentName, result)] },
         ),
       })
       // The window is owed until Drupal holds the bytes it accounts for. A
@@ -1185,7 +1188,7 @@ export default defineNitroPlugin((nitroApp) => {
       // with no checkpoint behind it. There is no confirmed-checkpoint signal
       // on this path, so the re-read is free of the ordering constraint that
       // puts it in postCommit above.
-      if (result.outcome === 'clean') await syncSidecarFromDrupal(documentName, false)
+      if (result.outcome === 'clean') await syncSidecarFromDrupal(documentName)
       // The conversations, after the body: the sweep above has just dropped
       // the ones whose block has left, so the map being stated is the coherent
       // one. Unlike the window above they do not wait for a commit — a session
