@@ -285,7 +285,7 @@ describe('spacePatchBody', () => {
       data: {
         type: 'openkb_space--openkb_space',
         id: 'space-uuid',
-        attributes: { field_moderation: false },
+        attributes: { field_kb_moderation: false },
       },
     })
   })
@@ -305,7 +305,7 @@ describe('spacePatchBody', () => {
       data: {
         type: 'openkb_space--openkb_space',
         id: 'space-uuid',
-        attributes: { read_access: 'members_only', field_moderation: true },
+        attributes: { read_access: 'members_only', field_kb_moderation: true },
       },
     })
   })
@@ -315,7 +315,7 @@ describe('spacePatchBody', () => {
       data: {
         type: 'openkb_space--openkb_space',
         id: 'space-uuid',
-        attributes: { field_agent_review: false },
+        attributes: { field_kb_agent_review: false },
       },
     })
   })
@@ -370,7 +370,7 @@ describe('moderation', () => {
     stubFetch({
       '/jsonapi/openkb_space/openkb_space/space-uuid': {
         body: {
-          data: spaceDoc({ attributes: { label: 'Wiki', drupal_internal__id: 7, field_moderation: false } }),
+          data: spaceDoc({ attributes: { label: 'Wiki', drupal_internal__id: 7, field_kb_moderation: false } }),
           included: INCLUDED,
         },
       },
@@ -396,7 +396,7 @@ describe('agent review', () => {
     stubFetch({
       '/jsonapi/openkb_space/openkb_space/space-uuid': {
         body: {
-          data: spaceDoc({ attributes: { label: 'Open', drupal_internal__id: 7, field_agent_review: false } }),
+          data: spaceDoc({ attributes: { label: 'Open', drupal_internal__id: 7, field_kb_agent_review: false } }),
           included: INCLUDED,
         },
       },
@@ -552,8 +552,8 @@ describe('createSpace', () => {
           label: 'Product & Design',
           description: 'Docs.',
           read_access: 'all_users',
-          field_moderation: false,
-          field_agent_review: false,
+          field_kb_moderation: false,
+          field_kb_agent_review: false,
         },
       },
     })

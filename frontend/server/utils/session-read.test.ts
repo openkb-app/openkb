@@ -18,8 +18,8 @@ const useHocuspocus = vi.fn(() => ({ documents }))
 vi.mock('./hocuspocus', () => ({ useHocuspocus: () => useHocuspocus() }))
 
 const SPECS: FieldSpec[] = [
-  { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-  { key: 'type', name: 'field_type', multiple: false, reference: false },
+  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
 ]
 
 function docWithText(text: string): Y.Doc {

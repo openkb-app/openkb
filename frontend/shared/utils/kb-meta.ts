@@ -17,7 +17,7 @@ export interface CeEntityReference {
   label?: string
 }
 
-/** Human labels for `field_type`'s allowed values. */
+/** Human labels for `field_kb_type`'s allowed values. */
 const DOC_TYPE_LABELS: Record<string, string> = {
   article: 'Article',
   adr: 'ADR',
@@ -26,7 +26,7 @@ const DOC_TYPE_LABELS: Record<string, string> = {
 }
 
 /**
- * Label for a `field_type` value. An unmapped value renders capitalised rather
+ * Label for a `field_kb_type` value. An unmapped value renders capitalised rather
  * than as a blank pill — the allowed-values list grows on the Drupal side and
  * the frontend must not need a deploy to stay honest.
  */

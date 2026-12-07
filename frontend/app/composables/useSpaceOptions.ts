@@ -30,7 +30,7 @@ export function useSpaceOptions() {
     loading.value = true
     failed.value = false
     try {
-      // Only the writable ones: placing a page is `field_space` edit
+      // Only the writable ones: placing a page is `field_kb_space` edit
       // access, so a space the session may read is a refusal, not an option.
       const listed = await $fetch<SpaceOption[]>('/api/spaces')
       spaces.value = listed.filter(space => space.canWrite === true)

@@ -45,7 +45,7 @@ export type FieldValue = ScalarFieldValue | EntityRef | Array<ScalarFieldValue |
 
 /** One exposed field, as derived from the published JSON Schema. */
 export interface FieldSpec {
-  /** Frontmatter key (machine name minus `field_`). */
+  /** Frontmatter key (machine name minus `field_kb_` or `field_`). */
   key: string
   /** JSON:API field name. */
   name: string

@@ -51,12 +51,12 @@ describe('getPageForEditing', () => {
     expect(Object.keys(frontmatter.properties).sort()).toEqual(['owner', 'summary'])
     // Each field is widened to also accept the projection's null-for-empty.
     expect(frontmatter.properties.summary).toEqual({
-      anyOf: [{ type: 'string', 'x-field-name': 'field_summary' }, { type: 'null' }],
+      anyOf: [{ type: 'string', 'x-field-name': 'field_kb_summary' }, { type: 'null' }],
     })
     // A field removed from the form disappears from the tool schema.
     fetchFrontmatterSchema.mockResolvedValue({
       type: 'object',
-      properties: { summary: { type: 'string', 'x-field-name': 'field_summary' } },
+      properties: { summary: { type: 'string', 'x-field-name': 'field_kb_summary' } },
     })
     const { client: client2 } = await connect()
     const narrowed = (await client2.listTools()).tools.find(t => t.name === 'getPageForEditing')!

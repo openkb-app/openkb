@@ -53,7 +53,7 @@ describe('updateFields', () => {
     // Form concerns — rows, placeholders, autocomplete match limits — stay
     // server-side; nothing an agent writes with is lost.
     expect(JSON.stringify(fields)).not.toContain('x-widget')
-    expect(fields.properties.summary).toEqual({ type: 'string', 'x-field-name': 'field_summary' })
+    expect(fields.properties.summary).toEqual({ type: 'string', 'x-field-name': 'field_kb_summary' })
     expect(fields.required).toEqual(['summary'])
 
     // And the same schema feeds the read tool's projection, so neither payload

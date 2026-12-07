@@ -284,7 +284,7 @@ export default defineNitroPlugin((nitroApp) => {
    * Every seed lane resolves from this ONE read — literally one, memoized for
    * WORKING_COPY_MEMO_MS so a pass costs a single request — body, `changed`,
    * the frontmatter values and the block-provenance sidecar alike. They
-   * describe the same revision or they describe nothing: `field_block_meta`
+   * describe the same revision or they describe nothing: `field_kb_block_meta`
    * is keyed by the block ids of its own revision's body, so a sidecar read
    * from the published default against a body read from the draft names ids
    * the document does not carry. The commit's coherence sweep drops exactly

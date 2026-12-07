@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{ title?: unknown, space?: unknown, type?: unknown }>(event)
   const title = typeof body?.title === 'string' ? body.title.trim() : ''
   const space = typeof body?.space === 'string' ? body.space.trim() : ''
-  // An allowed value of `field_type`; Drupal refuses anything else with a 422.
+  // An allowed value of `field_kb_type`; Drupal refuses anything else with a 422.
   const type = typeof body?.type === 'string' ? body.type.trim() : ''
   if (!title) {
     throw createError({ statusCode: 400, statusMessage: 'A title is required' })

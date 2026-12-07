@@ -33,7 +33,7 @@ vi.mock('../../utils/session-read', () => ({
 }))
 
 const SPECS: FieldSpec[] = [
-  { key: 'type', name: 'field_type', multiple: false, reference: false },
+  { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
 ]
 
 /** What fetchCePage answers: the mapped page beside its raw CE props. */

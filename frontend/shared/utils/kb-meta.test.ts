@@ -10,7 +10,7 @@ import {
 } from './kb-meta'
 
 describe('docTypeLabel', () => {
-  it('labels the allowed field_type values', () => {
+  it('labels the allowed field_kb_type values', () => {
     expect(docTypeLabel('article')).toBe('Article')
     expect(docTypeLabel('adr')).toBe('ADR')
     expect(docTypeLabel('runbook')).toBe('Runbook')

@@ -6,7 +6,7 @@ import { listBlockComponentDeclarations } from '#shared/utils/comark-components'
  * The page seen as the blocks it is made of — one model, both sides.
  *
  * A page is a sequence of top-level blocks, each carrying a stable id, and
- * a sidecar (`field_block_meta`) holding what is known about each: who wrote
+ * a sidecar (`field_kb_block_meta`) holding what is known about each: who wrote
  * it, and what review it still owes. This module is that model for the
  * frontend — the id codec, the sidecar shapes, the read-time projections, and
  * the Y.Doc layer the live session keeps it in.

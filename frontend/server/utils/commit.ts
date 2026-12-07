@@ -186,7 +186,7 @@ export function mergeCommitHooks(...sets: Array<Partial<CommitHooks>>): CommitHo
 /**
  * Thrown by a payload extender to block the commit on invalid values — e.g. an
  * entity reference whose target does not resolve. Carries per-field messages
- * keyed by JSON:API field name (`title`, `field_tags`, …), the same key space
+ * keyed by JSON:API field name (`title`, `field_kb_tags`, …), the same key space
  * the 422 violation mapping produces, so `_meta.commit_error.fields` has one
  * shape regardless of which side rejected the payload.
  */
@@ -203,8 +203,8 @@ export class CommitValidationError extends Error {
  * Drupal 422 violations → per-field messages keyed by JSON:API field name.
  *
  * JSON:API points at the offending member (`/data/attributes/title`,
- * `/data/relationships/field_tags/...`); core validation details prefix the
- * property path (`field_tags.0.target_id: message`). Violations neither carries
+ * `/data/relationships/field_kb_tags/...`); core validation details prefix the
+ * property path (`field_kb_tags.0.target_id: message`). Violations neither carries
  * land under `''` so no message is silently dropped.
  */
 export function violationFields(

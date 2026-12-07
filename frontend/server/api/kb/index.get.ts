@@ -19,7 +19,7 @@ import { SPACE_TYPE } from '#shared/utils/kb-spaces'
  * the home page can order by last edit without a second request. JSON:API ships
  * it as an ISO-8601 string; consumers want a number they can sort and format.
  *
- * `space` is the page's KB space (the `field_space` target), resolved from
+ * `space` is the page's KB space (the `field_kb_space` target), resolved from
  * the JSON:API `included` block in the same request — `{ id, name }`, or
  * `null` for a page with no space assigned. `id` is the space UUID (stable
  * across environments); `/api/spaces` carries the slug a space URL needs.
@@ -45,7 +45,7 @@ interface RelationshipRef {
 interface KbPageResource {
   id: string
   attributes: { title: string, path: { alias: string } | null, changed: string }
-  relationships?: { field_space?: RelationshipRef }
+  relationships?: { field_kb_space?: RelationshipRef }
 }
 
 interface SpaceResource {
@@ -61,9 +61,9 @@ interface KbPageCollection extends JsonApiPage {
 
 export default defineEventHandler(async (event) => {
   const params = new DrupalJsonApiParams()
-    .addFields('node--kb_page', ['title', 'path', 'field_space', 'changed'])
+    .addFields('node--kb_page', ['title', 'path', 'field_kb_space', 'changed'])
     .addFields(SPACE_TYPE, ['label'])
-    .addInclude(['field_space'])
+    .addInclude(['field_kb_space'])
     .addPageLimit(JSONAPI_PAGE_SIZE)
     // Newest first, node id as the tiebreaker. `created` alone is not a total
     // order — a default-content import or a bulk creation stamps a whole batch
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
   }
 
   return [...byUuid.values()].map((node) => {
-    const ref = node.relationships?.field_space?.data
+    const ref = node.relationships?.field_kb_space?.data
     return {
       id: node.id,
       title: node.attributes.title,

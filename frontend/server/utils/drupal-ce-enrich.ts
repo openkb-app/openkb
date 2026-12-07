@@ -69,7 +69,7 @@ function rawValue(field: RawBodyValue | string | undefined): string | null {
 }
 
 /**
- * The review sidecar (`field_block_meta`) as the read page consumes it: block
+ * The review sidecar (`field_kb_block_meta`) as the read page consumes it: block
  * id → ordered contributors, and the review each block owes or has had.
  *
  * The stored JSON is the accounting model — an unordered contributor list and
@@ -124,7 +124,7 @@ export function blockProvenanceFrom(raw: string | null, names: ActorNames): Reco
  * still reads as it did when it was cited. Each block's own sources leave as
  * `content.props.blockCitations`, a projection of the resolved tree.
  *
- * The block-provenance sidecar rides along the same way: `field_block_meta`
+ * The block-provenance sidecar rides along the same way: `field_kb_block_meta`
  * arrives as raw JSON on `content.props.blockMeta` and leaves as the derived
  * `content.props.blockProvenance`, keyed by the `id="b-…"` the rendered tree
  * already carries on each block. The raw prop is dropped once consumed.

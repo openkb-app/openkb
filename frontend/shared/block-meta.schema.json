@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://openkb.app/schema/block-meta.schema.json",
-  "title": "OpenKB review sidecar (field_block_meta)",
+  "title": "OpenKB review sidecar (field_kb_block_meta)",
   "description": "Stored per page revision. Ids only: names are resolved when read. Written by \\Drupal\\openkb_workflow\\PageBlocks::encode(), read by it and by frontend/shared/page-blocks.ts.",
   "type": "object",
   "required": ["v", "blocks"],

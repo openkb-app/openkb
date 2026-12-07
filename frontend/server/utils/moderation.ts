@@ -84,7 +84,7 @@ export interface PublishedContent {
    *  a node field, not the document's (server/utils/title-heading.ts). */
   titleHeading: string
   /**
-   * The published `field_block_meta` — the block-provenance sidecar.
+   * The published `field_kb_block_meta` — the block-provenance sidecar.
    *
    * It travels with the body because it is keyed by *that body's* block ids: a
    * revert that restored the body alone would leave the draft's sidecar naming
@@ -193,7 +193,7 @@ export async function commitPublishedContent(
       revision_log: 'OpenKB revert to published',
       // Written unconditionally, empty string included: the draft's sidecar
       // has to go even when the published revision carries none.
-      field_block_meta: content.blockMeta,
+      field_kb_block_meta: content.blockMeta,
       ...(content.payload.attributes ?? {}),
     },
   })

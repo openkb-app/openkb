@@ -11,17 +11,17 @@ import {
 /** The published schema for the v1 field set, trimmed to what the mapper reads. */
 const SCHEMA = {
   properties: {
-    type: { type: 'string', enum: ['article', 'adr'], 'x-field-name': 'field_type' },
-    summary: { type: 'string', 'x-field-name': 'field_summary' },
+    type: { type: 'string', enum: ['article', 'adr'], 'x-field-name': 'field_kb_type' },
+    summary: { type: 'string', 'x-field-name': 'field_kb_summary' },
     owner: {
       type: 'object',
       'x-entity-reference': { entity_type: 'user' },
-      'x-field-name': 'field_owner',
+      'x-field-name': 'field_kb_owner',
     },
     contributors: {
       type: 'array',
       items: { type: 'object', 'x-entity-reference': { entity_type: 'user' } },
-      'x-field-name': 'field_contributors',
+      'x-field-name': 'field_kb_contributors',
     },
     tags: {
       type: 'array',
@@ -29,7 +29,7 @@ const SCHEMA = {
         type: 'object',
         'x-entity-reference': { entity_type: 'taxonomy_term', bundles: ['kb_tags'] },
       },
-      'x-field-name': 'field_tags',
+      'x-field-name': 'field_kb_tags',
     },
   },
 }
@@ -39,11 +39,11 @@ const SPECS = fieldSpecs(SCHEMA)
 describe('fieldSpecs', () => {
   it('derives key, machine name, cardinality and reference target from the schema', () => {
     expect(SPECS).toEqual<FieldSpec[]>([
-      { key: 'type', name: 'field_type', multiple: false, reference: false },
-      { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-      { key: 'owner', name: 'field_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
-      { key: 'contributors', name: 'field_contributors', multiple: true, reference: true, entityType: 'user', bundles: [] },
-      { key: 'tags', name: 'field_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['kb_tags'] },
+      { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
+      { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+      { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
+      { key: 'contributors', name: 'field_kb_contributors', multiple: true, reference: true, entityType: 'user', bundles: [] },
+      { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['kb_tags'] },
     ])
   })
 

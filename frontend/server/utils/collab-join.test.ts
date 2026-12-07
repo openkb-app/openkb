@@ -13,10 +13,10 @@ describe('parseJoinAnswer', () => {
     expect(parseJoinAnswer({
       account: { uid: 7, name: 'editor1' },
       update: true,
-      denied_fields: ['field_owner', 'title'],
+      denied_fields: ['field_kb_owner', 'title'],
     })).toEqual({
       update: true,
-      denied: ['field_owner', 'title'],
+      denied: ['field_kb_owner', 'title'],
       account: { uid: 7, name: 'editor1' },
     })
   })
@@ -47,7 +47,7 @@ describe('admits', () => {
 
   it('refuses without update, with a denied field, or without a field answer', () => {
     expect(admits({ update: false, denied: [] })).toBe(false)
-    expect(admits({ update: true, denied: ['field_owner'] })).toBe(false)
+    expect(admits({ update: true, denied: ['field_kb_owner'] })).toBe(false)
     expect(admits({ update: true, denied: null })).toBe(false)
   })
 })

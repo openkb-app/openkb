@@ -82,7 +82,7 @@ export interface SeedDeps {
   fetchFields?: (nid: number) => Promise<FieldValues | null>
   /** Drupal's page file lists (ADR 0020), or null when unreachable. */
   fetchFiles?: (nid: number) => Promise<PageFileLists | null>
-  /** Drupal's stored `field_block_meta` JSON, or null when unreachable/absent. */
+  /** Drupal's stored `field_kb_block_meta` JSON, or null when unreachable/absent. */
   fetchBlockMeta?: (nid: number) => Promise<string | null>
   /** The page's stored conversations, or null when unreachable. */
   fetchComments?: (nid: number) => Promise<StoredConversations | null>
@@ -127,7 +127,7 @@ export function seedFields(document: Y.Doc, values: FieldValues): void {
 }
 
 /**
- * Brings the `blockMeta` Y.Map in line with Drupal's `field_block_meta`.
+ * Brings the `blockMeta` Y.Map in line with Drupal's `field_kb_block_meta`.
  *
  * Drupal wins, whole: the map is aligned to exactly Drupal's entries and every
  * key Drupal does not have is dropped — extras a prior session left behind,

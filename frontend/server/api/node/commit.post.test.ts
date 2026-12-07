@@ -89,11 +89,11 @@ describe('POST /api/node/:id/commit', () => {
       outcome: 'invalid',
       committed: false,
       message: 'Validation failed',
-      fields: { field_owner: ['Referenced user "Ghost" does not exist.'] },
+      fields: { field_kb_owner: ['Referenced user "Ghost" does not exist.'] },
     })
     await expect(handler(event('1', 'SESS=x'))).rejects.toMatchObject({
       statusCode: 422,
-      data: { fields: { field_owner: ['Referenced user "Ghost" does not exist.'] } },
+      data: { fields: { field_kb_owner: ['Referenced user "Ghost" does not exist.'] } },
     })
   })
 

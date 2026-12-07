@@ -205,7 +205,7 @@ export interface KbPageNode {
    */
   changed: number
   /**
-   * Raw `field_block_meta` — the block-provenance sidecar (OKB-67), keyed by
+   * Raw `field_kb_block_meta` — the block-provenance sidecar (OKB-67), keyed by
    * the block ids the *body of this same revision* carries. It rides on the
    * page rather than on a lookup of its own precisely so the two can never
    * be read from different revisions: a sidecar paired with a foreign body
@@ -216,7 +216,7 @@ export interface KbPageNode {
   /** The current names of the accounts and agent clients `blockMeta` names. */
   blockMetaNames: ActorNames
   /**
-   * The page's space — `{ id, name }` of the `field_space` term, or null.
+   * The page's space — `{ id, name }` of the `field_kb_space` term, or null.
    *
    * Placement rather than content: it is not part of the frontmatter an editor
    * edits (OKB-63), and the surface that reads it here is the move action, which
@@ -564,7 +564,7 @@ export interface NewKbPage {
   spaceId: string
   /** Seed body. Comark markdown. */
   body: string
-  /** `field_type` value the creation dialog picked, if any. */
+  /** `field_kb_type` value the creation dialog picked, if any. */
   type?: string
 }
 
@@ -620,10 +620,10 @@ export async function createKbPage(
           title: page.title,
           field_kb_body: { value: page.body },
           moderation_state: 'draft',
-          ...(page.type ? { field_type: page.type } : {}),
+          ...(page.type ? { field_kb_type: page.type } : {}),
         },
         relationships: {
-          field_space: {
+          field_kb_space: {
             data: { type: SPACE_TYPE, id: page.spaceId },
           },
         },

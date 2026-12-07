@@ -4,11 +4,11 @@ import { stubFetch } from '../test-support/h3'
 
 const SCHEMA = {
   properties: {
-    summary: { type: 'string', 'x-field-name': 'field_summary' },
+    summary: { type: 'string', 'x-field-name': 'field_kb_summary' },
     owner: {
       type: 'object',
       'x-entity-reference': { entity_type: 'user' },
-      'x-field-name': 'field_owner',
+      'x-field-name': 'field_kb_owner',
     },
   },
   body: { allowedHtml: { p: [] } },
@@ -35,8 +35,8 @@ describe('createFieldSource', () => {
     stubFetch({ '/openkb/schema': { body: SCHEMA } })
 
     expect(await createFieldSource('http://drupal.test/').fetchSpecs()).toEqual([
-      { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-      { key: 'owner', name: 'field_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
+      { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+      { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
     ])
   })
 

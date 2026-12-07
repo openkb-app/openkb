@@ -232,7 +232,7 @@ function waitForText(doc: Y.Doc, needle: string, timeoutMs = 20_000): Promise<vo
   })
 }
 
-/** A space to file probe pages in — field_space is required on the type. */
+/** A space to file probe pages in — field_kb_space is required on the type. */
 let spaceUuid: string | undefined
 async function probeSpace(cookie: string): Promise<string> {
   if (!spaceUuid) {
@@ -264,7 +264,7 @@ async function createPage(cookie: string, body: string): Promise<{ uuid: string,
             path: { alias: `/general/${slug}`, pathauto: 0 },
           },
           relationships: {
-            field_space: { data: { type: 'openkb_space--openkb_space', id: space } },
+            field_kb_space: { data: { type: 'openkb_space--openkb_space', id: space } },
           },
         },
       }),
@@ -283,11 +283,11 @@ async function createPage(cookie: string, body: string): Promise<{ uuid: string,
  * publication state.
  */
 async function storedBlockMeta(cookie: string, uuid: string): Promise<Record<string, PageBlock>> {
-  const stored = await jsonApi<{ data: { attributes: { field_block_meta: string | null } } }>(
+  const stored = await jsonApi<{ data: { attributes: { field_kb_block_meta: string | null } } }>(
     cookie,
     `/jsonapi/node/kb_page/${uuid}?resourceVersion=rel%3Aworking-copy`,
   )
-  return parseBlockMeta(stored.data.attributes.field_block_meta)
+  return parseBlockMeta(stored.data.attributes.field_kb_block_meta)
 }
 
 /**
@@ -743,8 +743,8 @@ describe('collaboration entity fields', () => {
           data: {
             type: 'node--kb_page',
             id: probe.uuid,
-            attributes: { field_type: 'adr', field_summary: 'Seeded abstract.' },
-            relationships: { field_owner: { data: { type: 'user--user', id: owner } } },
+            attributes: { field_kb_type: 'adr', field_kb_summary: 'Seeded abstract.' },
+            relationships: { field_kb_owner: { data: { type: 'user--user', id: owner } } },
           },
         }),
       })

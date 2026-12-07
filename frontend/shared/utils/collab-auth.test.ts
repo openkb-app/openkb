@@ -3,8 +3,8 @@ import { isNoEditAccessReason, noEditAccessReason, noFieldAccessReason } from '.
 
 describe('noFieldAccessReason', () => {
   it('names the fields the joiner may not edit', () => {
-    expect(noFieldAccessReason(12, ['title', 'field_owner']))
-      .toBe(`${noEditAccessReason(12)}: cannot edit title, field_owner`)
+    expect(noFieldAccessReason(12, ['title', 'field_kb_owner']))
+      .toBe(`${noEditAccessReason(12)}: cannot edit title, field_kb_owner`)
   })
 
   it('says so when the site did not answer the check at all', () => {

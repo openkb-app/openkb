@@ -3,7 +3,7 @@
 //
 // Every value is a real field on the node, exposed by
 // custom_elements.entity_ce_display.node.kb_page.full: `docType` is the
-// page's `type` prop (field_type), `changed` is the node's own timestamp. The moderation state
+// page's `type` prop (field_kb_type), `changed` is the node's own timestamp. The moderation state
 // deliberately does not appear here — the workflow badge and its transitions
 // are one control (OKB-84), not a second status pill.
 //

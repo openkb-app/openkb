@@ -111,8 +111,8 @@ export const EVENT = {
 } as unknown as H3Event
 
 export const SPECS = [
-  { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-  { key: 'owner', name: 'field_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
+  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
 ]
 
 export const APPLIED = {
@@ -128,12 +128,12 @@ export const SCHEMA = {
   properties: {
     summary: {
       type: 'string',
-      'x-field-name': 'field_summary',
+      'x-field-name': 'field_kb_summary',
       'x-widget': { type: 'string_textarea', settings: { rows: 3, placeholder: 'One-paragraph abstract.' } },
     },
     owner: {
       type: 'object',
-      'x-field-name': 'field_owner',
+      'x-field-name': 'field_kb_owner',
       'x-widget': { type: 'entity_reference_autocomplete', settings: { match_limit: 10, size: 60 } },
     },
   },

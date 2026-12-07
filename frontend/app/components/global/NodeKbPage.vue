@@ -46,7 +46,7 @@ const props = defineProps<{
   tags?: CeEntityReference[]
   /** The page's space, rendered into the page response as an object. */
   space?: KbSpaceCeProp
-  /** Derived from `field_block_meta` by the CE-enrich splice (OKB-82). */
+  /** Derived from `field_kb_block_meta` by the CE-enrich splice (OKB-82). */
   blockProvenance?: Record<string, BlockByline>
   /** Each block's own citations, projected off the resolved body tree. */
   blockCitations?: Record<string, CitationSource[]>

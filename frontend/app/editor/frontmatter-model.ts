@@ -62,7 +62,7 @@ export interface FrontmatterReferenceTarget {
 
 /** A render descriptor for one exposed frontmatter field. */
 export interface FrontmatterFormField {
-  /** Frontmatter key (machine name minus `field_`) — the `fields` Y.Map key. */
+  /** Frontmatter key (machine name minus `field_kb_` or `field_`) — the `fields` Y.Map key. */
   key: string
   /** JSON:API machine name — what a write addresses. */
   name: string

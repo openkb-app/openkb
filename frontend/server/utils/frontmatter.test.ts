@@ -9,11 +9,11 @@ import { projectFields, projectMarkdown } from './frontmatter'
  * `frontmatter` form display exposes — the codec never names a field itself.
  */
 const SPECS: FieldSpec[] = [
-  { key: 'type', name: 'field_type', multiple: false, reference: false },
-  { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-  { key: 'owner', name: 'field_owner', multiple: false, reference: true },
-  { key: 'contributors', name: 'field_contributors', multiple: true, reference: true },
-  { key: 'tags', name: 'field_tags', multiple: true, reference: true },
+  { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
+  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true },
+  { key: 'contributors', name: 'field_kb_contributors', multiple: true, reference: true },
+  { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true },
 ]
 
 const BODY = '# Heading\n\nA paragraph.\n\n::callout{type="info"}\nNote.\n::'

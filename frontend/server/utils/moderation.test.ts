@@ -64,7 +64,7 @@ describe('publishWorkingCopy', () => {
 
 describe('publishedContent', () => {
   const SPECS: FieldSpec[] = [
-    { key: 'summary', name: 'field_summary', label: 'Summary', type: 'string' } as FieldSpec,
+    { key: 'summary', name: 'field_kb_summary', label: 'Summary', type: 'string' } as FieldSpec,
   ]
 
   const LIVE_CHANGED = 1785000000
@@ -117,7 +117,7 @@ describe('publishedContent', () => {
 
     expect(content.payload.attributes).toMatchObject({
       title: 'Live title',
-      field_summary: 'live summary',
+      field_kb_summary: 'live summary',
     })
   })
 
@@ -167,7 +167,7 @@ describe('commitPublishedContent', () => {
     expect(payload.attributes.revision_log).toBe('OpenKB revert to published')
     // The sidecar is keyed by the body's block ids, so it rides along or the
     // reverted page describes blocks it no longer has.
-    expect(payload.attributes.field_block_meta).toBe('{}')
+    expect(payload.attributes.field_kb_block_meta).toBe('{}')
     // The revision it was assembled against: Drupal refuses the revert 409 if
     // somebody landed a write in between (OKB-167).
     expect((JSON.parse(String(commit.init.body)) as { based_on_changed?: number }).based_on_changed).toBe(1700)

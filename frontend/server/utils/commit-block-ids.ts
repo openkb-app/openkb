@@ -29,7 +29,7 @@ import type { CommitHooks, ProseMirrorJSON } from './commit'
  * of this seam deriving its own answer is an end that can name a different
  * block from the one the contributors, the comments and the sign-offs describe.
  *
- * The sidecar itself does NOT ride this payload. `field_block_meta` is
+ * The sidecar itself does NOT ride this payload. `field_kb_block_meta` is
  * write-dead to clients: Drupal writes every flag, contributor and sign-off in it
  * from what it witnessed, and strips the field from anything a caller sends
  * (\Drupal\openkb_collab_api\Controller\CommitResource). The live session's

@@ -43,8 +43,8 @@ interface SpaceResource {
     drupal_internal__id: number
     path?: { alias?: string | null } | null
     read_access?: string | null
-    field_moderation?: boolean | null
-    field_agent_review?: boolean | null
+    field_kb_moderation?: boolean | null
+    field_kb_agent_review?: boolean | null
     outline?: string | null
   }
   relationships?: Record<string, { data?: Array<{ id: string, type: string }> | null }>
@@ -83,9 +83,9 @@ function toSummary(space: SpaceResource): SpaceSummary {
     // Unset reads as moderated, the same strict default Drupal applies: a
     // space whose flag was never written keeps review rather than silently
     // going live-on-save.
-    moderation: space.attributes.field_moderation ?? true,
+    moderation: space.attributes.field_kb_moderation ?? true,
     // Unset reads as on, the same strict default Drupal applies.
-    agentReview: space.attributes.field_agent_review ?? true,
+    agentReview: space.attributes.field_kb_agent_review ?? true,
     outline: parseOutline(space.attributes.outline),
   }
 }
@@ -121,7 +121,7 @@ export function rosterOf(
     .filter((user): user is KbSpaceMember => !!user)
 }
 
-const SPACE_FIELDS = ['label', 'path', 'description', 'drupal_internal__id', 'read_access', 'field_moderation', 'field_agent_review', 'managers', 'members', 'viewers', 'outline']
+const SPACE_FIELDS = ['label', 'path', 'description', 'drupal_internal__id', 'read_access', 'field_kb_moderation', 'field_kb_agent_review', 'managers', 'members', 'viewers', 'outline']
 const USER_FIELDS = ['name', 'display_name', 'drupal_internal__uid']
 
 /**
@@ -229,8 +229,8 @@ export async function createSpace(event: H3Event, space: NewSpace): Promise<{ id
   if (space.description) attributes.description = space.description
   if (space.readAccess) attributes.read_access = space.readAccess
   // `false` is a real choice — compare against undefined, not truthiness.
-  if (space.moderation !== undefined) attributes.field_moderation = space.moderation
-  if (space.agentReview !== undefined) attributes.field_agent_review = space.agentReview
+  if (space.moderation !== undefined) attributes.field_kb_moderation = space.moderation
+  if (space.agentReview !== undefined) attributes.field_kb_agent_review = space.agentReview
 
   const json = await drupalFetch<{ data?: SpaceResource }>(event, '/jsonapi/openkb_space/openkb_space', {
     method: 'POST',
@@ -358,8 +358,8 @@ export function spacePatchBody(uuid: string, settings: SpaceSettings) {
   if (settings.readAccess) attributes.read_access = settings.readAccess
   // Compared against undefined, not truthiness: `false` is the whole point of
   // the policy flags and must reach Drupal.
-  if (settings.moderation !== undefined) attributes.field_moderation = settings.moderation
-  if (settings.agentReview !== undefined) attributes.field_agent_review = settings.agentReview
+  if (settings.moderation !== undefined) attributes.field_kb_moderation = settings.moderation
+  if (settings.agentReview !== undefined) attributes.field_kb_agent_review = settings.agentReview
 
   const data: Record<string, unknown> = { type: SPACE_TYPE, id: uuid }
   if (Object.keys(attributes).length) data.attributes = attributes

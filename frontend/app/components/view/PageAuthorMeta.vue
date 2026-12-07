@@ -2,8 +2,8 @@
 // Owner + tags strip, rendered between the lede and the page body.
 //
 // Both values come from real fields exposed on the CE display, reduced to
-// labels by the caller: `owner` is field_owner (the user accountable for
-// keeping the page current) and `tags` is field_tags. Either may be empty — the
+// labels by the caller: `owner` is field_kb_owner (the user accountable for
+// keeping the page current) and `tags` is field_kb_tags. Either may be empty — the
 // strip then renders only what the node actually carries, and disappears
 // entirely when it carries neither.
 //

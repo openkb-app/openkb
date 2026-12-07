@@ -34,10 +34,10 @@ function readsPage(page: unknown): void {
 const commitMock = vi.mocked(commitKbPageWithAuth)
 
 const SPECS: FieldSpec[] = [
-  { key: 'type', name: 'field_type', multiple: false, reference: false },
-  { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-  { key: 'owner', name: 'field_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
-  { key: 'tags', name: 'field_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['kb_tags'] },
+  { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
+  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
+  { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['kb_tags'] },
 ]
 
 /** Resolver stub over a fixed id → type table; unknown ids stay unresolved. */
@@ -59,10 +59,10 @@ describe('fieldsPatchPayload', () => {
       'uuid-arch': 'taxonomy_term--kb_tags',
     }))
     expect(payload).toEqual({
-      attributes: { title: 'New title', field_type: 'adr', field_summary: null },
+      attributes: { title: 'New title', field_kb_type: 'adr', field_kb_summary: null },
       relationships: {
-        field_owner: { data: { type: 'user--user', id: 'uuid-marta' } },
-        field_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-arch' }] },
+        field_kb_owner: { data: { type: 'user--user', id: 'uuid-marta' } },
+        field_kb_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-arch' }] },
       },
     })
   })
@@ -73,8 +73,8 @@ describe('fieldsPatchPayload', () => {
     )
     expect(payload).toEqual({
       relationships: {
-        field_owner: { data: null },
-        field_tags: { data: [] },
+        field_kb_owner: { data: null },
+        field_kb_tags: { data: [] },
       },
     })
   })
@@ -82,7 +82,7 @@ describe('fieldsPatchPayload', () => {
   it('maps only the given keys — untouched values stay out of the PATCH', async () => {
     const values: FieldValues = { title: 'T', type: 'adr', summary: 'S' }
     const payload = await fieldsPatchPayload(SPECS, values, ['summary'], tableResolver({}))
-    expect(payload).toEqual({ attributes: { field_summary: 'S' } })
+    expect(payload).toEqual({ attributes: { field_kb_summary: 'S' } })
   })
 
   it('an unresolvable ref blocks with a per-field error keyed by JSON:API name', async () => {
@@ -95,8 +95,8 @@ describe('fieldsPatchPayload', () => {
     })).catch(e => e)
     expect(err).toBeInstanceOf(CommitValidationError)
     expect((err as CommitValidationError).fields).toEqual({
-      field_owner: ['Referenced user "Ghost" does not exist.'],
-      field_tags: ['Referenced taxonomy_term "uuid-gone" does not exist.'],
+      field_kb_owner: ['Referenced user "Ghost" does not exist.'],
+      field_kb_tags: ['Referenced taxonomy_term "uuid-gone" does not exist.'],
     })
   })
 
@@ -110,8 +110,8 @@ describe('fieldsPatchPayload', () => {
     }), new Set(['uuid-dead', 'uuid-dead2']))
     expect(payload).toEqual({
       relationships: {
-        field_owner: { data: null },
-        field_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-arch' }] },
+        field_kb_owner: { data: null },
+        field_kb_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-arch' }] },
       },
     })
   })
@@ -220,7 +220,7 @@ describe('fieldsCommitHooks through commitDocument', () => {
     expect(commitMock).toHaveBeenCalledWith({ Authorization: 'Bearer collab' }, 1, expect.any(String), {
       basedOnChanged: 100,
       collabWrite: NO_WINDOW_WIRE,
-      attributes: { revision_log: 'OpenKB commit (disconnect)', field_type: 'adr' },
+      attributes: { revision_log: 'OpenKB commit (disconnect)', field_kb_type: 'adr' },
     })
     // Baseline advanced by exactly the committed key → the next trigger is clean.
     expect((doc.getMap('_meta').get('fields_baseline') as FieldValues).type).toBe('adr')
@@ -263,7 +263,7 @@ describe('fieldsCommitHooks through commitDocument', () => {
     await checkpoint
 
     expect(commitMock).toHaveBeenCalledWith({ Authorization: 'Bearer collab' }, 1, bodyAtCheckpoint, {
-      attributes: { revision_log: 'OpenKB commit (agent)', field_summary: 'A wrote this.' },
+      attributes: { revision_log: 'OpenKB commit (agent)', field_kb_summary: 'A wrote this.' },
       basedOnChanged: 100,
       collabWrite: NO_WINDOW_WIRE,
     })
@@ -302,7 +302,7 @@ describe('fieldsCommitHooks through commitDocument', () => {
       basedOnChanged: 100,
       collabWrite: NO_WINDOW_WIRE,
       attributes: { revision_log: 'OpenKB commit (manual)', title: 'Renamed' },
-      relationships: { field_owner: { data: { type: 'user--user', id: 'uuid-marta' } } },
+      relationships: { field_kb_owner: { data: { type: 'user--user', id: 'uuid-marta' } } },
     })
   })
 
@@ -319,12 +319,12 @@ describe('fieldsCommitHooks through commitDocument', () => {
     })
 
     expect(res.outcome).toBe('invalid')
-    expect(res.fields).toEqual({ field_owner: ['Referenced user "Ghost" does not exist.'] })
+    expect(res.fields).toEqual({ field_kb_owner: ['Referenced user "Ghost" does not exist.'] })
     expect(commitMock).not.toHaveBeenCalled()
     expect(doc.getMap('_meta').get('commit_error')).toMatchObject({
       at: 99,
       kind: 'validation',
-      fields: { field_owner: ['Referenced user "Ghost" does not exist.'] },
+      fields: { field_kb_owner: ['Referenced user "Ghost" does not exist.'] },
     })
     // Baseline untouched — the change stays dirty and retryable.
     expect((doc.getMap('_meta').get('fields_baseline') as FieldValues).owner).toBeNull()
@@ -373,7 +373,7 @@ describe('fieldsCommitHooks through commitDocument', () => {
     expect(commitMock).toHaveBeenCalledWith({ Authorization: 'Bearer collab' }, 1, expect.any(String), {
       basedOnChanged: 100,
       collabWrite: NO_WINDOW_WIRE,
-      attributes: { revision_log: 'OpenKB commit (manual)', field_type: 'adr' },
+      attributes: { revision_log: 'OpenKB commit (manual)', field_kb_type: 'adr' },
     })
     expect(doc.getMap('fields').has('space')).toBe(false)
     expect(doc.getMap('_meta').get('fields_baseline')).not.toHaveProperty('space')
@@ -404,7 +404,7 @@ describe('fieldsCommitHooks through commitDocument', () => {
       basedOnChanged: 100,
       collabWrite: NO_WINDOW_WIRE,
       attributes: { revision_log: 'OpenKB commit (disconnect)' },
-      relationships: { field_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-new' }] } },
+      relationships: { field_kb_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-new' }] } },
     })
     // Baseline advanced to the WRITTEN value and the live map converged on it
     // (dead ref removed everywhere) — the next trigger is clean.

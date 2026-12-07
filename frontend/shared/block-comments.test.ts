@@ -258,7 +258,7 @@ describe('a comment is not gate data', () => {
   it('writes nothing into the review sidecar, which is Drupal\'s alone to fill', () => {
     const doc = new Y.Doc()
     recordCommentMessage(doc, 'b-1', 'c-1', 'm-a', said('this claim needs a source', AT))
-    // The sidecar is what a commit serializes into `field_block_meta`, and what
+    // The sidecar is what a commit serializes into `field_kb_block_meta`, and what
     // both the publish gate and the read page's byline projection are derived
     // from. A comment leaves it empty, so it can reach none of the three.
     expect(readBlockMeta(doc)).toEqual({})

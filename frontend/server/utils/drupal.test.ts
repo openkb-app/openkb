@@ -371,7 +371,7 @@ describe('commitKbPageWithAuth', () => {
 
     const written = await commitKbPageWithAuth({ 'Cookie': 'SESS=x', 'X-CSRF-Token': 'browser-1' }, 7, '# Body', {
       attributes: { moderation_state: 'draft' },
-      relationships: { field_owner: { data: { type: 'user--user', id: 'u-1' } } },
+      relationships: { field_kb_owner: { data: { type: 'user--user', id: 'u-1' } } },
     })
 
     expect(written.changed).toBe(Math.floor(Date.parse('2026-07-02T10:00:00+00:00') / 1000))
@@ -389,7 +389,7 @@ describe('commitKbPageWithAuth', () => {
         field_kb_body: { value: '# Body' },
         moderation_state: 'draft',
       },
-      relationships: { field_owner: { data: { type: 'user--user', id: 'u-1' } } },
+      relationships: { field_kb_owner: { data: { type: 'user--user', id: 'u-1' } } },
     })
   })
 

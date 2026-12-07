@@ -60,7 +60,7 @@ import * as Y from 'yjs'
  * (ADR 0006).
  * They are absent from every published surface by construction rather than by
  * filtering: the read page is served the derived projection of
- * `field_block_meta` (bylines and sign-offs), and the publish gate reads the
+ * `field_kb_block_meta` (bylines and sign-offs), and the publish gate reads the
  * review flags. An unresolved comment neither shows on the live page nor holds
  * publication back.
  *

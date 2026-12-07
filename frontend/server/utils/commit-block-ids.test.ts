@@ -179,7 +179,7 @@ describe('block ids at commit', () => {
     await commit(hp('node:1', doc), 'node:1', {
       trigger: 'manual', identity: { token: 'collab' }, hooks: HOOKS,
     })
-    expect(commitMock.mock.calls[0]![3]?.attributes?.field_block_meta).toBeUndefined()
+    expect(commitMock.mock.calls[0]![3]?.attributes?.field_kb_block_meta).toBeUndefined()
   })
 
   it('a sidecar-only change is not a reason to write a revision', async () => {

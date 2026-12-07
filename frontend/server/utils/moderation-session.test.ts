@@ -82,7 +82,7 @@ describe('checkpointLiveDocument', () => {
   })
 
   it('refuses a caller without edit access to a session field', async () => {
-    fetchUpstream.mockResolvedValue(joinAnswer(true, 7, ['field_owner']))
+    fetchUpstream.mockResolvedValue(joinAnswer(true, 7, ['field_kb_owner']))
 
     expect(await checkpointLiveDocument(hp(true), 1, makeEvent({ cookie: 'SESS=x' })))
       .toMatchObject({ blocked: true, statusCode: 403 })

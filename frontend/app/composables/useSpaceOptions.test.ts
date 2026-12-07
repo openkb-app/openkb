@@ -5,7 +5,7 @@ import { useSpaceOptions, type SpaceOption } from './useSpaceOptions'
 /**
  * The list both placement dialogs choose from.
  *
- * Placing a page is `field_space` edit access, so a space the session may
+ * Placing a page is `field_kb_space` edit access, so a space the session may
  * only read is a refusal waiting to happen — it must never reach the picker.
  * The composable reaches for Nuxt's auto-imports, stubbed here with the
  * smallest things that behave like them.

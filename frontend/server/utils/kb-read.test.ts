@@ -66,11 +66,11 @@ vi.mock('./moderation', () => ({
 
 const SPECS = fieldSpecs({
   properties: {
-    summary: { type: 'string', 'x-field-name': 'field_summary' },
+    summary: { type: 'string', 'x-field-name': 'field_kb_summary' },
     tags: {
       type: 'array',
       items: { type: 'object', 'x-entity-reference': { entity_type: 'taxonomy_term' } },
-      'x-field-name': 'field_tags',
+      'x-field-name': 'field_kb_tags',
     },
   },
 })

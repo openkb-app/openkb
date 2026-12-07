@@ -3,9 +3,9 @@ import { toFormModel, type FrontmatterSchema } from './frontmatter-model'
 
 /**
  * A schema shaped exactly like `GET /openkb/schema` for the v1 field set
- * (see recipes/openkb_recipe_core): field_type (enum, required), field_summary
- * (string_long textarea), field_owner (single user ref), field_contributors
- * (multi user ref), field_tags (multi term ref). Property order is the
+ * (see recipes/openkb_recipe_core): field_kb_type (enum, required), field_kb_summary
+ * (string_long textarea), field_kb_owner (single user ref), field_kb_contributors
+ * (multi user ref), field_kb_tags (multi term ref). Property order is the
  * form-display weight order the backend emits.
  */
 const SCHEMA: FrontmatterSchema = {
@@ -17,14 +17,14 @@ const SCHEMA: FrontmatterSchema = {
       title: 'Type',
       description: 'Document type.',
       'x-widget': { type: 'options_select', settings: {} },
-      'x-field-name': 'field_type',
+      'x-field-name': 'field_kb_type',
     },
     summary: {
       type: 'string',
       title: 'Summary',
       description: 'One-paragraph abstract shown in listings and search results.',
       'x-widget': { type: 'string_textarea', settings: { rows: 3, placeholder: 'One-paragraph abstract for listings and search.' } },
-      'x-field-name': 'field_summary',
+      'x-field-name': 'field_kb_summary',
     },
     owner: {
       type: 'object',
@@ -35,7 +35,7 @@ const SCHEMA: FrontmatterSchema = {
       title: 'Owner',
       description: 'The user accountable for keeping this page current.',
       'x-widget': { type: 'entity_reference_autocomplete', settings: { match_operator: 'CONTAINS' } },
-      'x-field-name': 'field_owner',
+      'x-field-name': 'field_kb_owner',
     } as FrontmatterSchema['properties'][string],
     contributors: {
       type: 'array',
@@ -46,7 +46,7 @@ const SCHEMA: FrontmatterSchema = {
       title: 'Contributors',
       description: 'Users who contributed to this page.',
       'x-widget': { type: 'entity_reference_autocomplete', settings: {} },
-      'x-field-name': 'field_contributors',
+      'x-field-name': 'field_kb_contributors',
     },
     tags: {
       type: 'array',
@@ -57,7 +57,7 @@ const SCHEMA: FrontmatterSchema = {
       title: 'Tags',
       description: 'Free tags from the KB tags vocabulary.',
       'x-widget': { type: 'entity_reference_autocomplete_tags', settings: {} },
-      'x-field-name': 'field_tags',
+      'x-field-name': 'field_kb_tags',
     },
   },
   required: ['type'],
@@ -72,7 +72,7 @@ describe('toFormModel', () => {
 
   it('carries the JSON:API machine name and drops the field_ prefix on the key', () => {
     const owner = toFormModel(SCHEMA).find(f => f.key === 'owner')!
-    expect(owner.name).toBe('field_owner')
+    expect(owner.name).toBe('field_kb_owner')
     expect(owner.key).toBe('owner')
   })
 

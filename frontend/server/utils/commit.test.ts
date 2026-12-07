@@ -738,15 +738,15 @@ describe('commitDocument pipeline seams (no-op pass-through)', () => {
       now: () => 55,
       hooks: {
         payloadExtenders: [() => {
-          throw new CommitValidationError('Validation failed', { field_owner: ['nope'] })
+          throw new CommitValidationError('Validation failed', { field_kb_owner: ['nope'] })
         }],
       },
     })
     expect(res.outcome).toBe('invalid')
-    expect(res.fields).toEqual({ field_owner: ['nope'] })
+    expect(res.fields).toEqual({ field_kb_owner: ['nope'] })
     expect(commitMock).not.toHaveBeenCalled()
     expect(ydoc.getMap('_meta').get('commit_error')).toMatchObject({
-      at: 55, kind: 'validation', fields: { field_owner: ['nope'] },
+      at: 55, kind: 'validation', fields: { field_kb_owner: ['nope'] },
     })
   })
 
@@ -956,13 +956,13 @@ describe('violationFields', () => {
   it('maps JSON:API pointers and detail prefixes to field names', () => {
     expect(violationFields([
       { detail: 'title: This value should not be null.', source: { pointer: '/data/attributes/title' } },
-      { detail: 'field_tags.0.target_id: The referenced entity (taxonomy_term: 99) does not exist.', source: { pointer: '/data/relationships/field_tags/data/0' } },
-      { detail: 'field_type.0.value: The value you selected is not a valid choice.' },
+      { detail: 'field_kb_tags.0.target_id: The referenced entity (taxonomy_term: 99) does not exist.', source: { pointer: '/data/relationships/field_kb_tags/data/0' } },
+      { detail: 'field_kb_type.0.value: The value you selected is not a valid choice.' },
       { detail: 'Something entirely unlocatable.' },
     ])).toEqual({
       'title': ['This value should not be null.'],
-      'field_tags': ['The referenced entity (taxonomy_term: 99) does not exist.'],
-      'field_type': ['The value you selected is not a valid choice.'],
+      'field_kb_tags': ['The referenced entity (taxonomy_term: 99) does not exist.'],
+      'field_kb_type': ['The value you selected is not a valid choice.'],
       '': ['Something entirely unlocatable.'],
     })
   })

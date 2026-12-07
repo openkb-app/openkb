@@ -80,8 +80,8 @@ async function versionOf(doc: Y.Doc, id: string): Promise<string> {
 const ACTOR: AgentActor = { token: 'tok-1', uid: 7, name: 'fago', via: 'Claude', agent: 'c1a0de00-0000-4000-8000-000000000001' }
 
 const SPECS: FieldSpec[] = [
-  { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-  { key: 'tags', name: 'field_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
+  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
 ]
 
 function docFromMarkdownBlocks(paragraphs: string[]): Y.Doc {

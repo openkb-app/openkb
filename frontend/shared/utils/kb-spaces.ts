@@ -1,7 +1,7 @@
 import { REVIEW_STEPS, type ReviewStep } from '#shared/page-blocks'
 
 /**
- * KB spaces: the client-side shape of the `field_space` target.
+ * KB spaces: the client-side shape of the `field_kb_space` target.
  *
  * A space's URL is its path alias, which Drupal puts on every payload that
  * carries a space — nothing here derives one from the name. Grouping the
@@ -80,7 +80,7 @@ export type KbSpaceReadAccess = 'members_only' | 'all_users'
 /**
  * The space as a kb_page page response carries it.
  *
- * The `full` CE display renders `field_space` through the space's own CE
+ * The `full` CE display renders `field_kb_space` through the space's own CE
  * display (`entity_ce_render`), so `content.props.space` is the space object
  * itself — no second request, no id to resolve. `id` is the entity id as
  * Drupal serialised it, beside the `uuid`.
@@ -155,7 +155,7 @@ export interface KbSpaceSummary extends KbSpace {
  * Whether the "new page" CTA is drawn.
  *
  * Both halves of Drupal's own rule, which
- * `openkb_space_access_entity_field_access()` enforces on `field_space`:
+ * `openkb_space_access_entity_field_access()` enforces on `field_kb_space`:
  * `create kb_page content` site-wide, and write access in the space the
  * page would land in. Either half missing is a dialog that can only be
  * refused.

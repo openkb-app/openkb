@@ -24,8 +24,8 @@ import {
 import { closeAgentSessions } from './agent-sessions'
 
 const SPECS: FieldSpec[] = [
-  { key: 'summary', name: 'field_summary', multiple: false, reference: false },
-  { key: 'tags', name: 'field_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
+  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
 ]
 
 const AGENT: AgentIdentity = { uid: 7, name: 'fago', via: 'Claude', agent: 'c1a0de00-0000-4000-8000-000000000001', scopes: ['agent_read', AGENT_WRITE_SCOPE] }
@@ -119,9 +119,9 @@ describe('authorizeAgentSession', () => {
   })
 
   it('rejects a token whose owner may not edit one of the session fields', async () => {
-    const deps = gate(AGENT, true, ['field_owner'])
+    const deps = gate(AGENT, true, ['field_kb_owner'])
     await expect(authorizeSessionWrite(deps, { token: 'tok' }, SUBJECT))
-      .rejects.toMatchObject({ denial: 'access', statusCode: 403, message: /field_owner/ })
+      .rejects.toMatchObject({ denial: 'access', statusCode: 403, message: /field_kb_owner/ })
   })
 
   it('refuses a join Drupal answered no field access for at all', async () => {
@@ -546,12 +546,12 @@ describe('routeAgentEdit', () => {
       ...deps,
       validateValues: vi.fn(async () => {
         throw new CommitValidationError('Validation failed', {
-          field_tags: ['Referenced taxonomy_term "ghost" does not exist.'],
+          field_kb_tags: ['Referenced taxonomy_term "ghost" does not exist.'],
         })
       }),
     }
     await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { tags: [{ id: 'ghost', label: 'ghost' }] } }))
-      .rejects.toMatchObject({ fields: { field_tags: expect.any(Array) } })
+      .rejects.toMatchObject({ fields: { field_kb_tags: expect.any(Array) } })
     expect(deps.host.openDirectConnection).not.toHaveBeenCalled()
     expect(doc.getMap('fields').get('tags')).toBeUndefined()
   })

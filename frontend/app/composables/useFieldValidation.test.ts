@@ -22,8 +22,8 @@ function formField(key: string, name: string): FrontmatterFormField {
 }
 
 const MODEL = computed(() => [
-  formField('summary', 'field_summary'),
-  formField('owner', 'field_owner'),
+  formField('summary', 'field_kb_summary'),
+  formField('owner', 'field_kb_owner'),
 ])
 
 function harness(overrides: {
@@ -71,14 +71,14 @@ describe('useFieldValidation', () => {
     expect(requests).toHaveLength(1)
     // JSON:API field names carry the current session values.
     expect(requests[0]).toEqual({
-      field_summary: 'S',
-      field_owner: { id: 'u1', label: 'Ada' },
+      field_kb_summary: 'S',
+      field_kb_owner: { id: 'u1', label: 'Ada' },
     })
   })
 
   it('feeds messages into liveErrors under the frontmatter key', async () => {
     const { api } = harness({
-      respond: async () => ({ errors: { field_summary: ['Too long.'] } }),
+      respond: async () => ({ errors: { field_kb_summary: ['Too long.'] } }),
     })
     api.touch('summary')
     await vi.advanceTimersByTimeAsync(1000)
@@ -102,7 +102,7 @@ describe('useFieldValidation', () => {
         return async () => {
           if (first) {
             first = false
-            return { errors: { field_summary: ['Bad.'] } }
+            return { errors: { field_kb_summary: ['Bad.'] } }
           }
           return { errors: {} }
         }
@@ -130,7 +130,7 @@ describe('useFieldValidation', () => {
     const { api } = harness({
       respond: async () => {
         await gate
-        return { errors: { field_summary: ['Stale message.'] } }
+        return { errors: { field_kb_summary: ['Stale message.'] } }
       },
     })
     api.touch('summary')
@@ -156,7 +156,7 @@ describe('useFieldValidation', () => {
 
   it('reset drops shown and pending state', async () => {
     const { api, requests } = harness({
-      respond: async () => ({ errors: { field_summary: ['Bad.'] } }),
+      respond: async () => ({ errors: { field_kb_summary: ['Bad.'] } }),
     })
     api.touch('summary')
     await vi.advanceTimersByTimeAsync(1000)

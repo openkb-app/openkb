@@ -28,7 +28,7 @@ function page(id: string, changed = '2026-07-20T10:00:00+00:00') {
   return {
     id,
     attributes: { title: id.toUpperCase(), path: { alias: `/kb/${id}` }, changed },
-    relationships: { field_space: { data: { id: 'space-uuid', type: 'openkb_space--openkb_space' } } },
+    relationships: { field_kb_space: { data: { id: 'space-uuid', type: 'openkb_space--openkb_space' } } },
   }
 }
 
@@ -90,7 +90,7 @@ describe('GET /api/kb', () => {
         data: [{
           id: 'b',
           attributes: { title: 'B', path: { alias: '/kb/b' } },
-          relationships: { field_space: { data: { id: 'space-two', type: 'openkb_space--openkb_space' } } },
+          relationships: { field_kb_space: { data: { id: 'space-two', type: 'openkb_space--openkb_space' } } },
         }],
         included: [other],
       })
