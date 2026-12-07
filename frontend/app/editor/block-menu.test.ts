@@ -32,7 +32,7 @@ function itemNamed(groups: BlockMenuItem[][], label: string): BlockMenuItem {
 }
 
 /**
- * The sentence a refused control says no with — `PageBlocks::refusalReason()`'s
+ * The sentence a refused control says no with — `BlockReview::refusalReason()`'s
  * own, pinned as words because a reader acts on the sentence.
  */
 const FOUR_EYES = 'This block needs a second pair of eyes: its only contributor is the account approving it.'

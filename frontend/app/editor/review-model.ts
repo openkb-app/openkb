@@ -163,7 +163,7 @@ export function signOffRefusal(
   return `${subject} ${REFUSAL}`
 }
 
-/** The refusal sentences `PageBlocks::refusalReason()` answers with, without their subject. */
+/** The refusal sentences `BlockReview::refusalReason()` answers with, without their subject. */
 export const ALREADY_APPROVED = 'is waiting for another writer: this account has already approved it.'
 export const REFUSAL = 'needs a second pair of eyes: its only contributor is the account approving it.'
 

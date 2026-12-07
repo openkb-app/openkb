@@ -25,7 +25,7 @@ import { parseMarkdownToDoc } from '../../app/comark/markdown-engine'
  * body a read just canonicalized for {@link blockSegments} (the `canonical`
  * half of server/utils/kb-read.ts's read body).
  *
- * Segmentation mirrors `\Drupal\openkb_workflow\PageBlocks::segment()`: the
+ * Segmentation mirrors `\Drupal\openkb_workflow\BlockSegmenter::segment()`: the
  * body split on blank lines outside code and component fences, each chunk keyed
  * by the id it carries. The two never share code, and neither needs to — the
  * only syntax either knows is where a block ends and where its id sits.

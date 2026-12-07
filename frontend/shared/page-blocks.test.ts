@@ -234,7 +234,7 @@ describe('the review model', () => {
     expect(blockers(map, ['agent'])).toEqual({ 'b-2': ['agent'] })
   })
 
-  // Drupal's gate (PageBlocks::blockers()) owes a review of unaccounted
+  // Drupal's gate (BlockReview::blockers()) owes a review of unaccounted
   // writing in every space: no policy may wave through what nobody was witnessed writing.
   it('lists a step naming no writer even where the space does not enforce it', () => {
     const map: BlockMetaMap = {

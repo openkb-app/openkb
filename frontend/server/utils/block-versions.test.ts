@@ -7,7 +7,7 @@ const BODY = 'Intro line. {#b-1}\n\n## A heading {#b-2}\n'
 
 /**
  * Body → the id its one block carries, or null. The editor, this side and
- * Drupal agree on each: `PageBlocksTest::testTrailingIdAgreesWithTheEditor()`
+ * Drupal agree on each: `BlockSegmenterTest::testTrailingIdAgreesWithTheEditor()`
  * holds the same cases.
  */
 const TRAILING_IDS: [string, string | null][] = [
@@ -61,7 +61,7 @@ describe('block versions', () => {
     expect(edited['b-1']).not.toBe(versions['b-1'])
   })
 
-  it('splits as PageBlocksTest pins it for multibyte letters and Unicode whitespace', () => {
+  it('splits as BlockSegmenterTest pins it for multibyte letters and Unicode whitespace', () => {
     const block = 'Ångström ąż хор\nÅ. {#b-1}'
     expect(Object.fromEntries(blockSegments(`${block}\n\nTwo. {#b-2}`))).toEqual({ 'b-1': block, 'b-2': 'Two. {#b-2}' })
     expect([...blockSegments('\u00A0```\na\n\nb\n```\u00A0\n\nAfter. {#b-after}').keys()]).toEqual(['b-after'])

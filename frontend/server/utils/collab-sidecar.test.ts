@@ -26,7 +26,7 @@ describe('mirrorReviewFlags', () => {
     })
   })
 
-  // PageBlocks::stampSession(): a writer carrying an `agent` raises the agent
+  // BlockReview::stampSession(): a writer carrying an `agent` raises the agent
   // step as well, and only those writers are in its baseline.
   it('raises the agent step for an agent writer, and only for them', () => {
     const doc = new Y.Doc()

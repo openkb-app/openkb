@@ -12,7 +12,7 @@ import { editorSchema } from './editor-schema'
  *
  * ## What it derives identically, and what it does not
  *
- * {@link widened} is `\Drupal\openkb_workflow\PageBlocks::markPending()`:
+ * {@link widened} is `\Drupal\openkb_workflow\BlockReview::markPending()`:
  * given a block and an episode's writers, both widen the peer step's baseline
  * by those writers and drop the approvals the edit outdates, and a writer
  * carrying an `agent` raises the agent step the same way. The rule matches.

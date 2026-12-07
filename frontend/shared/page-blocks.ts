@@ -11,7 +11,7 @@ import { listBlockComponentDeclarations } from '#shared/utils/comark-components'
  * frontend — the id codec, the sidecar shapes, the read-time projections, and
  * the Y.Doc layer the live session keeps it in.
  *
- * Drupal mirrors the same key names in `\Drupal\openkb_workflow\PageBlocks`.
+ * Drupal mirrors the same key names in `\Drupal\openkb_workflow\BlockReview`.
  * The two never share code — one side speaks ProseMirror and the other reads
  * raw markdown segments — but they read and write the same stored JSON, so the
  * names are the contract. The stored format is
@@ -168,7 +168,7 @@ export interface PendingStep {
  * keeps its own id, marked `deleted`, and the title takes this key. A block id
  * is `[\w-]+`, so the colon keeps the two namespaces apart.
  *
- * `\Drupal\openkb_workflow\PageBlocks::FIELD_TITLE` is the same string.
+ * `\Drupal\openkb_workflow\BlockReview::FIELD_TITLE` is the same string.
  */
 export const TITLE_REVIEW_KEY = 'field:title'
 
@@ -239,7 +239,7 @@ export interface Reviewer {
 /**
  * Whether this reviewer may sign this step of this block off.
  *
- * The client half of `\Drupal\openkb_workflow\PageBlocks::mayApprove()`,
+ * The client half of `\Drupal\openkb_workflow\BlockReview::mayApprove()`,
  * derived the same way `blockers()` is and for the same reason: the projection
  * draws the affordance, Drupal still authorizes the write. A raced sign-off
  * is answered by the checkpoint's own refusal, never by this.
@@ -274,7 +274,7 @@ export function mayApprove(
 /**
  * Whether this account has an approval recorded on a pending step.
  *
- * `\Drupal\openkb_workflow\PageBlocks::hasApproved()`.
+ * `\Drupal\openkb_workflow\BlockReview::hasApproved()`.
  */
 export function hasApproved(block: PageBlock | undefined, step: ReviewStep, uid: number | null): boolean {
   const approvals = block?.[pendingKey(step) as 'pending:peer']?.ok ?? []
@@ -309,7 +309,7 @@ export function blockers(
  *
  * An enforced step that is pending, and any pending step naming no writer:
  * nobody may wave unaccounted writing through by policy, so it is owed in
- * every space (`\Drupal\openkb_workflow\PageBlocks::blockers()`).
+ * every space (`\Drupal\openkb_workflow\BlockReview::blockers()`).
  */
 export function owedSteps(
   block: PageBlock | undefined,

@@ -88,7 +88,7 @@ function awaitingBoth(by: number[] = [3]): PageBlock {
 
 /**
  * The sentence the control says no with, pinned here as words: it is
- * `PageBlocks::refusalReason()`'s own, and a reader acts on the sentence.
+ * `BlockReview::refusalReason()`'s own, and a reader acts on the sentence.
  */
 const FOUR_EYES = 'This block needs a second pair of eyes: its only contributor is the account approving it.'
 const ALREADY_APPROVED_SENTENCE = 'This block is waiting for another writer: this account has already approved it.'
@@ -226,7 +226,7 @@ describe('blockAtSelection', () => {
  * The rule the whole affordance rests on (OKB-190).
  *
  * `reviewMarkOf` is the client's reading of
- * `\Drupal\openkb_workflow\PageBlocks::mayApprove()` as a question about
+ * `\Drupal\openkb_workflow\BlockReview::mayApprove()` as a question about
  * the account in front of the block: may I clear this, or is it waiting on
  * somebody else? These cases are that rule, pinned — four states, both steps,
  * and the admin exception — so a projection that drifts from Drupal's answer

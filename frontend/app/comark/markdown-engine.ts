@@ -48,7 +48,7 @@ export async function serializeDocToMarkdown(doc: ProseNode | JSONContent): Prom
   const { renderMarkdown } = await import('comark/render')
   const nodes = escapeBareBraces(pmToComark(dropTrailingEmptyParagraphs(trimTextblockEdges(json))))
   if (nodes.length === 0) return ''
-  // Props stay on the fence line: the block splitters (`block-versions.ts`, `PageBlocks.php`) read a block's id there.
+  // Props stay on the fence line: the block splitters (`block-versions.ts`, `BlockSegmenter.php`) read a block's id there.
   const markdown = await renderMarkdown({ nodes } as never, { components: renderHandlers, maxInlineAttributes: Infinity } as never)
   return markdown.replace(/\n+$/, '')
 }
