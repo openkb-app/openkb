@@ -253,6 +253,7 @@ config:
           - There are two reads and they are not interchangeable. tool_api__get_page answers the page as it stands PUBLISHED: that is what to answer a question from and what to cite. getPageForEditing answers the WORKING COPY, which is what an edit is based on.
           - To cite a block in a page you write, copy the `nid` and `block` a tool answered into `:citation{nid="…" block="…"}`. Name the block: a citation of a whole page, `:citation{nid="…"}`, is the exception. Cite an external source as `:citation{url="https://…"}`.
           - To find out what a page used to say, list its revisions with tool_api__list_revisions, read every version of one block with tool_api__get_block_history, and find the revision a wording was added or removed in with tool_api__search_history.
+          - Both reads list the page's attachments and images you may download in `files`, each with its `uuid` (as a fence's file="<uuid>" names it) and `id`. To get a file, pass its id to tool_api__file_download_url and fetch the URL it answers, with one plain GET and no login: curl --fail -o <name> "<download_url>". The URL works once and expires within minutes.
         
           ## Creating a page
           - Call tool_api__list_spaces with access="write" and create only into a space it returns.

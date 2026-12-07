@@ -2,10 +2,10 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_summary
+    - field.storage.node.field_kb_summary
     - node.type.kb_page
-id: node.kb_page.field_summary
-field_name: field_summary
+id: node.kb_page.field_kb_summary
+field_name: field_kb_summary
 entity_type: node
 bundle: kb_page
 label: Summary

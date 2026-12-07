@@ -19,9 +19,9 @@ default:
   read_access:
     -
       value: all_users
-  field_moderation:
+  field_kb_moderation:
     -
       value: false
-  field_agent_review:
+  field_kb_agent_review:
     -
       value: true

@@ -3,8 +3,8 @@ status: true
 dependencies:
   config:
     - field.field.openkb_space.openkb_space.description
-    - field.field.openkb_space.openkb_space.field_agent_review
-    - field.field.openkb_space.openkb_space.field_moderation
+    - field.field.openkb_space.openkb_space.field_kb_agent_review
+    - field.field.openkb_space.openkb_space.field_kb_moderation
   module:
     - openkb_space
 id: openkb_space.openkb_space.default
@@ -26,14 +26,14 @@ content:
       rows: 3
       placeholder: ''
     third_party_settings: {  }
-  field_agent_review:
+  field_kb_agent_review:
     type: boolean_checkbox
     weight: 22
     region: content
     settings:
       display_label: true
     third_party_settings: {  }
-  field_moderation:
+  field_kb_moderation:
     type: boolean_checkbox
     weight: 21
     region: content

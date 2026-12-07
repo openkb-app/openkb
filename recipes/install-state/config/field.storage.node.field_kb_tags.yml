@@ -3,13 +3,13 @@ status: true
 dependencies:
   module:
     - node
-    - user
-id: node.field_contributors
-field_name: field_contributors
+    - taxonomy
+id: node.field_kb_tags
+field_name: field_kb_tags
 entity_type: node
 type: entity_reference
 settings:
-  target_type: user
+  target_type: taxonomy_term
 module: core
 locked: false
 cardinality: -1

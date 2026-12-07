@@ -3,13 +3,12 @@ status: true
 dependencies:
   module:
     - node
-    - user
-id: node.field_owner
-field_name: field_owner
+id: node.field_kb_block_meta
+field_name: field_kb_block_meta
 entity_type: node
-type: entity_reference
+type: string_long
 settings:
-  target_type: user
+  case_sensitive: false
 module: core
 locked: false
 cardinality: 1

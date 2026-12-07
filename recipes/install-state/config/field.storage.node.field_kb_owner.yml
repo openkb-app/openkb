@@ -2,12 +2,14 @@ langcode: en
 status: true
 dependencies:
   module:
-    - openkb_space
-id: openkb_space.field_agent_review
-field_name: field_agent_review
-entity_type: openkb_space
-type: boolean
-settings: {  }
+    - node
+    - user
+id: node.field_kb_owner
+field_name: field_kb_owner
+entity_type: node
+type: entity_reference
+settings:
+  target_type: user
 module: core
 locked: false
 cardinality: 1

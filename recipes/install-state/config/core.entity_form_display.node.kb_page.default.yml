@@ -2,16 +2,16 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.field.node.kb_page.field_block_meta
-    - field.field.node.kb_page.field_contributors
     - field.field.node.kb_page.field_kb_attachments
+    - field.field.node.kb_page.field_kb_block_meta
     - field.field.node.kb_page.field_kb_body
+    - field.field.node.kb_page.field_kb_contributors
     - field.field.node.kb_page.field_kb_images
-    - field.field.node.kb_page.field_owner
-    - field.field.node.kb_page.field_space
-    - field.field.node.kb_page.field_summary
-    - field.field.node.kb_page.field_tags
-    - field.field.node.kb_page.field_type
+    - field.field.node.kb_page.field_kb_owner
+    - field.field.node.kb_page.field_kb_space
+    - field.field.node.kb_page.field_kb_summary
+    - field.field.node.kb_page.field_kb_tags
+    - field.field.node.kb_page.field_kb_type
     - node.type.kb_page
   module:
     - path
@@ -21,7 +21,15 @@ targetEntityType: node
 bundle: kb_page
 mode: default
 content:
-  field_contributors:
+  field_kb_body:
+    type: text_textarea
+    weight: 0
+    region: content
+    settings:
+      rows: 20
+      placeholder: 'Write comark markdown here…'
+    third_party_settings: {  }
+  field_kb_contributors:
     type: entity_reference_autocomplete
     weight: 2
     region: content
@@ -31,15 +39,7 @@ content:
       size: 60
       placeholder: ''
     third_party_settings: {  }
-  field_kb_body:
-    type: text_textarea
-    weight: 0
-    region: content
-    settings:
-      rows: 20
-      placeholder: 'Write comark markdown here…'
-    third_party_settings: {  }
-  field_owner:
+  field_kb_owner:
     type: entity_reference_autocomplete
     weight: 1
     region: content
@@ -49,7 +49,7 @@ content:
       size: 60
       placeholder: ''
     third_party_settings: {  }
-  field_space:
+  field_kb_space:
     type: entity_reference_autocomplete
     weight: -2
     region: content
@@ -59,7 +59,7 @@ content:
       size: 60
       placeholder: ''
     third_party_settings: {  }
-  field_summary:
+  field_kb_summary:
     type: string_textarea
     weight: -1
     region: content
@@ -67,7 +67,7 @@ content:
       rows: 3
       placeholder: 'One-paragraph abstract for listings and search.'
     third_party_settings: {  }
-  field_tags:
+  field_kb_tags:
     type: entity_reference_autocomplete_tags
     weight: 3
     region: content
@@ -77,7 +77,7 @@ content:
       size: 60
       placeholder: ''
     third_party_settings: {  }
-  field_type:
+  field_kb_type:
     type: options_select
     weight: -2
     region: content
@@ -111,8 +111,8 @@ content:
     third_party_settings: {  }
 hidden:
   created: true
-  field_block_meta: true
   field_kb_attachments: true
+  field_kb_block_meta: true
   field_kb_images: true
   promote: true
   sticky: true

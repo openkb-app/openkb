@@ -8,7 +8,7 @@ dependencies:
 id: kb_page
 label: Page
 type: 'canonical_entities:node'
-pattern: '/[node:field_space:entity:url:path]/[node:title]'
+pattern: '/[node:field_kb_space:entity:url:path]/[node:title]'
 selection_criteria:
   61863f2e-0d7c-4c1a-8311-8e7bc9ff0dad:
     id: 'entity_bundle:node'

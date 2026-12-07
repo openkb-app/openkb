@@ -2,10 +2,10 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_block_meta
+    - field.storage.node.field_kb_block_meta
     - node.type.kb_page
-id: node.kb_page.field_block_meta
-field_name: field_block_meta
+id: node.kb_page.field_kb_block_meta
+field_name: field_kb_block_meta
 entity_type: node
 bundle: kb_page
 label: 'Block provenance'

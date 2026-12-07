@@ -3,16 +3,16 @@ status: true
 dependencies:
   config:
     - core.entity_view_mode.node.full
-    - field.field.node.kb_page.field_block_meta
-    - field.field.node.kb_page.field_contributors
     - field.field.node.kb_page.field_kb_attachments
+    - field.field.node.kb_page.field_kb_block_meta
     - field.field.node.kb_page.field_kb_body
+    - field.field.node.kb_page.field_kb_contributors
     - field.field.node.kb_page.field_kb_images
-    - field.field.node.kb_page.field_owner
-    - field.field.node.kb_page.field_space
-    - field.field.node.kb_page.field_summary
-    - field.field.node.kb_page.field_tags
-    - field.field.node.kb_page.field_type
+    - field.field.node.kb_page.field_kb_owner
+    - field.field.node.kb_page.field_kb_space
+    - field.field.node.kb_page.field_kb_summary
+    - field.field.node.kb_page.field_kb_tags
+    - field.field.node.kb_page.field_kb_type
     - node.type.kb_page
   module:
     - openkb_schema
@@ -35,7 +35,7 @@ content:
       include_label: true
   blockMeta:
     formatter: openkb_block_meta
-    field_name: field_block_meta
+    field_name: field_kb_block_meta
     is_slot: false
     weight: 1
   body:
@@ -50,7 +50,7 @@ content:
     weight: -5
   contributors:
     formatter: entity_reference
-    field_name: field_contributors
+    field_name: field_kb_contributors
     is_slot: false
     weight: -3
     configuration:
@@ -76,7 +76,7 @@ content:
     weight: -11
   owner:
     formatter: entity_reference
-    field_name: field_owner
+    field_name: field_kb_owner
     is_slot: false
     weight: -4
     configuration:
@@ -91,7 +91,7 @@ content:
       absolute: false
   space:
     formatter: entity_ce_render
-    field_name: field_space
+    field_name: field_kb_space
     is_slot: false
     weight: -1
     configuration:
@@ -100,12 +100,12 @@ content:
       hide_element: true
   summary:
     formatter: auto
-    field_name: field_summary
+    field_name: field_kb_summary
     is_slot: false
     weight: -6
   tags:
     formatter: entity_reference
-    field_name: field_tags
+    field_name: field_kb_tags
     is_slot: false
     weight: -2
     configuration:
@@ -118,7 +118,7 @@ content:
     weight: -12
   type:
     formatter: auto
-    field_name: field_type
+    field_name: field_kb_type
     is_slot: false
     weight: -7
   uuid:

@@ -45,16 +45,16 @@ default:
       # Pinned (pathauto=0): the alias is the address the guide's own links
       # point at, so it may not drift with a retitling.
       pathauto: 0
-  field_type:
+  field_kb_type:
     -
       value: guide
-  field_tags:
+  field_kb_tags:
     -
       entity: 8e52300b-70e7-5017-a4be-bd5625aae0cf
-  field_owner:
+  field_kb_owner:
     -
       target_id: 1
-  field_space:
+  field_kb_space:
     -
       entity: 0309780f-4ed8-5116-9778-d38b97adaea3
   field_kb_body:

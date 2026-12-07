@@ -44,13 +44,13 @@ default:
       # Pinned (pathauto=0): the alias is the address the tests and other pages
       # point at, so it may not drift with a retitling.
       pathauto: 0
-  field_type:
+  field_kb_type:
     -
       value: guide
-  field_owner:
+  field_kb_owner:
     -
       target_id: 1
-  field_space:
+  field_kb_space:
     -
       entity: 3749b229-05a5-5926-a833-8624a4c98d4a
   field_kb_body:

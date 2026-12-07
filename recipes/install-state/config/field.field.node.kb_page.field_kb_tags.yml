@@ -2,11 +2,11 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_tags
+    - field.storage.node.field_kb_tags
     - node.type.kb_page
     - taxonomy.vocabulary.kb_tags
-id: node.kb_page.field_tags
-field_name: field_tags
+id: node.kb_page.field_kb_tags
+field_name: field_kb_tags
 entity_type: node
 bundle: kb_page
 label: Tags

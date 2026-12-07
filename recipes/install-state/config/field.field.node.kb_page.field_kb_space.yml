@@ -2,10 +2,10 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_space
+    - field.storage.node.field_kb_space
     - node.type.kb_page
-id: node.kb_page.field_space
-field_name: field_space
+id: node.kb_page.field_kb_space
+field_name: field_kb_space
 entity_type: node
 bundle: kb_page
 label: Space

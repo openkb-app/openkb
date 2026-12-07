@@ -2,10 +2,10 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_owner
+    - field.storage.node.field_kb_owner
     - node.type.kb_page
-id: node.kb_page.field_owner
-field_name: field_owner
+id: node.kb_page.field_kb_owner
+field_name: field_kb_owner
 entity_type: node
 bundle: kb_page
 label: Owner
