@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
- * Drupal's account form, on a sign-in card. The frontend serves it after a
- * one-time login, where Drupal asks only for the new password.
+ * Drupal's account form.
+ *
+ * - After a one-time login (`pass-reset-token`): the new-password step, on a
+ *   sign-in card.
+ * - Otherwise: the profile screen, in the app's chrome.
  */
 defineProps<{
   /** Drupal's own form attributes. */
@@ -9,15 +12,20 @@ defineProps<{
   method?: string
 }>()
 
+const route = useRoute()
 const { title } = useKbCePage()
+const resetting = 'pass-reset-token' in route.query
 // Posts back with the one-time login's token, which waives the current password.
-const action = useRoute().fullPath
+const action = route.fullPath
 
 useHead({ title })
 </script>
 
 <template>
-  <ChromeAuthCard :title="title" :action="action" :attributes="attributes" :method="method">
+  <ChromeAuthCard v-if="resetting" :title="title" :action="action" :attributes="attributes" :method="method">
     <slot />
   </ChromeAuthCard>
+  <DrupalFormDefault v-else :attributes="attributes" :method="method">
+    <slot />
+  </DrupalFormDefault>
 </template>
