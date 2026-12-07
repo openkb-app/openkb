@@ -59,7 +59,7 @@ export function pageAttachments(
   ;(bodyTree as unknown[]).forEach(walk)
   const listed = [...fieldIds.filter(id => !hidden.includes(id)), ...embedded.filter(id => !fieldIds.includes(id))]
   return [...new Set(listed)]
-    .flatMap(id => resolved[id] ? [{ id, ...resolved[id], description: descriptions[id] ?? null }] : [])
+    .flatMap(id => resolved[id] ? [{ ...resolved[id], id, description: descriptions[id] ?? null }] : [])
 }
 
 /** A `raw`-formatted string field arrives as the field-item assoc, or bare. */

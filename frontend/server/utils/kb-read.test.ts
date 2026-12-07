@@ -54,6 +54,11 @@ vi.mock('./session-read', () => ({
   liveThreads: (...a: unknown[]) => liveThreads(...a),
 }))
 
+const resolveFileUuids = vi.fn()
+vi.mock('./files', () => ({
+  resolveFileUuids: (...a: unknown[]) => resolveFileUuids(...a),
+}))
+
 const fetchModerationStatus = vi.fn()
 vi.mock('./moderation', () => ({
   fetchModerationStatus: (...a: unknown[]) => fetchModerationStatus(...a),
@@ -119,6 +124,7 @@ describe('getKbPage', () => {
     fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
     liveContent.mockReset().mockReturnValue(null)
     fetchModerationStatus.mockReset()
+    resolveFileUuids.mockReset()
   })
 
   it('projects the published page off the CE page it already read', async () => {
@@ -220,6 +226,52 @@ describe('getKbPage', () => {
       markdown: expect.stringContaining('Live body.'),
       frontmatter: { summary: 'Live.' },
     })
+  })
+
+  it('lists the working copy\'s files the caller may download, named as on the page', async () => {
+    fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
+    fetchCeWorkingCopy.mockResolvedValue(workingCopy({}, {
+      attachments: [{ uuid: 'f-pdf', name: 'Brand guide' }, { uuid: 'f-hidden' }],
+      images: [{ uuid: 'f-png' }, { uuid: 'f-pdf' }],
+    }))
+    // Drupal answers only the files the caller may download.
+    resolveFileUuids.mockResolvedValue({
+      'f-pdf': { fid: 7, name: 'brand-guide.pdf', mime: 'application/pdf', size: 12 },
+      'f-png': { fid: 8, name: 'logo.png', mime: 'image/png', size: 3 },
+    })
+
+    const page = await getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy', withFiles: true })
+
+    expect(resolveFileUuids).toHaveBeenCalledWith(expect.anything(), ['f-pdf', 'f-hidden', 'f-png'])
+    expect(page?.files).toEqual([
+      { uuid: 'f-pdf', id: 7, name: 'Brand guide', mime: 'application/pdf', size: 12 },
+      { uuid: 'f-png', id: 8, name: 'logo.png', mime: 'image/png', size: 3 },
+    ])
+  })
+
+  it('lists the files of an open collab session', async () => {
+    fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
+    fetchCeWorkingCopy.mockResolvedValue(workingCopy({}, { attachments: [{ uuid: 'f-old' }] }))
+    liveContent.mockResolvedValue({
+      body: 'Live body.',
+      fields: {},
+      files: { attachments: ['f-new'], images: [], names: { 'f-new': 'Notes' } },
+    })
+    resolveFileUuids.mockResolvedValue({ 'f-new': { fid: 9, name: 'notes.txt', mime: 'text/plain', size: 5 } })
+
+    const page = await getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy', withFiles: true })
+
+    expect(page?.files).toEqual([{ uuid: 'f-new', id: 9, name: 'Notes', mime: 'text/plain', size: 5 }])
+  })
+
+  it('reads no file unless asked to', async () => {
+    fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
+    fetchCeWorkingCopy.mockResolvedValue(workingCopy({}, { attachments: [{ uuid: 'f-pdf' }] }))
+
+    const page = await getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy' })
+
+    expect(page).not.toHaveProperty('files')
+    expect(resolveFileUuids).not.toHaveBeenCalled()
   })
 
   it('refuses the working copy to an account that may not write the page', async () => {

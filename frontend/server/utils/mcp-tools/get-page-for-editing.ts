@@ -125,6 +125,26 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
           required: ['path', 'nid'],
           additionalProperties: false,
         },
+        files: {
+          type: 'array',
+          description:
+            'The working copy\'s files you may download: its attachments, then '
+            + 'its images. A fence names a file with file="<uuid>"; to get one, '
+            + 'pass its id to tool_api__file_download_url and fetch the URL it '
+            + 'answers.',
+          items: {
+            type: 'object',
+            properties: {
+              uuid: { type: 'string', description: 'The file UUID, as fences name it.' },
+              id: { type: 'integer', description: 'The file ID, as tool_api__file_download_url takes it.' },
+              name: { type: 'string', description: 'The name of the file on this page.' },
+              mime: { type: 'string' },
+              size: { type: 'integer', description: 'Bytes.' },
+            },
+            required: ['uuid', 'id', 'name', 'mime', 'size'],
+            additionalProperties: false,
+          },
+        },
         comments: {
           type: 'array',
           description:
@@ -151,6 +171,7 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
           version: 'working-copy',
           withStatus: true,
           withComments: true,
+          withFiles: true,
         })
       }
       catch (err) {

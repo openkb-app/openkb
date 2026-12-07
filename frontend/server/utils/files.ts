@@ -14,6 +14,7 @@ import type { ResolvedFile } from '#shared/utils/files'
 interface JsonApiFile {
   id: string
   attributes?: {
+    drupal_internal__fid?: number
     filename?: string
     filesize?: number
     filemime?: string
@@ -26,6 +27,12 @@ interface JsonApiFile {
 interface JsonApiFileDoc {
   data?: JsonApiFile
   included?: Array<{ id: string, attributes?: { display_name?: string, name?: string } }>
+}
+
+/** A file as the server looks it up: the embed's view, plus the file ID agents ask with. */
+export interface LookedUpFile extends ResolvedFile {
+  /** The file ID, as Tool Belt's file tools take it. */
+  fid: number
 }
 
 /** Requests to Drupal in flight at once, per call. */
@@ -45,7 +52,7 @@ async function fetchFileDoc(
 ): Promise<JsonApiFileDoc | null> {
   const params = new DrupalJsonApiParams()
     .addInclude(['uid'])
-    .addFields('file--file', ['filename', 'filesize', 'filemime', 'created', 'uri', 'uid'])
+    .addFields('file--file', ['drupal_internal__fid', 'filename', 'filesize', 'filemime', 'created', 'uri', 'uid'])
     .addFields('user--user', ['display_name'])
   const path = `/jsonapi/file/file/${uuid}?${params.getQueryString()}`
   try {
@@ -69,12 +76,14 @@ async function lookUpEach<T>(uuids: string[], lookup: (uuid: string) => Promise<
 }
 
 /** The file a JSON:API document describes, as the browser shows it. */
-function toResolvedFile(doc: JsonApiFileDoc | null): ResolvedFile | null {
+function toLookedUpFile(doc: JsonApiFileDoc | null): LookedUpFile | null {
   const file = doc?.data
   const url = file?.attributes?.uri?.url
-  if (!file || typeof url !== 'string') return null
+  const fid = file?.attributes?.drupal_internal__fid
+  if (!file || typeof url !== 'string' || typeof fid !== 'number') return null
   const owner = doc.included?.[0]?.attributes
   return {
+    fid,
     // Root-relative to Drupal; the browser downloads from the Drupal vhost
     // with the shared session cookie.
     url: url.startsWith('/') ? `${publicDrupalBaseUrl()}${url}` : url,
@@ -89,9 +98,9 @@ function toResolvedFile(doc: JsonApiFileDoc | null): ResolvedFile | null {
 export async function resolveFileUuids(
   auth: Record<string, string>,
   uuids: string[],
-): Promise<Record<string, ResolvedFile>> {
-  const resolved = await lookUpEach(uuids, async uuid => toResolvedFile(await fetchFileDoc(auth, uuid)))
-  return Object.fromEntries(resolved.filter((entry): entry is readonly [string, ResolvedFile] => entry[1] !== null))
+): Promise<Record<string, LookedUpFile>> {
+  const resolved = await lookUpEach(uuids, async uuid => toLookedUpFile(await fetchFileDoc(auth, uuid)))
+  return Object.fromEntries(resolved.filter((entry): entry is readonly [string, LookedUpFile] => entry[1] !== null))
 }
 
 /**

@@ -6,6 +6,7 @@ import { commentsSynced } from './collab-comments'
 import { readThreads, type CommentThread } from '#shared/block-comments'
 import { readBlockMeta, type BlockMetaMap } from '#shared/page-blocks'
 import type { FieldSpec, FieldValues } from './entity-fields'
+import { liveFileLists, liveFileNames, type PageFileLists } from '#shared/utils/page-files'
 
 /**
  * The working copy as a *live* session holds it — the read side of the write
@@ -36,6 +37,8 @@ export interface LiveContent {
   uncommitted: boolean
   /** The session's sidecar, flags for those edits included. */
   blockMeta: BlockMetaMap
+  /** The session's file lists, with each file's name on the page. */
+  files: PageFileLists
 }
 
 /** The collab document name for a node, as the session router names it. */
@@ -117,5 +120,6 @@ export async function liveContent(nid: number, specs: FieldSpec[]): Promise<Live
     fields,
     uncommitted: contentHash(body) !== doc.getMap('_meta').get('last_commit_hash') || dirtyFieldKeys(doc).length > 0,
     blockMeta: readBlockMeta(doc),
+    files: { ...liveFileLists(doc), names: liveFileNames(doc) },
   }
 }

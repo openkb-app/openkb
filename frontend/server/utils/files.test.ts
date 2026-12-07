@@ -18,7 +18,7 @@ describe('resolveFileUuids', () => {
   it('asks for each file under the caller\'s carrier and leaves out what it may not read', async () => {
     const fetch = vi.fn(async (url: string) => url.includes(A)
       ? new Response(JSON.stringify({
-          data: { id: A, attributes: { filename: 'a.pdf', filesize: 12, filemime: 'application/pdf', created: '2026-10-08T07:00:00+00:00', uri: { url: '/system/files/attachments/a.pdf' } } },
+          data: { id: A, attributes: { drupal_internal__fid: 4, filename: 'a.pdf', filesize: 12, filemime: 'application/pdf', created: '2026-10-08T07:00:00+00:00', uri: { url: '/system/files/attachments/a.pdf' } } },
           included: [{ id: 'u', attributes: { display_name: 'editor1' } }],
         }), { status: 200 })
       : new Response('{"errors":[]}', { status: 403 }))
@@ -26,6 +26,7 @@ describe('resolveFileUuids', () => {
 
     expect(await resolveFileUuids({ Cookie: 'SESS=1' }, [A, B])).toEqual({
       [A]: {
+        fid: 4,
         url: 'http://drupal.test/system/files/attachments/a.pdf',
         name: 'a.pdf',
         size: 12,

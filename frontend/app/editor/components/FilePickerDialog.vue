@@ -48,7 +48,7 @@ const [title, mineTitle] = TITLES[props.kind]
 
 const onPage = computed(() => props.files.lists.value[key].flatMap((id) => {
   const file = props.files.resolved.value[id]
-  return file && offered(file) ? [{ id, ...file, detail: props.files.descriptions.value[id] ?? null }] : []
+  return file && offered(file) ? [{ ...file, id, detail: props.files.descriptions.value[id] ?? null }] : []
 }))
 
 /** Rows "my files" shows: the newest without a filter, the best matches with one. */

@@ -70,7 +70,7 @@ describe('getPageForEditing', () => {
     const tool = (await client.listTools()).tools.find(t => t.name === 'getPageForEditing')!
     const output = tool.outputSchema as Record<string, any>
     expect(Object.keys(output.properties).sort())
-      .toEqual(['comments', 'frontmatter', 'markdown', 'parent', 'path', 'status', 'title', 'versions'])
+      .toEqual(['comments', 'files', 'frontmatter', 'markdown', 'parent', 'path', 'status', 'title', 'versions'])
     expect(output.required).not.toContain('body')
 
     // Enforced, not merely undeclared: the schema is closed, so a second copy
@@ -106,7 +106,7 @@ describe('getPageForEditing', () => {
     expect(getKbPage).toHaveBeenCalledWith(
       EVENT,
       'intro',
-      { version: 'working-copy', withStatus: true, withComments: true },
+      { version: 'working-copy', withStatus: true, withComments: true, withFiles: true },
     )
   })
 
@@ -165,7 +165,7 @@ describe('getPageForEditing', () => {
     expect(getKbPage).toHaveBeenCalledWith(
       EVENT,
       'intro',
-      { version: 'working-copy', withStatus: true, withComments: true },
+      { version: 'working-copy', withStatus: true, withComments: true, withFiles: true },
     )
   })
 
@@ -186,7 +186,7 @@ describe('getPageForEditing', () => {
     expect(getKbPage).toHaveBeenCalledWith(
       EVENT,
       'intro',
-      { version: 'working-copy', withStatus: true, withComments: true },
+      { version: 'working-copy', withStatus: true, withComments: true, withFiles: true },
     )
   })
 

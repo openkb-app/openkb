@@ -177,8 +177,12 @@ describe('enrichCePage — block provenance', () => {
 })
 
 describe('pageAttachments', () => {
-  const file = (name: string) => ({ url: `/system/files/${name}`, name, size: 1, mime: 'text/html', owner: null, created: null })
-  const resolved = { a: file('a.html'), b: file('b.pdf'), c: file('c.txt') }
+  const file = (name: string, fid: number) => ({ fid, url: `/system/files/${name}`, name, size: 1, mime: 'text/html', owner: null, created: null })
+  const resolved = { a: file('a.html', 1), b: file('b.pdf', 2), c: file('c.txt', 3) }
+
+  it('lists each file by its UUID, not its file ID', () => {
+    expect(pageAttachments(['b'], [], [], resolved)).toEqual([{ ...resolved.b, id: 'b', description: null }])
+  })
 
   it('leaves out a hidden field file, also when the text embeds it as ::attachment', () => {
     const tree = [['attachment', { file: 'a' }], ['attachment', { file: 'c', description: 'Notes' }]]

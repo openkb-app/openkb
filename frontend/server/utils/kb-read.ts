@@ -12,6 +12,9 @@ import { asCollabServer, collabIdentityConfigured } from './collab-identity'
 import { mapCeFieldValues, type FieldSpec, type FieldValues } from './entity-fields'
 import { projectFields, projectMarkdown } from './frontmatter'
 import { liveContent, liveThreads, type LiveContent } from './session-read'
+import { ceFileLists } from './commit-files'
+import { resolveFileUuids } from './files'
+import type { PageFileLists } from '#shared/utils/page-files'
 import { threadsOfRecords } from './collab-comments'
 import { blockVersions } from './block-versions'
 import { decodePageEntities } from './comark-entities'
@@ -84,6 +87,23 @@ export interface KbPage {
    * page and a parent the reader may not see.
    */
   parent?: PageRef
+  /**
+   * The working copy's files the reader may download. Only a working-copy
+   * read with {@link KbPageOptions.withFiles} carries them.
+   */
+  files?: PageFile[]
+}
+
+/** One file of a page, as an agent reads it. */
+export interface PageFile {
+  uuid: string
+  /** The file ID, as tool_api__file_download_url takes it. */
+  id: number
+  /** Its name on this page. */
+  name: string
+  mime: string
+  /** Bytes. */
+  size: number
 }
 
 /** A page named by its path and node id. */
@@ -144,6 +164,11 @@ export interface KbPageOptions {
    * otherwise.
    */
   withComments?: boolean
+  /**
+   * Also report the page's files, on a working-copy read. One Drupal read per
+   * file, under the caller's carrier.
+   */
+  withFiles?: boolean
 }
 
 /**
@@ -203,7 +228,7 @@ export async function getKbPage(
   // ./session-read. The published read never does: what is live is by
   // definition uncommitted, so it cannot be part of the published resource.
   const live = await liveContent(page.nid, specs)
-  return project(
+  const projected = await project(
     specs,
     page.path,
     draft.page.title,
@@ -213,6 +238,23 @@ export async function getKbPage(
     await pageComments(options, page.nid),
     parent,
   )
+  if (!options.withFiles) return projected
+  const files = await downloadableFiles(forwardedAuthHeaders(event), live?.files ?? ceFileLists(draft.props))
+  return { ...projected, files }
+}
+
+/**
+ * The files on the lists the caller may download, attachments then images,
+ * each once and named as on the page. Drupal answers only those files.
+ */
+async function downloadableFiles(auth: Record<string, string>, lists: PageFileLists): Promise<PageFile[]> {
+  const uuids = [...new Set([...lists.attachments, ...lists.images])]
+  const resolved = await resolveFileUuids(auth, uuids)
+  return uuids.flatMap((uuid) => {
+    const file = resolved[uuid]
+    if (!file) return []
+    return [{ uuid, id: file.fid, name: lists.names?.[uuid] || file.name, mime: file.mime, size: file.size }]
+  })
 }
 
 /**
