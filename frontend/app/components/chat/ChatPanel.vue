@@ -221,7 +221,7 @@ let ownTop = 0
 /** The place a remount returns the reader to, until the list is tall enough to hold it. */
 let restoreTo: number | null = null
 
-/** How long after input that scrolls the pane a scroll still counts as the reader's. */
+/** How long after a scroll of the reader the next one still counts as theirs. */
 const READER_SCROLL_MS = 250
 
 /** Keys that scroll the pane once the reader clicked into it, wherever the focus is. */
@@ -296,11 +296,12 @@ watch(() => list.value?.$el, (el, _old, onCleanup) => {
   // without them: the browser clamps it to a shorter list, scroll anchoring
   // shifts it, and the list scrolls a new question into view.
   let readerUntil = 0
+  let readerInput = false
   let draggingScrollbar = false
   let clickedIntoPane = false
-  /** Input that scrolls the pane: the scrolls of the next moments are the reader's. */
+  /** Input that scrolls the pane: the next scroll is the reader's, however late it lands. */
   const markReaderScrolling = () => {
-    readerUntil = performance.now() + READER_SCROLL_MS
+    readerInput = true
   }
   /**
    * A scrolling key outside a field, after the reader clicked into the pane.
@@ -333,9 +334,10 @@ watch(() => list.value?.$el, (el, _old, onCleanup) => {
     const up = box.scrollTop < seenTop
     seenTop = box.scrollTop
     if (box.scrollTop === ownTop) return
-    if (!draggingScrollbar && performance.now() > readerUntil) return
-    // A fling goes on scrolling after the finger is lifted.
-    markReaderScrolling()
+    if (!draggingScrollbar && !readerInput && performance.now() > readerUntil) return
+    readerInput = false
+    // A fling or a smooth scroll goes on after the input.
+    readerUntil = performance.now() + READER_SCROLL_MS
     pinned = null
     restoreTo = null
     atEnd = !up && nearEnd()

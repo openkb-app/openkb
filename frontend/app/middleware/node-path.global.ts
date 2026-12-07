@@ -5,11 +5,13 @@ import { isOwnNodePath, parseNodeAddress } from '#shared/utils/node-address'
  * `/node/<nid>/edit` to `<path>?edit`, keeping query and hash.
  *
  * - Client navigations only: a hard load gets the redirect, or the refusal of
- *   `/edit`, from Nitro (server/middleware/node-path.ts).
+ *   `/edit`, from Nitro (server/middleware/node-path.ts). Hydration replays
+ *   that landing route; a navigation while the app still hydrates is the
+ *   reader's own.
  * - A refused lookup of `/node/<nid>`, and a page without an alias, render there.
  */
-export default defineNuxtRouteMiddleware(async (to) => {
-  if (import.meta.server || useNuxtApp().isHydrating) return
+export default defineNuxtRouteMiddleware(async (to, from) => {
+  if (import.meta.server || (useNuxtApp().isHydrating && to.fullPath === from.fullPath)) return
   const address = parseNodeAddress(to.path)
   if (!address) return
 

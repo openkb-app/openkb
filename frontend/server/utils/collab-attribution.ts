@@ -521,6 +521,8 @@ export interface SessionWindow {
   stated: Map<string, string | null>
   /** The sign-offs this checkpoint carries, on items still holding their print. */
   actions: { item: string, step: ReviewStep, uid: number }[]
+  /** The ledger's sign-offs the window read, carried or dropped. */
+  read: ReviewAction[]
   /** File UUID => who added it to the page files. */
   files: Record<string, number>
 }
@@ -606,12 +608,14 @@ export function sessionWindow(ledger: Ledger, titleDirty = false): SessionWindow
   // that text any more, and the edit has re-opened the step anyway — so the
   // action is dropped here rather than sent for Drupal to puzzle over. An item
   // the document holds no block for was read as `null` and still reads so.
-  const actions = ledger.actions
+  const read = [...ledger.actions]
+  const actions = read
     .filter(a => statedPrint(ledger, a.item) === a.print)
     .map(({ item, step, uid }) => ({ item, step, uid }))
 
   return {
     blocks,
+    read,
     author: author ?? null,
     coAuthors: named.map(w => ({
       name: ledger.peers.get(w.uid)?.name ?? `uid ${w.uid}`,
@@ -688,8 +692,9 @@ export function dischargeWindow(ledger: Ledger, window: SessionWindow): void {
   pruneStored(ledger)
   ledger.totals.clear()
   // Every sign-off this window carried has had Drupal's answer, and one it
-  // dropped for a moved print will never become good again.
-  ledger.actions.length = 0
+  // dropped for a moved print will never become good again. One made while
+  // the checkpoint ran rides the next one.
+  ledger.actions = ledger.actions.filter(action => !window.read.includes(action))
   // Drupal has settled every file the window named. One added again since
   // keeps its newer adder.
   for (const [uuid, uid] of Object.entries(window.files)) {

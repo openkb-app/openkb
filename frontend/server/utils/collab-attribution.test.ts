@@ -685,12 +685,12 @@ describe("a window's revision author", () => {
   it('falls back to the last writer when the window measured nothing', () => {
     const ledger = ledgerWith(ADA, FAGO)
     ledger.writer = human(FAGO.uid)
-    expect(sessionWindow(ledger)).toEqual({ blocks: {}, author: FAGO, coAuthors: [], stated: new Map(), actions: [], files: {} })
+    expect(sessionWindow(ledger)).toEqual({ blocks: {}, author: FAGO, coAuthors: [], stated: new Map(), actions: [], read: [], files: {} })
   })
 
   it('names nobody when the document has no writer at all', () => {
     expect(sessionWindow(ledgerWith(ADA)))
-      .toEqual({ blocks: {}, author: null, coAuthors: [], stated: new Map(), actions: [], files: {} })
+      .toEqual({ blocks: {}, author: null, coAuthors: [], stated: new Map(), actions: [], read: [], files: {} })
   })
 
   it('carries each writer with the agent label it wrote under', () => {
@@ -952,5 +952,15 @@ describe('the sign-offs a checkpoint states', () => {
     dischargeWindow(ledger, window)
 
     expect(ledger.actions).toEqual([])
+  })
+
+  it('made while a checkpoint runs, it waits for the next one', () => {
+    const ledger = hydrated(doc(para('one', 'b-1')), ADA)
+    const running = sessionWindow(ledger)
+    signedOff(ledger, 'b-1', ADA.uid)
+
+    dischargeWindow(ledger, running)
+
+    expect(sessionWindow(ledger).actions).toEqual([{ item: 'b-1', step: 'peer', uid: ADA.uid }])
   })
 })
