@@ -144,7 +144,7 @@ describe('updateFields', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: ['attachments'], blocks: {}, unchanged: [], removed: [], notAccepted: [{ list: 'attachments', file: FOREIGN }] },
+      applied: { fields: ['attachments'], blocks: {}, written: {}, unchanged: [], removed: [], notAccepted: [{ list: 'attachments', file: FOREIGN }] },
     })
     const { client } = await connect()
     const res = await client.callTool({ name: 'updateFields', arguments: { path: 'intro', files: { attachments: { add: [OWN, FOREIGN] } } } })
@@ -168,7 +168,7 @@ describe('updateFields', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: {}, unchanged: [], removed: [], notAccepted: [{ list: 'images', file: FOREIGN }] },
+      applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: [], notAccepted: [{ list: 'images', file: FOREIGN }] },
     })
     const { client } = await connect()
     const res = await client.callTool({ name: 'updateFields', arguments: { path: 'intro', files: { images: { add: [FOREIGN] } } } })

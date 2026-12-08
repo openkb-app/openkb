@@ -141,6 +141,22 @@ export const WRITE_OUTPUT_SCHEMA: JsonSchema = {
             + 'in `unchanged` instead. Send one straight back as the next op\'s '
             + '`expect`: editing what you just wrote needs no read between.',
         },
+        written: {
+          type: 'object',
+          additionalProperties: {
+            type: 'object',
+            properties: {
+              stored: { type: 'string', description: 'The block\'s markdown as stored.' },
+              textChanged: {
+                type: 'boolean',
+                description: 'Text you sent is not in `stored`: compare the two and rewrite the block if text is missing.',
+              },
+            },
+            required: ['stored', 'textChanged'],
+            additionalProperties: false,
+          },
+          description: 'Block id → what the block holds now, for every block the write wrote.',
+        },
         removed: {
           type: 'array',
           items: { type: 'string' },

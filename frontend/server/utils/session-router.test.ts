@@ -255,6 +255,7 @@ describe('routeAgentEdit', () => {
     expect(result.applied).toEqual({
       fields: ['summary'],
       blocks: { [SEED_BLOCK]: expect.stringMatching(/^[\da-f]{12}$/) },
+      written: { [SEED_BLOCK]: { stored: `after {#${SEED_BLOCK}}`, textChanged: false } },
       unchanged: [],
       removed: [],
     })

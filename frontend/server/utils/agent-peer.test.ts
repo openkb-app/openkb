@@ -64,7 +64,7 @@ async function writeBody(doc: Y.Doc, markdown: string): Promise<void> {
 async function writeBlocks(doc: Y.Doc, ops: BlockOp[], authored = false): Promise<Record<string, string>> {
   const parsed = await Promise.all(ops.map(op => parseMarkdownToJson(op.markdown)))
   const { written, placed } = applyBlockOps(doc, ops, parsed, authored)
-  return placedVersions(await segmentsOf(written), placed)
+  return placedVersions(await segmentsOf(written), placed.flat())
 }
 
 /** {@link refuseStaleBlocks} against the document as it stands. */
@@ -836,6 +836,21 @@ describe('openAgentSession', () => {
     expect(readBlockMeta(document)).toEqual({})
   })
 
+  it('answers each written block as stored, and whether text the op sent is not in it', async () => {
+    const { host } = hostFor(docWithIdentifiedBlocks([['b-1', 'before'], ['b-2', 'other']]))
+    const session = await openAgentSession(host, 1, ACTOR, noTimers)
+
+    const result = await session.apply({ blocks: [
+      { id: 'b-1', markdown: 'Price {"a": 1}' },
+      { id: 'b-2', markdown: '<strong>x</strong>' },
+    ] })
+
+    expect(result.written).toEqual({
+      'b-1': { stored: 'Price {#b-1}', textChanged: true },
+      'b-2': { stored: '**x** {#b-2}', textChanged: false },
+    })
+  })
+
   it('records nothing for a block op that only restores what was already there', async () => {
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'untouched']]))
     const session = await openAgentSession(host, 1, ACTOR, { ...noTimers, now: () => 1000 })
@@ -942,8 +957,8 @@ describe('openAgentSession', () => {
     const expected = await session.apply({ blocks: [{ id: 'b-1', expect: version, markdown: 'first' }] })
     const unexpected = await session.apply({ blocks: [{ id: 'b-1', markdown: 'first' }] })
 
-    expect(expected).toEqual({ fields: [], blocks: {}, unchanged: ['b-1'], removed: [] })
-    expect(unexpected).toEqual({ fields: [], blocks: {}, unchanged: ['b-1'], removed: [] })
+    expect(expected).toEqual({ fields: [], blocks: {}, written: {}, unchanged: ['b-1'], removed: [] })
+    expect(unexpected).toEqual({ fields: [], blocks: {}, written: {}, unchanged: ['b-1'], removed: [] })
     expect(document.awareness.getStates().get(session.clientId)).not.toHaveProperty('claim')
   })
 
@@ -966,7 +981,7 @@ describe('openAgentSession', () => {
 
     const result = await session.apply({ blocks: [{ id: 'b-1', expect: version, markdown: '' }] })
 
-    expect(result).toEqual({ fields: [], blocks: {}, unchanged: [], removed: ['b-1'] })
+    expect(result).toEqual({ fields: [], blocks: {}, written: {}, unchanged: [], removed: ['b-1'] })
   })
 
   it('does not report a replace that added a block after the unchanged one as unchanged', async () => {

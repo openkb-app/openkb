@@ -23,6 +23,7 @@ import {
   type PeerIdentity,
 } from './agent-awareness'
 import { blockSegmentsOfDoc, blockVersion } from './block-versions'
+import { textChanged } from './comark-render'
 import { blockAnchor, mintCommentId, quoteAnchor, readThreads, recordCommentMessage, type CommentAnchor, type CommentMessage, type CommentThread } from '#shared/block-comments'
 import type { AgentPeerState } from '#shared/utils/presence'
 import type { ProseMirrorJSON } from './commit'
@@ -195,7 +196,7 @@ function keepId(replacement: JSONContent[], id: string): JSONContent[] {
  * `parsed` holds each op's markdown, parsed (`parseMarkdownToJson`).
  *
  * @returns
- *   The document written, and the ids of the blocks the ops wrote: a
+ *   The document written, and per op the ids of the blocks it wrote: a
  *   replacement's kept id, an insertion's id minted here, which is the
  *   caller's only way to learn it. {@link placedVersions} turns them into the
  *   versions the next op on those blocks sends as `expect`.
@@ -215,16 +216,16 @@ export function applyBlockOps(
   ops: BlockOp[],
   parsed: JSONContent[],
   authored = false,
-): { written: ProseNode, placed: string[] } {
+): { written: ProseNode, placed: string[][] } {
   const fragment = doc.getXmlFragment('default')
   const { doc: before, meta } = initProseMirrorDoc(fragment, editorSchema)
   const json = before.toJSON() as JSONContent
   let content = [...(json.content ?? [])]
 
-  // The nodes the ops put into the sequence, by reference. An inserted block
+  // The nodes each op put into the sequence, by reference. An inserted block
   // has no id until the mint below, so its id is read back out of the minted
   // tree at the position the reference stands at.
-  const placed: JSONContent[] = []
+  const placed: JSONContent[][] = []
   // What an anchorless op follows: the last node the op before it put in.
   let chained: JSONContent | undefined
 
@@ -256,7 +257,7 @@ export function applyBlockOps(
       ? [...content.slice(0, at), ...replacement, ...content.slice(at + 1)]
       : [...content.slice(0, insertAt), ...replacement, ...content.slice(insertAt)]
 
-    placed.push(...replacement)
+    placed.push(replacement)
     chained = replacement.at(-1)
   })
 
@@ -270,11 +271,11 @@ export function applyBlockOps(
   // stands in its place.
   const mintedContent = minted.content ?? []
   const position = new Map(content.map((node, index) => [node, index]))
-  const ids = placed.flatMap((node) => {
+  const ids = placed.map(nodes => nodes.flatMap((node) => {
     const index = position.get(node)
     const id = index === undefined ? null : blockIdOf(mintedContent[index] ?? {})
     return id === null ? [] : [id]
-  })
+  }))
   return { written, placed: ids }
 }
 
@@ -296,6 +297,36 @@ export function placedVersions(segments: Map<string, string>, placed: string[]):
     if (markdown !== undefined) versions[id] = blockVersion(markdown)
   }
   return versions
+}
+
+/**
+ * Block id → its markdown as stored, and whether text of the op that wrote it
+ * is not in it ({@link textChanged}), for the blocks `placed` names.
+ *
+ * An op's blocks are compared together: its markdown may make several.
+ *
+ * @param ops
+ *   The ops written.
+ * @param segments
+ *   The block segments of the document just written ({@link segmentsOf}).
+ * @param placed
+ *   Per op, the ids {@link applyBlockOps} placed.
+ */
+export async function writtenBlocks(
+  ops: BlockOp[],
+  segments: Map<string, string>,
+  placed: string[][],
+): Promise<Record<string, WrittenBlock>> {
+  const written: Record<string, WrittenBlock> = {}
+  for (const [index, ids] of placed.entries()) {
+    const stored = ids.flatMap(id => segments.has(id) ? [[id, segments.get(id)!] as const] : [])
+    if (stored.length === 0) continue
+    const changed = await textChanged(ops[index]!.markdown, stored.map(([, markdown]) => markdown).join('\n\n'))
+    for (const [id, markdown] of stored) {
+      written[id] = { stored: markdown, textChanged: changed }
+    }
+  }
+  return written
 }
 
 /**
@@ -768,6 +799,14 @@ export interface AgentOps {
   comment?: CommentOp
 }
 
+/** A block as a write stored it. */
+export interface WrittenBlock {
+  /** Its markdown, `{#b-…}` id included, as a read serves it. */
+  stored: string
+  /** Whether text the op sent is not in it. */
+  textChanged: boolean
+}
+
 /** What an agent session did. */
 export interface AgentOpsResult {
   /** Field keys whose value the session actually changed. */
@@ -778,6 +817,11 @@ export interface AgentOpsResult {
    * op's `expect`.
    */
   blocks: Record<string, string>
+  /**
+   * Every block the ops wrote → its markdown as stored, and whether text of
+   * the op that wrote it is not in it.
+   */
+  written: Record<string, WrittenBlock>
   /** Blocks a replace op named that hold the same markdown as before it. Not in `blocks`. */
   unchanged: string[]
   /** Blocks a replace op with empty markdown removed. */
@@ -963,12 +1007,12 @@ export async function openAgentSession(
      */
     async apply(ops: AgentOps, foreignFiles: string[] = []): Promise<AgentOpsResult> {
       const parsed = await Promise.all((ops.blocks ?? []).map(op => parseMarkdownToJson(op.markdown)))
-      const result: AgentOpsResult = { fields: [], blocks: {}, unchanged: [], removed: [] }
+      const result: AgentOpsResult = { fields: [], blocks: {}, written: {}, unchanged: [], removed: [] }
       const { written, before } = await writeOnUnmoved(document, ops.blocks ?? [], (segments) => {
         // A session that left is detached from the document: its ops would reach
         // nothing while the caller is told the write landed.
         if (left) throw createError({ statusCode: 409, statusMessage: SESSION_CLOSED })
-        let written: { written: ProseNode, placed: string[] } | undefined
+        let written: { written: ProseNode, placed: string[][] } | undefined
         Y.transact(document, () => {
           // Before anything in this transaction is written: a stale write must
           // leave the document exactly as it found it, fields included.
@@ -997,10 +1041,14 @@ export async function openAgentSession(
       })
       if (written) {
         const after = await segmentsOf(written.written)
-        result.blocks = placedVersions(after, written.placed)
+        result.blocks = placedVersions(after, written.placed.flat())
+        result.written = await writtenBlocks(ops.blocks ?? [], after, written.placed)
         result.unchanged = unchangedBlocks(ops.blocks ?? [], parsed, before, result.blocks)
         result.removed = removedBlocks(ops.blocks ?? [], before, after)
-        for (const id of result.unchanged) delete result.blocks[id]
+        for (const id of result.unchanged) {
+          delete result.blocks[id]
+          delete result.written[id]
+        }
       }
       // A write that changed nothing leaves the claim of the write before it.
       if (left || changedNothing(result)) return result

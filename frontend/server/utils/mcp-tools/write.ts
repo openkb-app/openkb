@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { resolveWriteSubject, routeWrite } from '../agent-write'
 import { AgentJoinError, AgentOpsError, type AgentEditResult } from '../session-router'
-import { CommentRefusedError, DuplicatedBlockError, StaleBlockError, UnanchoredBlockError, UnchainedBlockError, UnknownBlockError, UnknownThreadError, UnlistedFileError, type AgentOps, type NotAcceptedFile } from '../agent-peer'
+import { CommentRefusedError, DuplicatedBlockError, StaleBlockError, UnanchoredBlockError, UnchainedBlockError, UnknownBlockError, UnknownThreadError, UnlistedFileError, type AgentOps, type NotAcceptedFile, type WrittenBlock } from '../agent-peer'
 import { answered, refused, type ToolResult } from './types'
 
 /**
@@ -62,8 +62,12 @@ function describeComment(comment: { threadId: string, msgId?: string, resolved?:
 }
 
 function writeResult(result: AgentEditResult): ToolResult {
-  const { unchanged, removed, notAccepted = [], ...rest } = result.applied
-  const applied = { ...rest, ...(removed.length ? { removed } : {}) }
+  const { unchanged, removed, written, notAccepted = [], ...rest } = result.applied
+  const applied = {
+    ...rest,
+    ...(Object.keys(written).length ? { written } : {}),
+    ...(removed.length ? { removed } : {}),
+  }
   const blocks = Object.entries(applied.blocks)
   const changed = [
     applied.fields.length ? `fields: ${applied.fields.join(', ')}` : null,
@@ -93,7 +97,16 @@ function writeResult(result: AgentEditResult): ToolResult {
     ? `left to the live session (${result.observers} editor(s) connected)`
     : 'left to your open session, which persists it'
   const unchangedNote = unchanged.length ? ` Not changed: ${describeUnchangedBlocks(unchanged)}.` : ''
-  return answered(`Updated node ${result.nid} — ${changed || 'nothing changed'}; ${persisted}.${unchangedNote}${notAcceptedNote}`, data)
+  const textChangedNote = describeTextChangedBlocks(written)
+  return answered(`Updated node ${result.nid} — ${changed || 'nothing changed'}; ${persisted}.${unchangedNote}${notAcceptedNote}${textChangedNote}`, data)
+}
+
+/** Names the written blocks text was lost from, with what they hold now. */
+function describeTextChangedBlocks(written: Record<string, WrittenBlock>): string {
+  const blocks = Object.entries(written).filter(([, block]) => block.textChanged)
+  if (blocks.length === 0) return ''
+  const listed = blocks.map(([id, block]) => `- ${id} stored as:\n${block.stored}`).join('\n')
+  return `\n\nText you sent is not in these blocks as stored (textChanged); compare and rewrite a block if text is missing:\n${listed}`
 }
 
 /** Names the files not added, and how to add a file of one's own. */

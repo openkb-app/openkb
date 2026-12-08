@@ -216,7 +216,7 @@ describe('MCP server', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-1': '28de1f57b3d1' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-1': '28de1f57b3d1' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()

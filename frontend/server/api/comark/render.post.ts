@@ -1,5 +1,5 @@
 import { defineEventHandler, createError } from 'h3'
-import { renderStoredBody, wordsBracketsComponentsOrImagesDiffer } from '../../utils/comark-render'
+import { renderStoredBody, textChanged } from '../../utils/comark-render'
 import { readCappedBody } from '../../utils/capped-body'
 import { requireSidecarSecret } from '../../utils/sidecar-secret'
 
@@ -7,13 +7,16 @@ import { requireSidecarSecret } from '../../utils/sidecar-secret'
 const MAX_BODY_BYTES = 8 * 1024 * 1024
 
 /**
- * Re-spells a stored page body for Drupal's `BodyRenderer`.
+ * @todo Remove after 1.0: one-time conversion of pre-comark bodies.
+ *
+ * Re-spells a stored page body for Drupal's `\Drupal\openkb_workflow\BodyRespelling`,
+ * its only caller.
  *
  *   POST /api/comark/render   { "markdown": "…" }
  *
  * - Returns { markdown, textChanged }: the body as the editor writes it
- *   (`renderStoredBody`), and whether its words, brackets, components or raw images
- *   differ from the stored ones, or their order.
+ *   (`renderStoredBody`), and whether text of the stored one is not in it
+ *   (`textChanged`).
  * - Internal: requires the key derived from the shared secret
  *   (`requireSidecarSecret`).
  */
@@ -31,5 +34,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Missing markdown' })
   }
   const markdown = await renderStoredBody(body.markdown)
-  return { markdown, textChanged: wordsBracketsComponentsOrImagesDiffer(body.markdown, markdown) }
+  return { markdown, textChanged: await textChanged(body.markdown, markdown) }
 })

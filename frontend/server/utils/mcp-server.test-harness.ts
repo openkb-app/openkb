@@ -119,7 +119,7 @@ export const APPLIED = {
   nid: 7,
   entry: 'started',
   observers: 0,
-  applied: { fields: ['summary'], blocks: {}, unchanged: [], removed: [] },
+  applied: { fields: ['summary'], blocks: {}, written: {}, unchanged: [], removed: [] },
 }
 
 export const SCHEMA = {

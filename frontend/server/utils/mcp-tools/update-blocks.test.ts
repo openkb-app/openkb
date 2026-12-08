@@ -38,7 +38,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-0d53e244': '05b561c1ae22' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-0d53e244': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -101,12 +101,29 @@ describe('updateBlocks', () => {
     expect(routeAgentEdit).not.toHaveBeenCalled()
   })
 
+  it('names a block text was lost from, with what it holds now', async () => {
+    const written = { 'b-1': { stored: 'Price {#b-1}', textChanged: true } }
+    routeAgentEdit.mockResolvedValue({
+      nid: 7,
+      entry: 'joined',
+      observers: 0,
+      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written, unchanged: [], removed: [] },
+    })
+    const { client } = await connect()
+
+    const res = await client.callTool({ name: 'updateBlocks', arguments: { path: 'intro', blocks: [{ id: 'b-1', expect: 'v', markdown: 'Price {"a": 1}' }] } })
+
+    expect(res.isError).toBeFalsy()
+    expect((res.structuredContent as any).applied.written).toEqual(written)
+    expect((res.content as any[])[0].text).toContain('compare and rewrite a block if text is missing:\n- b-1 stored as:\nPrice {#b-1}')
+  })
+
   it('takes an anchorless op that chains after the one before it', async () => {
     routeAgentEdit.mockResolvedValue({
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: {}, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
 
@@ -124,7 +141,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-9f21': '05b561c1ae22' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-9f21': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
 
@@ -174,7 +191,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: ['b-0d53e244'], unchanged: [], removed: [] },
+      applied: { fields: [], blocks: ['b-0d53e244'], written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -229,7 +246,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -279,7 +296,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -295,7 +312,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -331,7 +348,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 1,
-      applied: { fields: [], blocks: {}, unchanged: ['b-4a5e25ad'], removed: [] },
+      applied: { fields: [], blocks: {}, written: {}, unchanged: ['b-4a5e25ad'], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -353,7 +370,7 @@ describe('updateBlocks', () => {
     let written = false
     routeAgentEdit.mockImplementation(async () => {
       written = true
-      return { nid: 7, entry: 'joined', observers: 0, applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, unchanged: [], removed: [] } }
+      return { nid: 7, entry: 'joined', observers: 0, applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] } }
     })
     findKbPageByPath.mockImplementation(async () => {
       if (written) afterWrite.push('findKbPageByPath')
@@ -393,7 +410,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 1,
-      applied: { fields: [], blocks: { 'b-4a5e25ad': '05b561c1ae22' }, unchanged: [], removed: [] },
+      applied: { fields: [], blocks: { 'b-4a5e25ad': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -415,7 +432,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 0,
-      applied: { fields: [], blocks: { 'b-2': '05b561c1ae22' }, unchanged: ['b-1', 'b-3'], removed: [] },
+      applied: { fields: [], blocks: { 'b-2': '05b561c1ae22' }, written: {}, unchanged: ['b-1', 'b-3'], removed: [] },
     })
     const { client } = await connect()
     await client.listTools()
@@ -446,7 +463,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 0,
-      applied: { fields: [], blocks: {}, unchanged: [], removed: ['b-1'] },
+      applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: ['b-1'] },
     })
     const { client } = await connect()
     await client.listTools()

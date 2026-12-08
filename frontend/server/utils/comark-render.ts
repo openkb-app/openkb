@@ -1,3 +1,11 @@
+/**
+ * Comark spellings of a stored body.
+ *
+ * - `renderStoredBody()` and its helpers: @todo Remove after 1.0: one-time
+ *   conversion of pre-comark bodies. Goes with
+ *   `\Drupal\openkb_workflow\BodyRespelling`.
+ * - The text compare stays.
+ */
 import { Node as ProseNode } from '@tiptap/pm/model'
 import { isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared'
 import { comarkTreeToJson, parseMarkdownToComarkTree } from '../../app/comark/markdown-engine'
@@ -68,66 +76,82 @@ function joinAdjacentText(nodes: ComarkNode[]): ComarkNode[] {
   }, [])
 }
 
+/** The tags that show an image or a file: one kind, whichever way it is written. */
+const IMAGE_TAGS = new Set(['img', 'image', 'embed'])
+
 /**
- * An ordered-list marker, a component start (`::name`, `:name[`, `:name{`), an
- * attribute list, a link title, a stored mark tag, a raw `<img`, a word or a bracket.
+ * An attribute list right after text (L31): comark reads it on the text and
+ * the editor keeps none. Not one after a mark, link, code span or component
+ * name, not an escaped one, not a block id.
  */
-const TEXT_TOKEN = /^[ \t>]*\d{1,9}[.)](?=[ \t]|$)|::([A-Za-z][\w-]*)|:([A-Za-z][\w-]*)(?=[[{])|\{([^{}\n]*)\}|(?<=\]\([^\s()]*)[ \t]+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')(?=\))|(<\/?(u|strong|em|del)>)|<img\b|[\p{L}\p{N}]+|[[\]]/gmu
+const ATTRIBUTES_AFTER_TEXT = /(?<=[^\s\])}*_`~\\][ \t]*)(?<!:[A-Za-z][\w-]*)\{(?!#b-[\w-]+\}[ \t]*$)[^{}\n]*\}/gmu
 
-/** One entry of an attribute list: `#id`, `.class`, `name` or `name="value"`. */
-const ATTRIBUTE = /([#.]?[^\s="'{}]+)(?:=("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s}]+))?/gu
+/** A footnote definition (L34): comark drops it. */
+const FOOTNOTE_DEFINITION = /^[ \t]{0,3}\[\^[^\]\n]+\]:.*$/gm
 
-/** Lists the words of a text. */
-function listWords(text: string): string[] {
-  return text.match(/[\p{L}\p{N}]+/gu) ?? []
-}
+/** A mark tag the editor keeps as a mark when it is paired in its paragraph. */
+const MARK_TAG = /<(\/?)(u|strong|em|del)>/g
 
 /**
- * The keys of an attribute list, entries sorted: `{name`, then `{name=word`
- * per word of its value. The `{` sets them apart from prose words.
- */
-function listAttributeKeys(attributes: string): string[] {
-  const entries = [...attributes.matchAll(ATTRIBUTE)]
-    .map(([, name, value]) => [`{${name}`, ...listWords(value ?? '').map(word => `{${name}=${word}`)])
-    .sort((a, b) => a.join(' ') < b.join(' ') ? -1 : 1)
-  return entries.length > 0 ? entries.flat() : ['{}']
-}
-
-/** The mark tag names whose opening and closing tags in a text are as many. */
-function listPairedMarkTags(text: string): Set<string> {
-  const counts = new Map<string, number>()
-  for (const [, closing, name] of text.matchAll(/<(\/?)(u|strong|em|del)>/g)) {
-    counts.set(name!, (counts.get(name!) ?? 0) + (closing ? -1 : 1))
-  }
-  return new Set([...counts].filter(([, balance]) => balance === 0).map(([name]) => name))
-}
-
-/**
- * Lists the words, brackets, components, attribute lists and raw images of a text in order.
+ * Whether text sent is not in its stored spelling.
  *
- * - Brackets count because comark can read `[1]` in prose as a span.
- * - A component counts once whether written as a fence or inline.
- * - An attribute list counts as its entries, sorted: comark may write them in
- *   another order.
- * - A link title counts as a `title` entry: comark may move it into an attribute list.
- * - A mark tag whose name the text opens and closes as often does not count:
- *   it is a mark, like `**`. Any other mark tag counts.
- * - An ordered-list marker counts without its number: comark numbers the items.
+ * - Both are parsed with comark: their text, whitespace dropped, with every
+ *   image's source and link's target in place.
+ * - What comark drops while parsing is listed on the source of both: an
+ *   attribute list right after text (L31), a mark tag its paragraph does not
+ *   pair (L33), a footnote definition (L34). See
+ *   test/roundtrip/NORMALIZATIONS.md.
  */
-function listTextTokens(text: string): string[] {
-  const pairedMarkTags = listPairedMarkTags(text)
-  return [...text.matchAll(TEXT_TOKEN)].flatMap(([token, fence, inline, attributes, linkTitle, markTag, markName]) => {
-    if (markTag !== undefined) return pairedMarkTags.has(markName!) ? [] : [markTag]
-    if (fence ?? inline) return [`:${fence ?? inline}`]
-    if (attributes !== undefined) return listAttributeKeys(attributes)
-    if (linkTitle !== undefined) return listAttributeKeys(`title=${linkTitle}`)
-    return [/^[ \t>]*\d/.test(token) ? '1.' : token]
-  })
+export async function textChanged(sent: string, stored: string): Promise<boolean> {
+  const [a, b] = await Promise.all([textWithTokens(sent), textWithTokens(stored)])
+  return a !== b
+    || !sameList(listDroppedInParse(sent), listDroppedInParse(stored))
 }
 
-/** Whether two spellings of a body hold other words, brackets, components or raw images, or the same ones in another order. */
-export function wordsBracketsComponentsOrImagesDiffer(before: string, after: string): boolean {
-  const a = listTextTokens(before)
-  const b = listTextTokens(after)
-  return a.length !== b.length || a.some((token, i) => b[i] !== token)
+/** Whether two lists hold the same entries in the same order. */
+function sameList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((entry, i) => b[i] === entry)
+}
+
+/**
+ * A body's text, whitespace dropped, with a token per image source and link target, in order.
+ *
+ * - One string: a body of any size stays one value.
+ * - Tokens are fenced by NUL, which text does not hold.
+ */
+async function textWithTokens(markdown: string): Promise<string> {
+  const parts: string[] = []
+  const walk = (nodes: ComarkNode[]): void => {
+    for (const node of nodes) {
+      if (typeof node === 'string') {
+        parts.push(node.replace(/\s+/g, ''))
+        continue
+      }
+      const [tag, props, ...children] = node
+      if (IMAGE_TAGS.has(tag)) parts.push(`\0image ${String(props.src ?? props.file ?? '')}\0`)
+      if (tag === 'a') parts.push(`\0link ${String(props.href ?? '')}\0`)
+      // `[1]` in prose: brackets the editor keeps as text (pm-mapper).
+      walk(tag === 'span' && Object.keys(props).length === 0 ? ['[', ...children, ']'] : children)
+    }
+  }
+  walk(await parseMarkdownToComarkTree(markdown))
+  return parts.join('')
+}
+
+/** The attribute lists after text, unpaired mark tags and footnote definitions of a source. */
+function listDroppedInParse(markdown: string): string[] {
+  const attributes = [...markdown.matchAll(ATTRIBUTES_AFTER_TEXT)].map(([list]) => list)
+  const markTags = markdown.split(/\n[ \t]*\n/).flatMap(listUnpairedMarkTags)
+  const footnotes = markdown.match(FOOTNOTE_DEFINITION) ?? []
+  return [...attributes, ...markTags, ...footnotes]
+}
+
+/** The mark tags of a paragraph whose name it does not open and close as often. */
+function listUnpairedMarkTags(paragraph: string): string[] {
+  const balance = new Map<string, number>()
+  const tags = [...paragraph.matchAll(MARK_TAG)]
+  for (const [, closing, name] of tags) {
+    balance.set(name!, (balance.get(name!) ?? 0) + (closing ? -1 : 1))
+  }
+  return tags.filter(([, , name]) => balance.get(name!) !== 0).map(([tag]) => tag)
 }
