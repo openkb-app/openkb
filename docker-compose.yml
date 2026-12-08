@@ -28,6 +28,9 @@ x-drupal-environment:
     << : *mariadb-environment
     DRUPAL_BASE_URL: ${DRUPAL_BASE_URL:?set DRUPAL_BASE_URL, see .env.example}
     DRUPAL_FRONTEND_BASE_URL: ${DRUPAL_FRONTEND_BASE_URL:?set DRUPAL_FRONTEND_BASE_URL, see .env.example}
+    # Where Drupal calls the frontend server-to-server, past any CDN or WAF in
+    # front of the public name. Set empty to use DRUPAL_FRONTEND_BASE_URL.
+    DRUPAL_FRONTEND_BASE_URL_INTERNAL: ${DRUPAL_FRONTEND_BASE_URL_INTERNAL-http://openkb-frontend:3000}
     DRUPAL_HASH_SALT: ${DRUPAL_HASH_SALT:?set DRUPAL_HASH_SALT, see .env.example}
     # The site URI every drush call resolves.
     DRUSH_OPTIONS_URI: ${DRUPAL_BASE_URL:-}
@@ -130,6 +133,14 @@ services:
       # The collab snapshot store. Coupled to the database: back up and restore
       # the two together (ADR 0008).
       - collab-store:/app/frontend/var
+    networks:
+      default:
+        # Drupal's server-to-server calls use this name. Only this stack's own
+        # network carries it: the service name `frontend` resolves on every
+        # network the frontend joins, e.g. a proxy network shared with other
+        # stacks.
+        aliases:
+          - openkb-frontend
 
   mariadb:
     image: ${OPENKB_MARIADB_IMAGE:-mariadb:11.4.14}

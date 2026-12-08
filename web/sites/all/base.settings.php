@@ -63,3 +63,13 @@ $settings['state_cache'] = TRUE;
 // (Drupal\comark\SidecarSecret): the collaboration client's, which both
 // containers hold.
 $settings['comark_sidecar_secret'] = getenv('OKB_COLLAB_CLIENT_SECRET') ?: '';
+
+// Drupal's server-to-server calls to the frontend: an internal URL, if set,
+// keeps a CDN or WAF in front of the public name out of the way.
+$frontend_internal_url = getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL') ?: getenv('DRUPAL_FRONTEND_BASE_URL');
+if ($frontend_internal_url) {
+  $config['comark.settings']['sidecar_url'] = $frontend_internal_url;
+}
+if (getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL')) {
+  $config['openkb_tools.settings']['session_endpoint'] = getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL') . '/mcp';
+}

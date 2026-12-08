@@ -1,8 +1,15 @@
 # Localdev and claude-vm on top of the development overlay: plain HTTP on
 # host ports, no host-side Traefik. Selected via COMPOSE_FILE in
 # dotenv/app--{localdev,claude-vm}.env.
+x-frontend-internal-url:
+  &frontend-internal-url
+    # The frontend listens on the published port here.
+    DRUPAL_FRONTEND_BASE_URL_INTERNAL: ${DRUPAL_FRONTEND_BASE_URL_INTERNAL-http://openkb-frontend:${FRONTEND_HTTP_PORT:-8091}}
+
 services:
   drupal:
+    environment:
+      << : *frontend-internal-url
     # Cancel the http→https redirect — localdev serves plain HTTP.
     labels:
       - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-openkb-dev-project}-servicemain-http.middlewares="
@@ -13,6 +20,14 @@ services:
         aliases:
           - ${COMPOSE_HOSTNAME}
           - ${MAIN_HOST}
+
+  cron:
+    environment:
+      << : *frontend-internal-url
+
+  cli:
+    environment:
+      << : *frontend-internal-url
 
   mariadb:
     ports:
@@ -39,8 +54,7 @@ services:
       - "traefik.http.services.${COMPOSE_PROJECT_NAME:-openkb-dev-project}-frontend.loadbalancer.server.port=${FRONTEND_HTTP_PORT:-8091}"
     networks:
       default:
-        # The frontend's public hostname, for Drupal's indexing fetch and the
-        # e2e browser.
+        # The frontend's public hostname, for the e2e browser.
         aliases:
           - node1${HOST_SEPARATOR:-.}${MAIN_HOST}
 

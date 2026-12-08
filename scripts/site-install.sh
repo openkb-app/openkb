@@ -55,6 +55,8 @@ fi
 
 DRUSH="php -d memory_limit=512M ./vendor/drush/drush/drush.php --uri=${DRUPAL_BASE_URL:-http://localhost}"
 FRONTEND_URL=${DRUPAL_FRONTEND_BASE_URL:?DRUPAL_FRONTEND_BASE_URL must name the frontend URL}
+# Where Drupal calls the frontend server-to-server.
+SIDECAR_URL=${DRUPAL_FRONTEND_BASE_URL_INTERNAL:-$FRONTEND_URL}
 
 RECIPES_DIR=${OPENKB_RECIPES_DIR:-recipes}
 [ ! -d "$RECIPES_DIR" ] || RECIPES_DIR=$(cd "$RECIPES_DIR" && pwd)
@@ -169,11 +171,12 @@ rm -f "${PERSISTENT_FILES_DIR:-files}/.openkb-holding"
 # which would hold the index lock against the re-index in step 6.
 $DRUSH state:set openkb.cron_paused 1
 
-# 4. Wire the frontend URL. The comark search processor reads the Nuxt
-# sidecar's origin from this setting, so the seed content the install imported
-# is indexed without its body until step 6 re-feeds the index.
+# 4. Wire the frontend URLs: the public one, and the sidecar's, which the
+# comark search processor calls. The seed content the install imported is
+# indexed without its body until step 6 re-feeds the index.
 echo "Configuring frontend URL..."
 $DRUSH config:set lupus_decoupled_ce_api.settings frontend_base_url "$FRONTEND_URL" -y
+$DRUSH config:set comark.settings sidecar_url "$SIDECAR_URL" -y
 
 # The init dump holds the preview provider, the content and the page trees
 # already.
@@ -225,7 +228,7 @@ fi
 # A failing search-api:list stops the install.
 SEARCH_INDEXES=$($DRUSH search-api:list 2>/dev/null)
 if grep -q kb_chunks <<< "$SEARCH_INDEXES"; then
-  echo "Waiting for the Nuxt sidecar at $FRONTEND_URL..."
+  echo "Waiting for the Nuxt sidecar at $SIDECAR_URL..."
   # The key goes in a file, so it never shows in a process list.
   SIDECAR_HEADERS=$(mktemp)
   trap 'rm -f "$SIDECAR_HEADERS"' EXIT
@@ -233,16 +236,16 @@ if grep -q kb_chunks <<< "$SEARCH_INDEXES"; then
   for i in $(seq 1 120); do
     if curl -sf -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' \
         -H @"$SIDECAR_HEADERS" \
-        -d '{"markdown":"# ping"}' "$FRONTEND_URL/api/comark/indexable"; then
+        -d '{"markdown":"# ping"}' "$SIDECAR_URL/api/comark/indexable"; then
       echo "  sidecar ready (after ${i}s)"
       break
     fi
     # Indexing without it produces a site whose pages hold no searchable text.
     [ $i -eq 120 ] && {
-      echo "  POST $FRONTEND_URL/api/comark/indexable did not answer in 120s." >&2
+      echo "  POST $SIDECAR_URL/api/comark/indexable did not answer in 120s." >&2
       echo "  The page bodies cannot be indexed. Check that the frontend is" >&2
-      echo "  running and that DRUPAL_FRONTEND_BASE_URL (which becomes" >&2
-      echo "  lupus_decoupled_ce_api.settings frontend_base_url) is reachable" >&2
+      echo "  running and that DRUPAL_FRONTEND_BASE_URL_INTERNAL, else" >&2
+      echo "  DRUPAL_FRONTEND_BASE_URL (comark.settings sidecar_url) is reachable" >&2
       echo "  from this container, and that OKB_COLLAB_CLIENT_SECRET is set," >&2
       echo "  the same, on drupal and frontend: the route answers 401 to a" >&2
       echo "  wrong key and 503 when the frontend has none." >&2
