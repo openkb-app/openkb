@@ -91,7 +91,7 @@ services:
       - ${COMPOSE_APP_DIR:-.}:/app
       # Keeps the container's musl node_modules apart from a host-side install.
       - frontend-node-modules:/app/frontend/node_modules
-      - ${COMPOSE_CACHE_DIR:-./.cache}/.npm:/cache/npm
+      - ${COMPOSE_NPM_CACHE_DIR:-./.cache/.npm}:/cache/npm
     # `node1<sep><host>`: HOST_SEPARATOR is `.` for localdev (wildcard DNS) and
     # `_` for CI (single wildcard cert).
     labels:

@@ -11,12 +11,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ai-sdk/vue": "^4.0.127",
+    "@ai-sdk/vue": "^4.0.191",
     "@comark/vue": "^0.8.1",
-    "@hocuspocus/extension-sqlite": "^4.7.0",
-    "@hocuspocus/provider": "^4.7.0",
-    "@hocuspocus/server": "^4.7.0",
-    "@modelcontextprotocol/sdk": "^1.32.0",
+    "@hocuspocus/extension-sqlite": "^4.9.0",
+    "@hocuspocus/provider": "^4.9.0",
+    "@hocuspocus/server": "^4.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@nuxt/ui": "^4.12.0",
     "@tiptap/core": "3.32.2",
     "@tiptap/extension-code": "3.32.2",
@@ -34,26 +34,26 @@
     "@tiptap/pm": "3.32.2",
     "@tiptap/starter-kit": "3.32.2",
     "@tiptap/vue-3": "3.32.2",
-    "@tiptap/y-tiptap": "^3.2.0",
+    "@tiptap/y-tiptap": "^3.3.2",
     "@vue/shared": "^3.5.43",
-    "ai": "^7.0.66",
+    "ai": "^7.1.1",
     "comark": "^0.8.1",
     "drupal-jsonapi-params": "^3.0.1",
     "nuxt": "^4.6.4",
     "nuxtjs-drupal-ce": "^2.8.0",
     "parse5": "^8.1.1",
-    "pele": "1.6.0",
+    "pele": "1.13.0",
     "photoswipe": "5.4.4",
-    "shiki": "^4.5.0",
-    "tailwindcss": "^4.3.0",
+    "shiki": "^4.6.1",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.43",
     "y-indexeddb": "^9.0.12",
     "yaml": "^2.9.1",
     "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.138",
-    "@iconify-json/sidekickicons": "^1.2.1",
+    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/sidekickicons": "^1.2.8",
     "@tiptap/extension-link": "3.32.2",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-vue": "^6.0.9",
@@ -61,8 +61,12 @@
     "fake-indexeddb": "^6.2.6",
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.0",
-    "vitest": "^5.0.3",
+    "vitest": "^5.1.2",
     "vue-component-meta": "^3.3.14",
-    "ws": "^8.22.0"
+    "ws": "^8.23.1"
+  },
+  "overrides": {
+    "readdir-glob": "^4.0.0",
+    "tar": "^8.1.4"
   }
 }
