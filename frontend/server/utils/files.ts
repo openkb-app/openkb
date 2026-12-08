@@ -119,15 +119,26 @@ export async function fetchFileOwnerUids(
 }
 
 /**
- * The CSP for our HTML pages. Frames and images load only from the Drupal
- * origin, where page files live; images also from the app itself and inline.
+ * The CSP for our HTML pages. Frames load only from the Drupal origin, where
+ * page files live; images also from the app itself, inline, and the site's
+ * trusted hosts (`allowedHosts`, see {@link cspHostSources}).
  * - `frame-src` holds for every navigation of a frame, so an HTML embed cannot
  *   leave the origin that sandboxes it. `dev` adds `'self'` for the Nuxt
  *   DevTools frame.
  * - `img-src` is the browser's backstop to the tree passes, which turn a
  *   remote image into a link (`shared/utils/comark-tree.ts`).
  */
-export function pageContentSecurityPolicy(dev = false): string {
+export function pageContentSecurityPolicy(dev = false, allowedHosts: readonly string[] = []): string {
   const drupal = new URL(publicDrupalBaseUrl()).origin
-  return `frame-src ${dev ? '\'self\' ' : ''}${drupal}; img-src 'self' data: blob: ${drupal}`
+  const images = ['\'self\'', 'data:', 'blob:', drupal, ...cspHostSources(allowedHosts)]
+  return `frame-src ${dev ? '\'self\' ' : ''}${drupal}; img-src ${images.join(' ')}`
+}
+
+/**
+ * Trusted hosts as CSP sources: a bare host, so the page's own scheme applies.
+ * A host that is no plain name (`example.com`, `*.example.com`) is left out,
+ * so the list cannot add a directive or a scheme.
+ */
+export function cspHostSources(hosts: readonly string[]): string[] {
+  return hosts.filter(host => /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/i.test(host))
 }

@@ -73,3 +73,7 @@ if ($frontend_internal_url) {
 if (getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL')) {
   $config['openkb_tools.settings']['session_endpoint'] = getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL') . '/mcp';
 }
+
+// AI output keeps every URL, so a chat-written comment or page keeps its
+// links. The frontend's tree pass and CSP decide what a browser loads.
+$settings['ai_output']['full_trust_mode'] = TRUE;

@@ -394,6 +394,14 @@
     }
   }
 }
+/* A link to a host the site does not trust (`rel="external"`,
+   shared/utils/comark-tree.ts). The arrow is not read out. */
+.okb-prose a[rel~='external']::after {
+  content: '\2197';
+  content: '\2197' / '';
+  margin-inline-start: 0.125em;
+  font-size: 0.8em;
+}
 /* An external link's address after its text. A page file's link is not an
    address the reader types (`okb-file-link`); its name says it. */
 @variant print {

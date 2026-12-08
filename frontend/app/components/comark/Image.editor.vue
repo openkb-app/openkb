@@ -7,8 +7,9 @@ import { isRemoteSource, remoteImageLinkParts } from '#shared/utils/comark-tree'
  * image node (app/editor/nodes/image.ts). Page-file images (`file`, ADR 0020) carry only the file UUID in
  * the document; the display URL is resolved through /api/files/resolve and
  * kept local — it must never enter the collab doc or the stored markdown.
- * Plain-URL images (`![alt](src)`) render their src directly; one from another
- * host shows as the link the read page shows (`🖼 alt — host`) and loads nothing.
+ * Plain-URL images (`![alt](src)`) render their src directly; one from an
+ * untrusted host shows as the link the read page shows (`🖼 alt — host`) and
+ * loads nothing.
  *
  * When the node is selected, an alt input edits the embed's alt text.
  *
@@ -27,9 +28,10 @@ const { file, state: fileState } = usePageFile(fileUuid)
 // A page-file image shows only its resolved file: a `src` beside `file` (crafted paste, collab peer) is ignored.
 const src = computed(() => fileUuid.value ? file.value?.url : props.node.attrs.src as string | null)
 const alt = computed(() => props.node.attrs.alt as string | null)
-/** A plain-URL image from another host: the link it shows instead. */
+const trusted = useTrustedHosts()
+/** A plain-URL image from an untrusted host: the link it shows instead. */
 const remote = computed(() => {
-  if (fileUuid.value || !src.value || !isRemoteSource(src.value)) return null
+  if (fileUuid.value || !src.value || !isRemoteSource(src.value, trusted.value)) return null
   return remoteImageLinkParts(src.value, alt.value)
 })
 

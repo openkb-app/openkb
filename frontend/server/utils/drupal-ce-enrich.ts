@@ -111,7 +111,8 @@ export function blockProvenanceFrom(raw: string | null, names: ActorNames): Reco
  *
  * What the tree may carry is the body text format's to say: `allowedHtml`
  * comes from the caller (`bodyAllowedHtml()`), which reads it off the schema
- * endpoint through the shared cache.
+ * endpoint through the shared cache; so do the hosts it trusts
+ * (`bodyTrustedHosts()`).
  *
  * Document links (`:doc[Label]{nid="…"}`) resolve the same way and under the
  * same carrier, so the rendering is per reader: the live title for a reader
@@ -135,6 +136,7 @@ export async function enrichCePage(
   page: CePage,
   auth: Record<string, string> = {},
   allowedHtml?: AllowedHtml,
+  allowedHosts: readonly string[] = [],
 ): Promise<CePage> {
   const content = page?.content
   if (!content || content.element !== 'node-kb-page') return page
@@ -155,6 +157,7 @@ export async function enrichCePage(
     resolveDocs: nids => resolveDocNids(auth, nids),
     resolveCites: nids => resolveCiteNids(auth, nids),
     allowedHtml,
+    allowedHosts,
     highlightCode: highlightToTokens,
     renderFence,
     blockLinks: true,

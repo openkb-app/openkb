@@ -72,8 +72,11 @@ interface SchemaProperty {
 
 export interface FrontmatterSchema {
   properties?: Record<string, SchemaProperty>
-  /** The body text format's allowed list. Absent where it restricts nothing. */
-  body?: { allowedHtml?: AllowedHtml }
+  /**
+   * The body text format's allowed list, absent where it restricts nothing,
+   * and the hosts trusted as the site's own.
+   */
+  body?: { allowedHtml?: AllowedHtml, allowedHosts?: string[] }
   /** Each file field's upload limits. */
   files?: PageFileLimitsByField
 }

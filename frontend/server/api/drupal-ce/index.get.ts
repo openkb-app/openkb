@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { drupalBaseUrl } from '../../utils/drupal'
 import { fetchUpstream, relaySetCookie, upstreamError } from '../../utils/upstream'
 import { enrichCePage, type CePage } from '../../utils/drupal-ce-enrich'
-import { bodyAllowedHtml } from '../../utils/comark-allowed-html'
+import { bodyAllowedHtml, bodyTrustedHosts } from '../../utils/comark-allowed-html'
 import { forwardedAuthHeaders } from '../../utils/actor'
 
 /**
@@ -19,5 +19,5 @@ export default defineEventHandler(async (event) => {
   const res = await fetchUpstream(url, { headers: { Accept: 'application/json', ...auth } })
   relaySetCookie(event, res)
   if (!res.ok) throw await upstreamError(res, 'CE-API front page')
-  return enrichCePage(await res.json() as CePage, auth, await bodyAllowedHtml())
+  return enrichCePage(await res.json() as CePage, auth, await bodyAllowedHtml(), await bodyTrustedHosts())
 })

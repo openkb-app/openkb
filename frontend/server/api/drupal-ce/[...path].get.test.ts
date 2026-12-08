@@ -12,7 +12,7 @@ vi.mock('../../utils/upstream', () => ({
 }))
 vi.mock('../../utils/drupal', () => ({ drupalBaseUrl: () => 'http://drupal.test' }))
 vi.mock('../../utils/actor', () => ({ forwardedAuthHeaders: () => ({}) }))
-vi.mock('../../utils/comark-allowed-html', () => ({ bodyAllowedHtml: async () => [] }))
+vi.mock('../../utils/comark-allowed-html', () => ({ bodyAllowedHtml: async () => [], bodyTrustedHosts: async () => [] }))
 vi.mock('../../utils/drupal-ce-enrich', () => ({ enrichCePage: (page: unknown) => page }))
 
 const handler = (await import('./[...path].get')).default as unknown as

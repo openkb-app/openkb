@@ -30,6 +30,8 @@ export interface FieldSource {
   fetchSpecs: () => Promise<FieldSpec[] | null>
   /** What the body's text format allows — see `TreeOptions` in comark-tree.ts. */
   fetchAllowedHtml: () => Promise<AllowedHtml | undefined>
+  /** The site's trusted hosts; empty when unreachable. */
+  fetchAllowedHosts: () => Promise<string[]>
 }
 
 /**
@@ -82,5 +84,6 @@ export function createFieldSource(
   return {
     fetchSpecs,
     fetchAllowedHtml: async () => (await fetchSchema())?.body?.allowedHtml,
+    fetchAllowedHosts: async () => (await fetchSchema())?.body?.allowedHosts ?? [],
   }
 }

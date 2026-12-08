@@ -28,9 +28,11 @@
  *   component is held to its declaration instead: its stored props, and a
  *   block component's `b-*` id. The renderer hands what it is given straight
  *   to the DOM.
- * - Nothing loads from another host: an `img` with a remote source becomes a
- *   link to it ({@link remoteImageLink}), and every other attribute that loads
- *   something remote drops ({@link loadsRemote}).
+ * - Nothing loads from an untrusted host (`allowedHosts`): an `img` with a
+ *   remote source becomes a link to it ({@link remoteImageLink}), and every
+ *   other attribute that loads something remote drops ({@link loadsRemote}).
+ *   In AI output (`aiOutput`) every absolute URL counts as remote.
+ *   A link to an untrusted host is marked external ({@link externalLink}).
  * - A component nobody has built becomes `unknown`, so a fence can never name
  *   an app component into the page.
  * - With a highlighter, a `pre > code` fence becomes a `code-block` node
@@ -226,6 +228,18 @@ export interface TreeOptions {
    * stay its words. Only for a tree that is read, never rendered: the index.
    */
   keepRemoteImageAlt?: boolean
+  /**
+   * Hosts trusted as the site's own: images load from them, links to them are
+   * not marked external. `*.example.com` is every subdomain. See
+   * {@link trustedHosts}.
+   */
+  allowedHosts?: readonly string[]
+  /**
+   * AI output: no absolute image loads, trusted host or not, so an injected
+   * answer cannot send data out in an image URL. A link to an untrusted host
+   * shows its words and its URL as text.
+   */
+  aiOutput?: boolean
 }
 
 /** One markdown-it inline rule, as its ruler holds it. */
@@ -444,6 +458,9 @@ export async function cleanTree(
     citationChips: options.citationChips,
     allowed: options.allowedHtml,
     keepRemoteImageAlt: options.keepRemoteImageAlt,
+    hosts: options.allowedHosts ?? [],
+    loadHosts: options.aiOutput ? [] : options.allowedHosts ?? [],
+    aiOutput: options.aiOutput,
   }
   let clean = cleanChildren(nodes, ctx, false)
   if (options.highlightCode) {
@@ -462,6 +479,11 @@ interface PassContext {
   citationChips?: readonly CitationChip[]
   allowed?: AllowedHtml
   keepRemoteImageAlt?: boolean
+  /** Hosts links to are not external. */
+  hosts: readonly string[]
+  /** Hosts images and other loading attributes may load from. */
+  loadHosts: readonly string[]
+  aiOutput?: boolean
   /** Below an `a`, where a link may not nest. */
   insideLink?: boolean
 }
@@ -490,10 +512,10 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
   // not. A void tag has no children, so the same rule drops it.
   const componentRules = COMPONENT_ATTRIBUTE_RULES.get(tag)
   if (!componentRules && ctx.allowed && !Object.hasOwn(ctx.allowed, tag)) return cleanChildren(children, ctx, inline)
-  if (tag === 'img' && !ctx.keepRemoteImageAlt && isRemoteSource(String(rawProps?.src ?? ''))) {
+  if (tag === 'img' && !ctx.keepRemoteImageAlt && isRemoteSource(String(rawProps?.src ?? ''), ctx.loadHosts)) {
     return [remoteImageLink(rawProps, ctx)]
   }
-  const props = allowedProps(plainBindings(tag, rawProps ?? {}), componentRules ?? tagRules(tag, ctx.allowed))
+  const props = allowedProps(plainBindings(tag, rawProps ?? {}), componentRules ?? tagRules(tag, ctx.allowed), ctx.loadHosts)
 
   if (tag === DOC_LINK_TAG) return [docLinkNode(props, children, ctx)]
   // A citation naming no source is not this component: it unwraps to the words
@@ -501,6 +523,7 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
   if (tag === CITATION_TAG) return citeNode(props, ctx) ?? cleanChildren(children, ctx, true)
   // An anchor the attribute filter stripped the href from is not a link.
   if (tag === 'a' && props.href === undefined) return [['span', props, ...cleanChildren(children, ctx, true)]]
+  if (tag === 'a' && isUntrustedLink(String(props.href), ctx.hosts)) return externalLink(props, children, ctx)
   if (HTML_ELEMENTS.has(tag)) {
     // A `[1]` inside code is code, not a citation.
     let inner = tag === 'code' || tag === 'pre' ? { ...ctx, citationChips: undefined } : ctx
@@ -534,11 +557,11 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
 
 /**
  * A remote image as the link a reader may follow: `🖼 alt — host`. Inside a
- * link, or for a source that is no safe link, the words only.
+ * link, in AI output, or for a source that is no safe link, the words only.
  */
 function remoteImageLink(props: ComarkProps, ctx: PassContext): ComarkNode {
   const { href, words } = remoteImageLinkParts(String(props.src), props.alt)
-  if (ctx.insideLink || !href) return `🖼 ${words}`
+  if (ctx.insideLink || ctx.aiOutput || !href) return `🖼 ${words}`
   return ['a', { href, rel: 'noopener noreferrer nofollow' }, ['span', { 'aria-hidden': 'true' }, '🖼 '], words]
 }
 
@@ -554,6 +577,20 @@ export function remoteImageLinkParts(src: string, alt: unknown): { href: string 
     href: host && isSafeAttr('href', url) ? url : null,
     words: host ? `${label} — ${host}` : label,
   }
+}
+
+/** What a link to an untrusted host carries: no referrer, no ranking, the external marker. */
+const EXTERNAL_REL = 'external noopener noreferrer nofollow'
+
+/**
+ * A link to an untrusted host, marked external. In AI output its words and its
+ * URL as text instead, so the reader sees where it would go before opening it.
+ */
+function externalLink(props: ComarkProps, children: ComarkNode[], ctx: PassContext): ComarkNode[] {
+  const inner = cleanChildren(children, { ...ctx, insideLink: true }, true)
+  if (!ctx.aiOutput) return [['a', { ...props, rel: EXTERNAL_REL }, ...inner]]
+  const href = String(props.href)
+  return collectText(inner).trim() === href ? [href] : [...inner, ` (${href})`]
 }
 
 /** A GFM task-list item, by the class comark's own parsing puts on it. */
@@ -1117,14 +1154,45 @@ export function isDataImage(url: string): boolean {
 }
 
 /**
- * Whether a URL loads from another host: it names a scheme or starts with two
- * slashes (`\\` counts, as the URL parser reads it). A relative URL and a
- * `data:` image stay on the page's own origin.
+ * Whether a URL loads from an untrusted host: it names a scheme or starts with
+ * two slashes (`\\` counts, as the URL parser reads it), and is no http(s) URL
+ * on one of `hosts`. A relative URL and a `data:` image stay on the page's own
+ * origin.
  */
-export function isRemoteSource(url: string): boolean {
+export function isRemoteSource(url: string, hosts: readonly string[] = []): boolean {
   const value = url.replace(CONTROLS, '')
   if (isDataImage(value)) return false
-  return /^[a-z][a-z0-9+.-]*:/i.test(value) || /^[\\/]{2}/.test(value)
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[\\/]{2}/.test(value)) return false
+  return !isTrustedHost(webHost(value), hosts)
+}
+
+/** Whether a link leads to an http(s) host not on `hosts`. */
+function isUntrustedLink(url: string, hosts: readonly string[]): boolean {
+  const host = webHost(url.replace(CONTROLS, ''))
+  return host !== '' && !isTrustedHost(host, hosts)
+}
+
+/** The host of an absolute or protocol-relative http(s) URL; '' for any other. */
+function webHost(url: string): string {
+  const absolute = /^[\\/]{2}/.test(url) ? `https:${url}` : url
+  if (!URL.canParse(absolute)) return ''
+  const parsed = new URL(absolute)
+  return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.hostname : ''
+}
+
+/** Whether `host` is on the list: by name, or below a `*.` entry. */
+export function isTrustedHost(host: string, hosts: readonly string[]): boolean {
+  if (host === '') return false
+  return hosts.some(entry => entry.startsWith('*.') ? host.endsWith(entry.slice(1)) : host === entry)
+}
+
+/**
+ * The hosts a tree trusts: the site's list (`GET /openkb/schema`
+ * `body.allowedHosts`), plus the hosts of the site's own URLs.
+ */
+export function trustedHosts(listed: readonly string[] | undefined, ownUrls: ReadonlyArray<string | undefined>): string[] {
+  const own = ownUrls.map(url => webHost(url ?? '')).filter(host => host !== '')
+  return [...new Set([...(listed ?? []), ...own])]
 }
 
 
@@ -1135,11 +1203,11 @@ const LOADING_CSS = /url\(|image-set\(|src\(|\\/i
  * Whether an attribute would fetch from another host. `srcset` is never
  * checked candidate by candidate: it drops.
  */
-function loadsRemote(key: string, value: unknown): boolean {
+function loadsRemote(key: string, value: unknown, hosts: readonly string[]): boolean {
   const name = key.toLowerCase()
   if (name === 'srcset') return true
   if (name === 'style') return LOADING_CSS.test(String(value))
-  return LOADING_ATTRS.has(name) && isRemoteSource(String(value))
+  return LOADING_ATTRS.has(name) && isRemoteSource(String(value), hosts)
 }
 
 /**
@@ -1186,10 +1254,10 @@ function tagRules(tag: string, allowed?: AllowedHtml): Record<string, AttrRule> 
  * keeps the whitespace-separated values the rules carry and drops when none
  * are left, as `filter_html` reads it.
  */
-function allowedProps(props: ComarkProps, rules: Record<string, AttrRule> | undefined): ComarkProps {
+function allowedProps(props: ComarkProps, rules: Record<string, AttrRule> | undefined, hosts: readonly string[]): ComarkProps {
   const out: ComarkProps = {}
   for (const [key, value] of Object.entries(props)) {
-    if (!isSafeAttr(key, value) || loadsRemote(key, value)) continue
+    if (!isSafeAttr(key, value) || loadsRemote(key, value, hosts)) continue
     if (!rules) {
       out[key] = value
       continue

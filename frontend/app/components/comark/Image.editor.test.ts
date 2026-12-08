@@ -17,6 +17,7 @@ let app: App | undefined
 beforeEach(() => {
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('useTrustedHosts', () => computed(() => ['cdn.example.com']))
   vi.stubGlobal('usePageFile', (uuid: Ref<string | null>) => ({
     file: computed(() => uuid.value === FILE_UUID ? { url: '/system/files/images/chart.png' } : null),
     state: computed(() => uuid.value ? 'ready' : 'idle'),
@@ -73,5 +74,10 @@ describe('the image in the editor', () => {
     await mountEditor('<img src="https://evil.example/x.png" alt="Chart">')
     expect(shownImageSources()).toEqual([])
     expect(document.querySelector('[data-test="remote-image"] a')?.textContent).toContain('Chart')
+  })
+
+  it('shows a plain-URL image from a trusted host', async () => {
+    await mountEditor('<img src="https://cdn.example.com/x.png" alt="Chart">')
+    expect(shownImageSources()).toEqual(['https://cdn.example.com/x.png'])
   })
 })

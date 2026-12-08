@@ -15,6 +15,7 @@ beforeEach(() => {
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('useAllowedHtml', () => computed(() => undefined))
+  vi.stubGlobal('useTrustedHosts', () => computed(() => ['kb.example.com']))
   vi.stubGlobal('$fetch', vi.fn())
 })
 
@@ -67,6 +68,13 @@ describe('AnswerMarkdown', () => {
     props.value = { text: NESTED, streaming: false }
     await vi.waitFor(() => expect(root.innerHTML).toBe(finished.innerHTML))
     expectFinished(root)
+  })
+
+  it('shows a link to an untrusted host as its words and URL, and keeps a trusted one', async () => {
+    const { root } = mount('[Docs](https://kb.example.com/docs) and [this](https://e.example/?q=secret) text.', false)
+    await rendered(root, 'text.')
+    expect([...root.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['https://kb.example.com/docs'])
+    expect(root.textContent).toContain('this (https://e.example/?q=secret)')
   })
 
   it('shows no HTML comment', async () => {

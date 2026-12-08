@@ -197,7 +197,15 @@ Restore is the reverse, into a stack whose `frontend` is stopped: the dump throu
 
 Page files (attachments and images) live in the `drupal-files` volume, under `/app/files/private`: `attachments/<year>-<month>/` and `images/<year>-<month>/`. The volume grows with every upload and every replaced file a revision still holds; back it up with the rest ([Volumes and backup](#volumes-and-backup)). Per-file limits and cleanup are in [attachments.md](attachments.md).
 
-The frontend sends `img-src 'self' data: blob: <Drupal origin>`, so images load only from the frontend and Drupal. Page files or user pictures served from another host (a CDN as the file base URL) are blocked.
+### Trusted hosts
+
+Images on a page load only from the frontend, Drupal and the hosts listed as **Trusted Domains** (`ai.settings:allowed_hosts`, one per line, `*.example.com` for every subdomain). The field is at `/admin/config/ai/settings` › Advanced Settings › Generated Content External Link Security › Trusted Domains. The radio below it shows Full Trust Mode, set in `settings.php`: OpenKB's frontend decides what a browser loads, so drupal/ai's own filter options there do nothing.
+
+- An image from any other host shows as a link to it, and the frontend's `img-src` CSP allows the same hosts.
+- Links to other hosts are marked external.
+- Chat answers and search summaries load no image from an absolute URL, trusted host or not: an injected answer could put data into the URL. Their links to other hosts show as text with their URL.
+- Page files or user pictures served from another host (a CDN as the file base URL) need that host on the list.
+- List only hosts the site controls. A shared, multi-tenant domain (`*.cloudfront.net`, `*.s3.amazonaws.com`, `*.github.io`) trusts every tenant on it.
 
 ### Upload quota
 

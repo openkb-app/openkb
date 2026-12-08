@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { shippedAllowedHtml } from '~~/test/shipped-comark-format'
-import { citationsByBlock, collectFences, markdownToTree, parseComark, referencesByBlock, liftTitleBlockId, CODE_BLOCK_TAG, COMPONENT_TAGS, HTML_ELEMENTS, type AllowedHtml, type ComarkNode, type ComarkProps, type FenceRenderer } from './comark-tree'
+import { citationsByBlock, collectFences, markdownToTree, parseComark, referencesByBlock, liftTitleBlockId, trustedHosts, CODE_BLOCK_TAG, COMPONENT_TAGS, HTML_ELEMENTS, type AllowedHtml, type ComarkNode, type ComarkProps, type FenceRenderer } from './comark-tree'
 import { highlightToTokens } from './code-highlight'
 import { CITATION_TAG } from './citations'
 import { FENCE_TAG } from './fences'
@@ -36,6 +36,15 @@ function find(nodes: ComarkNode[], tag: string): Element | undefined {
     if (inner) return inner
   }
   return undefined
+}
+
+/** Every element in a subtree with this tag, in document order. */
+function findAll(nodes: ComarkNode[], tag: string): Element[] {
+  return nodes.flatMap((node) => {
+    if (typeof node === 'string') return []
+    const element = node as Element
+    return [...(element[0] === tag ? [element] : []), ...findAll(children(element), tag)]
+  })
 }
 
 describe('markdownToTree', () => {
@@ -575,6 +584,95 @@ describe('remote images', () => {
   it('keeps an image\'s alt and title for the index, with its source dropped', async () => {
     const nodes = await markdownToTree('![Logo](https://evil.example/a.png "Brand")\n', { keepRemoteImageAlt: true })
     expect(find(nodes, 'img')?.[1]).toEqual({ alt: 'Logo', title: 'Brand' })
+  })
+})
+
+describe('trusted hosts', () => {
+  const allowedHtml = shippedAllowedHtml()
+  const allowedHosts = ['cdn.example.com', '*.static.example.org']
+
+  it.each([
+    ['a listed host', 'https://cdn.example.com/a.png'],
+    ['a subdomain of a wildcard', 'https://img.static.example.org/a.png'],
+    ['a protocol-relative URL', '//cdn.example.com/a.png'],
+  ])('keeps an image from %s', async (_form, src) => {
+    const nodes = await markdownToTree(`![a](${src})\n`, { allowedHtml, allowedHosts })
+    expect(find(nodes, 'img')?.[1]).toMatchObject({ src })
+  })
+
+  it.each([
+    ['the apex of a wildcard', 'https://static.example.org/a.png'],
+    ['a look-alike suffix', 'https://cdn.example.com.evil.example/a.png'],
+    ['the host as user info', 'https://cdn.example.com@evil.example/a.png'],
+    ['the host in the query', 'https://evil.example/a.png?cdn.example.com'],
+    ['another scheme', 'ftp://cdn.example.com/a.png'],
+  ])('renders an image from %s as a link', async (_form, src) => {
+    const nodes = await markdownToTree(`![a](${src})\n`, { allowedHtml, allowedHosts })
+    expect(find(nodes, 'img')).toBeUndefined()
+  })
+
+  it('still drops every srcset', async () => {
+    const nodes = await markdownToTree('<img src="/a.png" srcset="https://cdn.example.com/a.png 2x" alt="a">\n', { allowedHosts })
+    expect(find(nodes, 'img')?.[1].srcset).toBeUndefined()
+  })
+
+  it('marks a link to an untrusted host external, and no other', async () => {
+    const md = '[a](https://evil.example/) [b](https://cdn.example.com/) [c](/page) [d](mailto:x@example.com)\n'
+    const links = findAll(await markdownToTree(md, { allowedHtml, allowedHosts }), 'a')
+    expect(links.map(link => link[1].rel)).toEqual(['external noopener noreferrer nofollow', undefined, undefined, undefined])
+  })
+
+  describe('in AI output', () => {
+    const options = { allowedHtml, allowedHosts, aiOutput: true }
+
+    it('shows a link to an untrusted host as its words and URL', async () => {
+      const nodes = await markdownToTree('See [the docs](https://evil.example/?q=secret).\n', options)
+      expect(find(nodes, 'a')).toBeUndefined()
+      expect(collect(nodes)).toBe('See the docs (https://evil.example/?q=secret).')
+    })
+
+    it('shows a link whose words are its URL once', async () => {
+      const nodes = await markdownToTree('<https://evil.example/x>\n', options)
+      expect(collect(nodes)).toBe('https://evil.example/x')
+    })
+
+    it('keeps a link to a trusted host and a relative one', async () => {
+      const nodes = await markdownToTree('[a](https://cdn.example.com/x) [b](/page)\n', options)
+      expect(findAll(nodes, 'a').map(link => link[1].href)).toEqual(['https://cdn.example.com/x', '/page'])
+    })
+
+    it('loads no image from a trusted host and links none', async () => {
+      const md = '![x](https://cdn.example.com/x.png?d=secret) <img src="https://a.static.example.org/y.png" alt="y">\n'
+      const nodes = await markdownToTree(md, options)
+      expect(findAll(nodes, 'img')).toEqual([])
+      expect(findAll(nodes, 'a')).toEqual([])
+      expect(collect(nodes)).toContain('🖼 x — cdn.example.com')
+    })
+
+    it('loads a relative image and a data: image', async () => {
+      const md = '![a](/ok.png) ![b](data:image/png;base64,iVBORw0KGgo=)\n'
+      const nodes = await markdownToTree(md, options)
+      expect(findAll(nodes, 'img').map(img => img[1].src)).toEqual(['/ok.png', 'data:image/png;base64,iVBORw0KGgo='])
+    })
+
+    it.each([
+      ['nested brackets in the alt', '![a [b] c](https://evil.example/x.png)'],
+      ['a space before the URL', '![x]( https://evil.example/x.png )'],
+      ['a newline before the URL', '![x](\nhttps://evil.example/x.png)'],
+      ['an inline component', ':img{src="https://evil.example/x.png"}'],
+      ['a block component', '::img{src="https://evil.example/x.png"}\n::'],
+      ['an attribute over a relative src', '![x](/ok.png){src="https://evil.example/x.png"}'],
+      ['a remote image', '![x](https://evil.example/x.png?q=secret)'],
+    ])('loads and links nothing of %s', async (_form, md) => {
+      const nodes = await markdownToTree(`${md}\n`, options)
+      expect(findAll(nodes, 'img').map(img => img[1].src)).not.toContain(expect.stringContaining('evil.example'))
+      expect(findAll(nodes, 'a')).toEqual([])
+    })
+  })
+
+  it('trusts the site\'s own hosts beside the listed ones', () => {
+    expect(trustedHosts(['cdn.example.com'], ['https://kb.example.com/', 'http://localhost:8080', undefined, 'not a url']))
+      .toEqual(['cdn.example.com', 'kb.example.com', 'localhost'])
   })
 })
 

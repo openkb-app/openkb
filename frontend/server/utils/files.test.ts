@@ -79,4 +79,10 @@ describe('pageContentSecurityPolicy', () => {
   it('allows the Nuxt DevTools frame in dev', () => {
     expect(pageContentSecurityPolicy(true)).toBe('frame-src \'self\' http://drupal.test; img-src \'self\' data: blob: http://drupal.test')
   })
+
+  it('allows images from the trusted hosts that are plain names', () => {
+    const hosts = ['cdn.example.com', '*.static.example.org', 'evil.example; script-src *', 'https://x.example']
+    expect(pageContentSecurityPolicy(false, hosts))
+      .toBe('frame-src http://drupal.test; img-src \'self\' data: blob: http://drupal.test cdn.example.com *.static.example.org')
+  })
 })
