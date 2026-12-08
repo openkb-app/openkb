@@ -22,8 +22,11 @@ import {
   writerOfOrigin,
   type Ledger,
   type WriterRef,
+  snapshotSignature,
+  snapshotVerifies,
 } from './collab-attribution'
-import { dedupeBlockIds } from '#shared/page-blocks'
+import { createHmac } from 'node:crypto'
+import { dedupeBlockIds, TITLE_REVIEW_KEY } from '#shared/page-blocks'
 
 function para(text: string, id: string | null): PMNode {
   return editorSchema.node('paragraph', { id }, text ? [editorSchema.text(text)] : [])
@@ -203,7 +206,7 @@ describe('a copy of a block', () => {
   it('is indexed under the id the commit gives it, printed as Drupal will store it', () => {
     const indexed = blockPrints(doc(para('copy', 'b-1'), para('copy', 'b-1'), para('lone', 'b-1-2')))
     expect([...indexed.keys()]).toEqual(['b-1', 'b-1-3', 'b-1-2'])
-    expect(indexed.get('b-1-3')!.print).toBe(JSON.stringify(para('copy', 'b-1-3').toJSON()))
+    expect(indexed.get('b-1-3')!.print).toBe(blockPrints(doc(para('copy', 'b-1-3'))).get('b-1-3')!.print)
     expect(dedupeBlockIds(doc(para('copy', 'b-1'), para('copy', 'b-1'), para('lone', 'b-1-2')).toJSON()).json.content!
       .map(node => node.attrs!.id)).toEqual(['b-1', 'b-1-3', 'b-1-2'])
   })
@@ -834,6 +837,86 @@ describe('ledger persistence (ADR 0005)', () => {
 
     expect(after.sets.has('b-gone')).toBe(false)
     expect(after.sets.has('b-1')).toBe(true)
+  })
+
+  it('stores a hash per block, not the block', () => {
+    const ledger = hydrated(doc(para('a long paragraph of text', 'b-1')), ADA)
+
+    expect(ledgerSnapshot(ledger).committed['b-1']).toMatch(/^[0-9a-f]{64}$/)
+  })
+
+  it('a sign-off waiting for its checkpoint survives the restart', () => {
+    const before = hydrated(doc(para('one', 'b-1')), ADA)
+    const print = blockPrints(doc(para('one', 'b-1'))).get('b-1')!.print
+    before.actions.push({ item: 'b-1', step: 'peer', uid: FAGO.uid, print })
+
+    const after = newLedger()
+    adoptSnapshot(after, doc(para('one', 'b-1')), ledgerSnapshot(before))
+
+    expect(sessionWindow(after).actions).toEqual([{ item: 'b-1', step: 'peer', uid: FAGO.uid }])
+  })
+
+  it('a restart keeps the names of the writers it states', () => {
+    const before = hydrated(doc(para('one', 'b-1')), ADA)
+    before.writer = human(ADA.uid)
+    creditWriter(before, doc(para('one rewritten', 'b-1')))
+
+    const after = newLedger()
+    adoptSnapshot(after, doc(para('one rewritten', 'b-1')), ledgerSnapshot(before))
+
+    expect(sessionWindow(after).coAuthors).toEqual([{ name: 'ada', via: null }])
+    expect(sessionWindow(after).author?.uid).toBe(ADA.uid)
+  })
+
+  it('a peer that authenticated live keeps its live name', () => {
+    const before = hydrated(doc(para('one', 'b-1')), { uid: ADA.uid, name: 'old name' })
+
+    const after = newLedger()
+    after.peers.set(ADA.uid, ADA)
+    adoptSnapshot(after, doc(para('one', 'b-1')), ledgerSnapshot(before))
+
+    expect(after.peers.get(ADA.uid)?.name).toBe('ada')
+  })
+
+  it('an older snapshot written back revives no sign-off without a print', () => {
+    const before = hydrated(doc(para('one', 'b-1')), ADA)
+    before.actions.push({ item: TITLE_REVIEW_KEY, step: 'peer', uid: FAGO.uid, print: null })
+
+    const after = newLedger()
+    adoptSnapshot(after, doc(para('one', 'b-1')), ledgerSnapshot(before))
+
+    expect(after.actions).toEqual([])
+  })
+
+  it('names only the accounts the snapshot holds', () => {
+    const ledger = hydrated(doc(para('one', 'b-1')), ADA, FAGO)
+    ledger.writer = human(ADA.uid)
+    creditWriter(ledger, doc(para('one rewritten', 'b-1')))
+
+    expect(ledgerSnapshot(ledger).peers).toEqual({ [ADA.uid]: 'ada' })
+  })
+
+  describe('signature', () => {
+    const KEY = 'secret'
+    const serialized = JSON.stringify(ledgerSnapshot(hydrated(doc(para('one', 'b-1')), ADA)))
+
+    it('verifies for the document it was written for', () => {
+      expect(snapshotVerifies(KEY, 'node:1', serialized, snapshotSignature(KEY, 'node:1', serialized))).toBe(true)
+    })
+
+    it('rejects a snapshot copied from another document', () => {
+      expect(snapshotVerifies(KEY, 'node:2', serialized, snapshotSignature(KEY, 'node:1', serialized))).toBe(false)
+    })
+
+    it('rejects everything without a key', () => {
+      expect(snapshotVerifies('', 'node:1', serialized, snapshotSignature('', 'node:1', serialized))).toBe(false)
+    })
+
+    it('rejects a snapshot signed without the document', () => {
+      const unbound = createHmac('sha256', KEY).update(serialized).digest('hex')
+
+      expect(snapshotVerifies(KEY, 'node:1', serialized, unbound)).toBe(false)
+    })
   })
 
   it('an agent member survives the restart with its agent client', () => {

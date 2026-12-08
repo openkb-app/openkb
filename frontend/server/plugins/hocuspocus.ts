@@ -2,7 +2,6 @@ import { defineNitroPlugin, useRuntimeConfig } from 'nitropack/runtime'
 import { Hocuspocus } from '@hocuspocus/server'
 import { SQLite } from '@hocuspocus/extension-sqlite'
 import * as Y from 'yjs'
-import { createHmac, timingSafeEqual } from 'node:crypto'
 import { createHash } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
@@ -19,7 +18,7 @@ import { seedBlockMeta, seedFromDrupal, type SeedDeps, type SeedOutcome } from '
 import { sharedFieldSource } from '../utils/drupal-fields'
 import { fetchCeWorkingCopy, fetchInlineComments, putInlineComments, type CePageRead } from '../utils/drupal'
 import { asCollabServer, collabAuthHeaders, collabIdentityConfigured, forgetCollabToken } from '../utils/collab-identity'
-import { adoptSnapshot, blockPrints, collabWritePayload, creditWriter, dischargeFieldWriters, dischargeWindow, hydrateLedger, isPeerUpdate, ledgerSnapshot, newLedger, recordFileAdders, reviewActionsFrom, sessionWindow, sharedIdKeepers, sharedIdRenames, socketOfOrigin, writerKey, writerOfOrigin, type Ledger, type LedgerSnapshot } from '../utils/collab-attribution'
+import { adoptSnapshot, blockPrints, collabWritePayload, creditWriter, dischargeFieldWriters, dischargeWindow, hydrateLedger, isPeerUpdate, ledgerSnapshot, newLedger, recordFileAdders, reviewActionsFrom, sessionWindow, sharedIdKeepers, snapshotSignature, snapshotVerifies, sharedIdRenames, socketOfOrigin, writerKey, writerOfOrigin, type Ledger, type LedgerSnapshot } from '../utils/collab-attribution'
 import { isAgentOrigin } from '../utils/agent-peer'
 import { initProseMirrorDoc } from '@tiptap/y-tiptap'
 import type { Node as ProseNode } from '@tiptap/pm/model'
@@ -481,12 +480,6 @@ export default defineNitroPlugin((nitroApp) => {
     return initProseMirrorDoc(document.getXmlFragment('default'), editorSchema).doc
   }
 
-  /** HMAC over the serialized snapshot — the map syncs to clients like any Y
-   *  type, so adoption trusts only what this server provably wrote. */
-  function signSnapshot(serialized: string): string {
-    return createHmac('sha256', SNAPSHOT_KEY).update(serialized).digest('hex')
-  }
-
   /**
    * Mirrors the ledger's durable half into the document (ADR 0005).
    *
@@ -496,7 +489,7 @@ export default defineNitroPlugin((nitroApp) => {
    * by more than the un-flushed sliver, which fails closed. The write carries
    * no origin, so the boundary listener ignores it.
    */
-  function persistAttribution(document: Y.Doc, ledger: Ledger): void {
+  function persistAttribution(documentName: string, document: Y.Doc, ledger: Ledger): void {
     // Without a key there is nothing to sign, and an unsigned snapshot would
     // be adopted on the word of whoever wrote it last.
     if (!ledger.hydrated || SNAPSHOT_KEY === '') return
@@ -506,7 +499,7 @@ export default defineNitroPlugin((nitroApp) => {
     if (map.get('snapshot') === next) return
     Y.transact(document, () => {
       map.set('snapshot', next)
-      map.set('signature', signSnapshot(next))
+      map.set('signature', snapshotSignature(SNAPSHOT_KEY, documentName, next))
     })
   }
 
@@ -522,8 +515,7 @@ export default defineNitroPlugin((nitroApp) => {
     const serialized = map.get('snapshot')
     const signature = map.get('signature')
     if (typeof serialized !== 'string' || typeof signature !== 'string') return null
-    const expected = signSnapshot(serialized)
-    if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    if (!snapshotVerifies(SNAPSHOT_KEY, documentName, serialized, signature)) {
       console.error(`[collab] ${documentName}: attribution snapshot failed verification — dropped to unwitnessed`)
       return null
     }
@@ -623,7 +615,7 @@ export default defineNitroPlugin((nitroApp) => {
     }
     else if (fragment.length > 0 || drupalBody?.trim() === '') {
       hydrateLedger(ledger, proseDocOf(document))
-      if (seedOutcome === 'reset') persistAttribution(document, ledger)
+      if (seedOutcome === 'reset') persistAttribution(documentName, document, ledger)
     }
 
     document.on('beforeTransaction', (transaction: Y.Transaction) => {
@@ -700,7 +692,7 @@ export default defineNitroPlugin((nitroApp) => {
     if (!document || !ledger?.hydrated) return
     hydrateLedger(ledger, proseDocOf(document as unknown as Y.Doc))
     ledger.sets.clear()
-    persistAttribution(document as unknown as Y.Doc, ledger)
+    persistAttribution(documentName, document as unknown as Y.Doc, ledger)
   }
 
   /**
@@ -719,7 +711,7 @@ export default defineNitroPlugin((nitroApp) => {
     creditWriter(ledger, proseDocOf(document as unknown as Y.Doc))
     // The persist writes a Y transaction of its own, so it must not run
     // inside the boundary listener's transaction.
-    const persist = () => persistAttribution(document as unknown as Y.Doc, ledger)
+    const persist = () => persistAttribution(documentName, document as unknown as Y.Doc, ledger)
     if (deferPersist) queueMicrotask(persist)
     else persist()
   }
@@ -986,8 +978,8 @@ export default defineNitroPlugin((nitroApp) => {
      * The document is a shared buffer every peer may write and awareness is
      * client-declared, so neither can carry who signed off. The connection can:
      * `onAuthenticate` resolved it against Drupal, and it is the same identity
-     * block credit already rides on (ADR 0001/0004). The sign-off is kept in
-     * server memory, never in the doc, and goes to Drupal inside the next
+     * block credit already rides on (ADR 0001/0004). The sign-off is kept on
+     * the ledger and in its signed snapshot, and goes to Drupal inside the next
      * checkpoint's statement — which this triggers. Drupal decides what it may
      * record and answers in `_meta.review`.
      */
@@ -1008,7 +1000,10 @@ export default defineNitroPlugin((nitroApp) => {
         item => prints.get(item)?.print ?? (items.has(item) ? null : undefined),
       )
       if (actions.length === 0) return
-      ledgerFor(documentName).actions.push(...actions)
+      const ledger = ledgerFor(documentName)
+      ledger.actions.push(...actions)
+      // The sign-off survives an unload or restart before its checkpoint lands.
+      persistAttribution(documentName, ydoc, ledger)
 
       await scheduler.checkpoint(documentName, 'manual', { uid })
     },
@@ -1180,7 +1175,7 @@ export default defineNitroPlugin((nitroApp) => {
         const held = hp.documents.get(documentName)
         if (held) {
           dischargeFieldWriters(ledger, dirtyFieldKeys(held as unknown as Y.Doc).length > 0)
-          persistAttribution(held as unknown as Y.Doc, ledger)
+          persistAttribution(documentName, held as unknown as Y.Doc, ledger)
         }
       }
       // A checkpoint that wrote nothing can still find Drupal's sidecar newer

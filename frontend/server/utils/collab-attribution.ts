@@ -1,3 +1,4 @@
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { blockIdOf, holdsNothing, ID_BEARING_TYPES, resolveSharedIds, REVIEW_STEPS, type ReviewStep, TITLE_REVIEW_KEY } from '#shared/page-blocks'
 import type { Connection } from '@hocuspocus/server'
@@ -71,9 +72,14 @@ export interface BlockTouch {
   chars: number
 }
 
+/** A block's print: sha256 of its serialized ProseMirror JSON. Prints are only compared. */
+function printOf(serialized: string): string {
+  return createHash('sha256').update(serialized).digest('hex')
+}
+
 /**
- * What one block held at a pass. `print` is whether it moved (its whole
- * content, so a same-length rewrite counts); `chars` feeds the election; `index`
+ * What one block held at a pass. `print` is whether it moved (a hash of its
+ * whole content, so a same-length rewrite counts); `chars` feeds the election; `index`
  * answers which occurrence of a shared id this is — see {@link blockPrints}.
  */
 export interface BlockPrint {
@@ -93,8 +99,8 @@ export interface BlockWriters {
 /**
  * One peer's sign-off, as the server recorded it.
  *
- * Never read out of the document: a Y.Doc is a shared buffer every peer may
- * write, and awareness is client-declared, so the only identity worth carrying
+ * Never read out of what peers write: a Y.Doc is a shared buffer every peer
+ * may write, and awareness is client-declared, so the only identity worth carrying
  * is the one the connection authenticated with (ADR 0001/0004). Drupal applies
  * the review rules to it; this side only says who signed off what.
  */
@@ -211,7 +217,7 @@ export function newLedger(): Ledger {
  *
  * Blocks without an id are skipped — nothing can flag, approve or credit what
  * it cannot name. A component fence is measured over its whole subtree. The
- * print is the block's ProseMirror JSON, exactly what the commit serializes
+ * print hashes the block's ProseMirror JSON, exactly what the commit serializes
  * from, so every edit Drupal's byte diff will see moves this print first.
  *
  * ## Two blocks wearing one id
@@ -244,7 +250,7 @@ export function blockPrints(doc: PMNode, prior?: ReadonlyMap<string, BlockPrint>
     const worn = wearers.get(id)
     const print: BlockPrint = {
       chars: node.textContent.length,
-      print: JSON.stringify(node.toJSON()),
+      print: printOf(JSON.stringify(node.toJSON())),
       index: worn?.length ?? 0,
       empty: holdsNothing(node),
     }
@@ -263,7 +269,7 @@ export function blockPrints(doc: PMNode, prior?: ReadonlyMap<string, BlockPrint>
     if (id === null || print === null || as === null || as === undefined) return
     prints.set(as, as === id
       ? print
-      : { ...print, index: 0, print: JSON.stringify({ ...node.toJSON(), attrs: { ...node.attrs, id: as } }) })
+      : { ...print, index: 0, print: printOf(JSON.stringify({ ...node.toJSON(), attrs: { ...node.attrs, id: as } })) })
   })
   return prints
 }
@@ -346,16 +352,33 @@ export function hydrateLedger(ledger: Ledger, doc: PMNode): void {
  * Persisted with the document's own snapshot, so a restart restores the open
  * episodes and what Drupal last stored — an undelivered window survives and
  * is stated by the next session's first checkpoint, still naming the
- * original writers. Baseline, peers, totals and writer are per-process
- * decoration and are rebuilt live.
+ * original writers, and a sign-off still waiting for its checkpoint. Baseline,
+ * totals and writer are per-process and are rebuilt live.
  */
 export interface LedgerSnapshot {
   sets: Record<string, WriterRef[]>
+  /** Block id => print Drupal last stored. */
   committed: Record<string, string>
   /** Pending field changes' writers — the fields lane's undelivered window. */
   fieldWriters?: WriterRef[]
   /** File UUID => who added it, for files not yet stated to Drupal. */
   fileAdders?: Record<string, number>
+  /** Sign-offs waiting for their checkpoint. */
+  actions?: ReviewAction[]
+  /** uid => name of the accounts the snapshot names. */
+  peers?: Record<number, string | undefined>
+}
+
+/** HMAC of a serialized snapshot, bound to the document it was written for. */
+export function snapshotSignature(key: string, documentName: string, serialized: string): string {
+  return createHmac('sha256', key).update(`${documentName}\n${serialized}`).digest('hex')
+}
+
+/** Whether a stored snapshot is this server's writing for this document. */
+export function snapshotVerifies(key: string, documentName: string, serialized: string, signature: string): boolean {
+  if (key === '') return false
+  const expected = snapshotSignature(key, documentName, serialized)
+  return signature.length === expected.length && timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
 }
 
 /** The durable half of the ledger, for persisting beside the document. */
@@ -369,7 +392,23 @@ export function ledgerSnapshot(ledger: Ledger): LedgerSnapshot {
     committed: Object.fromEntries(ledger.committed),
     fieldWriters: [...ledger.fieldWriters.values()].map(w => ({ uid: w.uid, agent: w.agent, via: w.via })),
     fileAdders: Object.fromEntries(ledger.fileAdders),
+    actions: ledger.actions.map(({ item, step, uid, print }) => ({ item, step, uid, print })),
+    peers: Object.fromEntries([...namedUids(ledger)]
+      .filter(uid => ledger.peers.has(uid))
+      .map(uid => [uid, ledger.peers.get(uid)!.name])),
   }
+}
+
+/** The accounts the durable half names: writers, file adders and sign-offs. */
+function namedUids(ledger: Ledger): Set<number> {
+  const uids = new Set<number>()
+  for (const set of ledger.sets.values()) {
+    for (const writer of set.writers.values()) uids.add(writer.uid)
+  }
+  for (const writer of ledger.fieldWriters.values()) uids.add(writer.uid)
+  for (const uid of ledger.fileAdders.values()) uids.add(uid)
+  for (const action of ledger.actions) uids.add(action.uid)
+  return uids
 }
 
 /**
@@ -402,6 +441,14 @@ export function adoptSnapshot(ledger: Ledger, doc: PMNode, snap: LedgerSnapshot)
   ledger.fileAdders = new Map()
   for (const [uuid, uid] of Object.entries(snap.fileAdders ?? {})) {
     if (typeof uid === 'number' && uid > 0) ledger.fileAdders.set(uuid, uid)
+  }
+  // A sign-off without a print is tied to no content: a replayed older
+  // snapshot would revive it.
+  ledger.actions = (snap.actions ?? []).filter(action => action.print !== null)
+  // A peer that authenticated live already is the newer word on its name.
+  for (const [key, name] of Object.entries(snap.peers ?? {})) {
+    const uid = Number(key)
+    if (!ledger.peers.has(uid)) ledger.peers.set(uid, { uid, name })
   }
   ledger.hydrated = true
 }
