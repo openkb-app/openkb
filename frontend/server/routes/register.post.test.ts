@@ -36,12 +36,13 @@ function event(ip = '203.0.113.9'): FakeEvent {
 }
 
 function upstream(status: number, body: unknown, headers: Record<string, string> = {}): Response {
-  return { status, headers: new Headers(headers), json: async () => body } as unknown as Response
+  return { status, ok: status >= 200 && status < 300, headers: new Headers(headers), json: async () => body } as unknown as Response
 }
 
 function upstreamHtml(status: number): Response {
   return {
     status,
+    ok: false,
     headers: new Headers(),
     json: async () => { throw new SyntaxError('Unexpected token \'<\'') },
   } as unknown as Response
@@ -133,6 +134,18 @@ describe('POST /register', () => {
       error_description: 'Client registration is not available on this site.',
     })
     expect(e.node.res.statusCode).toBe(404)
+  })
+
+  it.each([403, 405, 406])('answers a %i route-level refusal in OAuth\'s shape', async (status) => {
+    // Drupal's access/format checks answer {"message": …}, which names the
+    // permission and has no OAuth `error` field.
+    fetchUpstream.mockResolvedValue(upstream(status, { message: 'The \'use client registration api\' permission is required.' }))
+    const e = event()
+    await expect(callRegister(e)).resolves.toEqual({
+      error: 'invalid_request',
+      error_description: 'Client registration is not available on this site.',
+    })
+    expect(e.node.res.statusCode).toBe(status)
   })
 
   it('refuses instead of registering when no credential is configured', async () => {

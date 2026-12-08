@@ -44,7 +44,7 @@ import { editorSchema } from './editor-schema'
  *
  * It reaches Drupal on no path. The checkpoint body carries the text, the
  * window and `based_on_changed` — never the sidecar — and Drupal refuses the
- * field from a payload anyway (`openkb_workflow_entity_field_access()`). At the
+ * field from a payload anyway (`ReviewModelHooks::entityFieldAccess()`). At the
  * next checkpoint of any kind `writeBlockMeta` aligns the map to exactly what
  * Drupal stores, which replaces every estimate or drops it.
  */

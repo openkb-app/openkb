@@ -63,17 +63,15 @@ export default defineEventHandler(async (event) => {
     // Not CORS-safelisted: browser MCP clients read it only when exposed.
     setResponseHeader(event, 'access-control-expose-headers', 'Retry-After')
   }
-  try {
-    return await res.json()
+  const answer = await res.json().catch(() => null)
+  if (answer && (res.ok || typeof answer.error === 'string')) {
+    return answer
   }
-  catch {
-    // Drupal answered with something other than JSON — its 404 page when the
-    // registration module is not installed, or an error page. A client
-    // reading this expects OAuth's error shape, so say it in that shape and
-    // keep the status the site gave.
-    return {
-      error: 'invalid_request',
-      error_description: 'Client registration is not available on this site.',
-    }
+  // Not an OAuth refusal: Drupal's 404 page when the registration module is
+  // not installed, or a route-level refusal ({"message": …}). The client
+  // expects OAuth's error shape; the status stays the site's.
+  return {
+    error: 'invalid_request',
+    error_description: 'Client registration is not available on this site.',
   }
 })
