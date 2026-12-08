@@ -55,6 +55,12 @@ export interface KbPageListItem {
   title: string
   path: string
   space: KbSpace | null
+  /** Unpublished (default revision); only the space's editors get these. */
+  draft?: boolean
+}
+
+/** A page of the recently-changed list. */
+export interface KbRecentPage extends KbPageListItem {
   /** Node `changed` as epoch milliseconds; 0 when Drupal sent no timestamp. */
   changed: number
 }
@@ -198,20 +204,6 @@ export const KB_SPACE_ROLES = ['manager', 'member', 'viewer'] as const
 
 /** One of {@link KB_SPACE_ROLES}. */
 export type KbSpaceRole = typeof KB_SPACE_ROLES[number]
-
-/**
- * The most recently changed pages, newest first.
- *
- * Pages Drupal gave no timestamp for sort last rather than to the top — an
- * unknown edit date is not a recent edit. Ordering happens here rather than in
- * the query because `/api/kb` is shared with the sidebar, which wants creation
- * order.
- */
-export function recentlyUpdated(pages: KbPageListItem[], limit: number): KbPageListItem[] {
-  return [...pages]
-    .sort((a, b) => (b.changed || 0) - (a.changed || 0))
-    .slice(0, limit)
-}
 
 /**
  * A space description as one line of plain text.

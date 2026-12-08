@@ -3,12 +3,13 @@ import {
   spaceTrees,
   trailToPath,
   treeOfPath,
+  treePages,
   type KbSpaceTree,
   type KbTreeNode,
   type Outline,
   type OutlineDrop,
 } from '#shared/utils/kb-outline'
-import { useKbPages, useSpaces } from './useOkbChromeData'
+import { useSpaces } from './useOkbChromeData'
 
 /**
  * The knowledge base's navigation, as one reactive value.
@@ -18,14 +19,12 @@ import { useKbPages, useSpaces } from './useOkbChromeData'
  * both in the same tick — including the trail of the page being read or
  * edited.
  *
- * Both lists come from the chrome composables, which hold the one key per
- * endpoint the whole app reads through — so a render carries a single copy of
- * each payload, and the sidebar tree cannot disagree with the navbar about
- * what the server sent. The optimistic overrides live in `useState`, which is
+ * The trees come with the spaces (`/api/spaces`), read once under the chrome's
+ * key, so the sidebar tree cannot disagree with the navbar about what the
+ * server sent. The optimistic overrides live in `useState`, which is
  * per-request on the server and a singleton on the client.
  */
 export function useKbOutline() {
-  const { pages, refreshPages } = useKbPages()
   const { spaces, refreshSpaces } = useSpaces()
 
   // A confirmed or in-flight drag, keyed by space UUID. Held apart from the
@@ -33,12 +32,8 @@ export function useKbOutline() {
   // pre-drag tree while the PATCH is still in the air.
   const overrides = useState<Record<string, Outline>>('kb-outline-overrides', () => ({}))
 
-  const trees = computed<KbSpaceTree[]>(() => spaceTrees(
-    (spaces.value ?? []).map(space => (
-      overrides.value[space.id] ? { ...space, outline: overrides.value[space.id]! } : space
-    )),
-    pages.value ?? [],
-  ))
+  const trees = computed<KbSpaceTree[]>(() => spaceTrees(spaces.value ?? [], overrides.value))
+  const pages = computed(() => treePages(trees.value))
 
   const toast = useToast()
 
@@ -61,7 +56,6 @@ export function useKbOutline() {
    * back would hide somebody else's reorganisation rather than show it.
    */
   async function move(space: KbSpaceTree, id: string, drop: OutlineDrop): Promise<void> {
-    if (!space.space || !space.slug) return
     const spaceId = space.space.id
     const slug = space.slug
     const next = moveNode(space.outline, id, drop)
@@ -106,20 +100,12 @@ export function useKbOutline() {
   /**
    * The ancestor chain of a page, root first, the page last.
    *
-   * A page no tree holds still reports its space — resolved from the page
-   * list — with an empty chain, which is what lets the breadcrumbs degrade to
-   * `Space › page` instead of losing their orientation entirely.
+   * Empty for a page no tree holds.
    */
   function trailFor(path: string): { space: KbSpaceTree | null, nodes: KbTreeNode[] } {
     const space = treeOfPath(trees.value, path)
-    if (space) return { space, nodes: trailToPath(space.tree, path) }
-
-    const page = (pages.value ?? []).find(item => item.path === path)
-    const fallback = page?.space
-      ? trees.value.find(group => group.space?.id === page.space!.id) ?? null
-      : null
-    return { space: fallback, nodes: [] }
+    return space ? { space, nodes: trailToPath(space.tree, path) } : { space: null, nodes: [] }
   }
 
-  return { trees, pages, spaces, move, trailFor, refreshPages }
+  return { trees, pages, spaces, move, trailFor, refreshPages: refreshSpaces }
 }

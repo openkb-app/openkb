@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { computed, ref, nextTick, type Ref } from 'vue'
-import type { KbSpaceListItem, KbSpaceTree, Outline } from '#shared/utils/kb-outline'
-import type { KbPageListItem } from '#shared/utils/kb-spaces'
-import { useKbPages, useSpaces } from './useOkbChromeData'
+import type { KbNavNode, KbSpaceListItem, KbSpaceTree, Outline } from '#shared/utils/kb-outline'
+import { useSpaces } from './useOkbChromeData'
 import { useKbOutline } from './useKbOutline'
 
 /**
@@ -20,11 +19,18 @@ import { useKbOutline } from './useKbOutline'
 
 const SPACE_ID = 'space-uuid'
 
-function page(id: string): KbPageListItem {
-  return { id, title: id, path: `/kb/${id}`, space: { id: SPACE_ID, name: 'General' } } as KbPageListItem
+/** Drupal's tree for an outline. */
+function nav(outline: Outline): KbNavNode[] {
+  return outline.map(node => ({ id: node.id, title: node.id, path: `/kb/${node.id}`, draft: false, children: nav(node.children ?? []) }))
 }
 
-function stubNuxt(outline: Outline, pages: KbPageListItem[]) {
+/**
+ * Stubs the Nuxt globals over one space.
+ *
+ * @param outline The tree the field holds.
+ * @param rendered The tree Drupal answers, every page placed.
+ */
+function stubNuxt(outline: Outline, rendered: Outline = outline) {
   const spaces: KbSpaceListItem[] = [{
     id: SPACE_ID,
     name: 'General',
@@ -34,6 +40,7 @@ function stubNuxt(outline: Outline, pages: KbPageListItem[]) {
     readAccess: 'members_only',
     moderation: true,
     outline,
+    tree: nav(rendered),
     canManage: true,
     canInvite: false,
     canWrite: true,
@@ -47,7 +54,7 @@ function stubNuxt(outline: Outline, pages: KbPageListItem[]) {
     return states.get(key)!
   })
   vi.stubGlobal('useFetch', (url: string) => ({
-    data: ref(url === '/api/kb' ? pages : spaces),
+    data: ref(spaces),
     refresh: async () => { refreshed.push(url) },
   }))
   vi.stubGlobal('useToast', () => ({ add: () => {} }))
@@ -77,7 +84,7 @@ describe('useKbOutline moves', () => {
   it('sends one write at a time, in the order the moves were made', async () => {
     // Two drags in a row are one gesture to the person doing them. The second
     // must reach Drupal after the first has landed, or the first overwrites it.
-    stubNuxt([{ id: 'a' }, { id: 'b' }, { id: 'c' }], ['a', 'b', 'c'].map(page))
+    stubNuxt([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
     const calls = deferredFetch()
     const { trees, move } = useKbOutline()
 
@@ -111,7 +118,7 @@ describe('useKbOutline moves', () => {
 
   it('shows a move before its write leaves', async () => {
     // The optimistic paint is what makes a drag feel like moving a thing.
-    stubNuxt([{ id: 'a' }, { id: 'b' }], ['a', 'b'].map(page))
+    stubNuxt([{ id: 'a' }, { id: 'b' }])
     deferredFetch()
     const { trees, move } = useKbOutline()
 
@@ -125,7 +132,7 @@ describe('useKbOutline moves', () => {
   it('puts the tree back and re-reads the spaces when a write is refused', async () => {
     // A refused drag may have lost a race, so the pre-drag tree is itself out
     // of date: the optimistic paint goes and Drupal's answer is fetched.
-    const { refreshed } = stubNuxt([{ id: 'a' }, { id: 'b' }], ['a', 'b'].map(page))
+    const { refreshed } = stubNuxt([{ id: 'a' }, { id: 'b' }])
     vi.stubGlobal('csrfFetch', () => Promise.reject(new Error('403')))
     const { trees, move } = useKbOutline()
 
@@ -137,10 +144,10 @@ describe('useKbOutline moves', () => {
     expect(refreshed).toEqual(['/api/spaces'])
   })
 
-  it('names the tree the field holds, not the one the sweep drew', async () => {
-    // The sweep appends pages the stored tree never named. Claiming the
-    // swept tree as the stored one would be refused as stale on every drag.
-    stubNuxt([{ id: 'b', children: [] }], ['a', 'b'].map(page))
+  it('names the tree the field holds, not the one Drupal drew', async () => {
+    // Drupal appends pages the stored tree never named. Claiming the rendered
+    // tree as the stored one would be refused as stale on every drag.
+    stubNuxt([{ id: 'b', children: [] }], [{ id: 'b' }, { id: 'a' }])
     const calls = deferredFetch()
     const { trees, move } = useKbOutline()
 
@@ -172,7 +179,7 @@ describe('one payload per endpoint', () => {
     })
   }
 
-  it('gives the outline and the chrome the same lists, under one key each', () => {
+  it('gives the outline and the chrome the same spaces, under one key', () => {
     // Two keys over one endpoint means two independently fetched copies, and
     // the server pass and the hydration pass are then free to disagree — which
     // is what leaves the sidebar tree stuck read-only after a mismatch.
@@ -182,9 +189,7 @@ describe('one payload per endpoint', () => {
     const outline = useKbOutline()
 
     expect(outline.spaces).toBe(useSpaces().spaces)
-    expect(outline.pages).toBe(useKbPages().pages)
-    expect([...new Set(asked.map(entry => `${entry.url} ${entry.key}`))].sort()).toEqual([
-      '/api/kb okb-pages',
+    expect([...new Set(asked.map(entry => `${entry.url} ${entry.key}`))]).toEqual([
       '/api/spaces okb-spaces',
     ])
   })

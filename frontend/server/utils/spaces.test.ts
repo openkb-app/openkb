@@ -5,6 +5,7 @@ import {
   createSpace,
   findSpaceBySlug,
   indexUsers,
+  listSpaceNavigation,
   listSpaces,
   loadSpace,
   rosterOf,
@@ -157,46 +158,6 @@ describe('canManageSpace', () => {
   it('fails closed when Drupal will not answer the map', async () => {
     stubFetch({ '/openkb/spaces': { offline: true } })
     expect(await canManageSpace(makeEvent(), 'product-design')).toBe(false)
-  })
-
-  it('costs one map read for a whole listing, however many spaces it holds', async () => {
-    const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': {
-        body: {
-          data: [
-            spaceDoc(),
-            spaceDoc({ id: 'b', attributes: { label: 'Team Wiki', path: { alias: '/team-wiki' }, drupal_internal__id: 8 } }),
-            spaceDoc({ id: 'c', attributes: { label: 'General', path: { alias: '/general' }, drupal_internal__id: 9 } }),
-          ],
-        },
-      },
-      '/openkb/spaces': map([
-        { slug: 'product-design', access: 'manage' },
-        { slug: 'team-wiki', access: 'write' },
-        { slug: 'general', access: 'read' },
-      ]),
-    })
-    const spaces = await listSpaces(makeEvent(), { withAccess: true })
-    expect(spaces.map(space => space.canManage)).toEqual([true, false, false])
-    // A manager writes too, and a member writes without managing.
-    expect(spaces.map(space => space.canWrite)).toEqual([true, true, false])
-    expect(calls.filter(call => call.url.includes('/openkb/spaces'))).toHaveLength(1)
-  })
-
-  it('reads no access map when the caller did not ask for one', async () => {
-    const calls = stubFetch({ '/jsonapi/openkb_space/openkb_space?': { body: { data: [spaceDoc()] } } })
-    const spaces = await listSpaces(makeEvent())
-    expect(calls.filter(call => call.url.includes('/openkb/spaces'))).toHaveLength(0)
-    expect(spaces[0]).not.toHaveProperty('canManage')
-  })
-
-  it('answers canWrite false for every space when the map cannot be read', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': { body: { data: [spaceDoc()] } },
-      '/openkb/spaces': { status: 503 },
-    })
-    const spaces = await listSpaces(makeEvent(), { withAccess: true })
-    expect(spaces.map(space => space.canWrite)).toEqual([false])
   })
 })
 
@@ -432,44 +393,6 @@ describe('the space outline', () => {
     expect(space!.outline).toEqual([])
   })
 
-  it('answers management access per space when asked for it', async () => {
-    // What the sidebar needs before any drag starts.
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': { body: { data: [spaceDoc()] } },
-      '/openkb/spaces': { body: { spaces: [{ slug: 'product-design', name: 'Product & Design', description: '', access: 'manage', moderated: true }] } },
-    })
-    const [space] = await listSpaces(makeEvent(), { withAccess: true })
-    expect(space!.canManage).toBe(true)
-  })
-
-  it('costs one Drupal read whatever the size of the knowledge base', async () => {
-    // One request per space would open the whole knowledge base on Drupal in
-    // one burst, on every SSR document that draws the sidebar.
-    const spaces = Array.from({ length: 23 }, (_, index) => spaceDoc({
-      id: `term-${index}`,
-      attributes: { label: `Space ${index}`, path: { alias: `/space-${index}` }, drupal_internal__id: index + 1 },
-    }))
-    const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': { body: { data: spaces } },
-      '/openkb/spaces': {
-        body: {
-          spaces: spaces.map((_, index) => ({
-            slug: `space-${index}`,
-            name: `Space ${index}`,
-            description: '',
-            access: 'manage',
-            moderated: true,
-          })),
-        },
-      },
-    })
-
-    const listed = await listSpaces(makeEvent(), { withAccess: true })
-    expect(listed).toHaveLength(23)
-    expect(listed.every(space => space.canManage)).toBe(true)
-    expect(calls).toHaveLength(2)
-  })
-
   it('writes the tree through the outline route, naming the tree it replaces', async () => {
     const calls = stubFetch({
       '/openkb/space/7/outline': { body: { outline: [{ id: 'page-a' }] } },
@@ -585,5 +508,45 @@ describe('createSpace', () => {
       '/jsonapi/openkb_space/openkb_space': { status: 201, body: { data: { id: 'space-uuid', attributes: {} } } },
     })
     await expect(createSpace(makeEvent(), { name: 'Ops' })).rejects.toMatchObject({ statusCode: 503 })
+  })
+})
+
+describe('listSpaceNavigation', () => {
+  it('reads every space with its tree in one request', async () => {
+    const tree = [{ id: 'p1', title: 'P1', path: '/ops/p1', draft: true, children: [] }]
+    const calls = stubFetch({
+      '/openkb/spaces?outline=1': {
+        body: {
+          spaces: [{
+            uuid: 'space-uuid',
+            id: 7,
+            slug: 'ops',
+            name: 'Ops',
+            description: 'Runbooks.',
+            access: 'write',
+            moderated: false,
+            agent_review: true,
+            read_access: 'all_users',
+            outline: [{ id: 'p1' }],
+            tree,
+          }],
+        },
+      },
+    })
+    expect(await listSpaceNavigation(makeEvent({ cookie: 'SESS=1' }))).toEqual([{
+      id: 'space-uuid',
+      internalId: 7,
+      name: 'Ops',
+      slug: 'ops',
+      description: 'Runbooks.',
+      readAccess: 'all_users',
+      moderation: false,
+      agentReview: true,
+      outline: [{ id: 'p1', children: [] }],
+      tree,
+      canManage: false,
+      canWrite: true,
+    }])
+    expect(calls).toHaveLength(1)
   })
 })

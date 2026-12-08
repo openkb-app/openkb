@@ -60,7 +60,7 @@ provide(outlineTreeKey, {
     class="flex flex-col"
     :class="dense ? 'gap-px' : 'gap-0.5'"
     data-testid="outline-tree"
-    :data-space="space.slug ?? 'unassigned'"
+    :data-space="space.slug"
     :data-can-restructure="space.canRestructure"
     @dragend="dragging = null; over = null"
   >

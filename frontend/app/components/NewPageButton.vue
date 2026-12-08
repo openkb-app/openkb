@@ -105,7 +105,7 @@ async function create() {
     // ?edit is the in-place editor the read page opens once hydrated — the
     // same deep link /node/<nid>/edit redirects to.
     await navigateTo({ path: page.path, query: { edit: '' } })
-    // The listings render from the `/api/kb` and space payloads, fetched before
+    // The listings render from the space and recent-page payloads, fetched before
     // this page existed — re-fetch so the new draft appears in its space instead
     // of after the next full reload.
     await refreshNuxtData()
@@ -121,9 +121,9 @@ async function create() {
 /**
  * Files the new page under the page it was created from.
  *
- * A refusal leaves the page where the outline sweep puts it — last at the top
- * level of its space — so a tree write that fails costs the nesting, never the
- * page.
+ * A refusal leaves the page where Drupal places a page the outline does not
+ * hold — last at the top level of its space — so a tree write that fails
+ * costs the nesting, never the page.
  */
 async function placeUnder(target: NestTarget, id: string) {
   try {

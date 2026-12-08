@@ -1,6 +1,6 @@
 /**
- * The per-space page tree: its wire shape, the sweep that keeps it honest, and
- * the pure moves the drag UI performs on it.
+ * The per-space page tree: its wire shape, its rendering, and the pure moves
+ * the drag UI performs on it.
  *
  * Structure lives on the space (its `outline` field), not on pages — a
  * nested ordered array of page UUIDs where sibling order *is* array order.
@@ -36,9 +36,8 @@ export interface OutlineDrop {
 /**
  * Parses a stored outline, tolerating everything a field can hold.
  *
- * The field is a plain string sidecar, so an absent, empty or hand-mangled
- * value degrades to "no structure yet" rather than breaking the sidebar —
- * {@link healOutline} then rebuilds a usable tree from the page list alone.
+ * The field is a plain string, so an absent, empty or hand-mangled value
+ * degrades to "no structure yet" rather than breaking a read.
  */
 export function parseOutline(raw: string | null | undefined): Outline {
   if (!raw || !raw.trim()) return []
@@ -77,76 +76,64 @@ export function outlineIds(outline: Outline): string[] {
 }
 
 /**
- * Resolves an outline into renderable nodes — the one walk over the tree.
- *
- * Ids without a page are skipped, an id listed twice is rendered once, and
- * a dropped parent's children rise to where it stood rather than vanishing
- * with it. Uniqueness is the render's own invariant rather than a promise it
- * accepts from its input: the field constraint refuses a duplicate at the
- * JSON:API door, but an entity saved from PHP is not validated, and a page
- * appearing twice in the navigation is worse than one appearing nowhere.
+ * A page of a space's tree as Drupal answers it: every page the session may
+ * read is in it once, pages the stored outline does not hold appended at the
+ * top level.
  */
-export function buildTree(outline: Outline, pages: KbPageListItem[]): KbTreeNode[] {
-  const byId = new Map(pages.map(page => [page.id, page]))
-  const rendered = new Set<string>()
-  const walk = (nodes: Outline, depth: number): KbTreeNode[] => {
-    const built: KbTreeNode[] = []
-    for (const node of nodes) {
-      const page = byId.get(node.id)
-      const children = walk(node.children ?? [], depth + 1)
-      if (!page || rendered.has(node.id)) {
-        built.push(...children)
-        continue
-      }
-      rendered.add(node.id)
-      built.push({ page, children, depth })
-    }
-    return built
-  }
-  return walk(outline, 0)
+export interface KbNavNode {
+  id: string
+  title: string
+  path: string
+  /** Unpublished (default revision); only the space's editors get these. */
+  draft: boolean
+  children: KbNavNode[]
 }
 
-/** Drops the render-only fields, back to the stored shape. */
-function toOutline(tree: KbTreeNode[]): Outline {
-  return tree.map(node => ({ id: node.page.id, children: toOutline(node.children) }))
+/** The pages of Drupal's tree, by id. */
+function pagesById(nodes: KbNavNode[], space: KbSpace): Map<string, KbPageListItem> {
+  const pages = new Map<string, KbPageListItem>()
+  const walk = (level: KbNavNode[]): void => {
+    for (const node of level) {
+      pages.set(node.id, { id: node.id, title: node.title, path: node.path, draft: node.draft, space })
+      walk(node.children)
+    }
+  }
+  walk(nodes)
+  return pages
+}
+
+/** Drupal's tree reduced to the stored shape. */
+function navOutline(nodes: KbNavNode[]): Outline {
+  return nodes.map(node => ({ id: node.id, children: navOutline(node.children) }))
 }
 
 /**
- * Reconciles a stored outline with the pages that actually exist.
+ * Resolves an outline against the pages into renderable nodes.
  *
- * Two drifts are inevitable and neither may break a render: a page created
- * outside the tree (every creation surface — `node/add`, an agent, a migration
- * — writes a page, not a tree), and a page deleted or moved to another
- * space while the tree still names it. So on read the tree is resolved exactly
- * as it renders, un-placed pages are appended at top level newest-last, and
- * the next structure write persists whatever this produced. No repair job, no
- * write on read.
- *
- * `pages` must already be the space's access-filtered list — what a session
- * may not see is simply not in the tree it gets.
+ * Ids without a page are skipped, and their children rise to where they stood.
  */
-export function healOutline(outline: Outline, pages: KbPageListItem[]): Outline {
-  const healed = toOutline(buildTree(outline, pages))
-  const placed = new Set(outlineIds(healed))
-  // `/api/kb` sorts newest first; appending in reverse puts the newest last, so
-  // a freshly created page lands at the bottom of the space where the author
-  // expects it rather than jumping to the top of the tree. Marking the id keeps
-  // a page list that repeats one — the shape a paginated read can produce —
-  // down to a single row.
-  for (const page of [...pages].reverse()) {
-    if (placed.has(page.id)) continue
-    placed.add(page.id)
-    healed.push({ id: page.id, children: [] })
+export function buildTree(outline: Outline, pages: Map<string, KbPageListItem>, depth = 0): KbTreeNode[] {
+  const built: KbTreeNode[] = []
+  for (const node of outline) {
+    const page = pages.get(node.id)
+    const children = buildTree(node.children ?? [], pages, page ? depth + 1 : depth)
+    if (page) built.push({ page, children, depth })
+    else built.push(...children)
   }
-  return healed
+  return built
+}
+
+/** Every page of the trees, depth-first. */
+export function treePages(trees: KbSpaceTree[]): KbPageListItem[] {
+  const walk = (nodes: KbTreeNode[]): KbPageListItem[] =>
+    nodes.flatMap(node => [node.page, ...walk(node.children)])
+  return trees.flatMap(group => walk(group.tree))
 }
 
 /**
  * The ancestor chain of a page, root first, the page itself last.
  *
- * Empty for a page the tree does not hold — which is what makes breadcrumbs
- * degrade to `Space › page` during the window between a page's creation and
- * the sweep persisting it.
+ * Empty for a page the tree does not hold.
  */
 export function trailToPath(tree: KbTreeNode[], path: string): KbTreeNode[] {
   for (const node of tree) {
@@ -161,7 +148,7 @@ export function trailToPath(tree: KbTreeNode[], path: string): KbTreeNode[] {
  * Adds `id` as the last child of `parentId`.
  *
  * A parent the tree does not hold leaves it untouched, so the new page stays
- * where {@link healOutline} puts it.
+ * at the top level, where Drupal places a page the outline does not hold.
  */
 export function addChild(outline: Outline, parentId: string, id: string): Outline {
   let placed = false
@@ -252,7 +239,10 @@ export function moveNode(outline: Outline, id: string, drop: OutlineDrop): Outli
 
 /** A space as `GET /api/spaces` lists it — tree and access included. */
 export interface KbSpaceListItem extends KbSpaceSummary {
+  /** The tree as the field holds it. */
   outline: Outline
+  /** The pages the session may read, as a tree. */
+  tree: KbNavNode[]
   /** Whether the session administers the space — its roster and settings. */
   canManage?: boolean
   /** Whether the session may write in this space — create and edit its pages. */
@@ -275,58 +265,37 @@ export function canRestructure(space: KbSpaceListItem): boolean {
 
 /** One space's navigation, as the sidebar and the landing page render it. */
 export interface KbSpaceTree {
-  /** `null` for the trailing group of pages with no space. */
-  space: KbSpace | null
-  slug: string | null
+  space: KbSpace
+  slug: string
   /** Whether this tree can be rearranged — {@link canRestructure}. */
   canRestructure: boolean
   /** The tree as the field holds it — what a write sends as its `expect`. */
   stored: Outline
-  /** The swept outline — what a move is computed against and written back. */
+  /** The tree as rendered — what a move is computed against and written back. */
   outline: Outline
   tree: KbTreeNode[]
 }
 
 /**
- * The whole navigation: every space the session can see, each with its swept
- * tree, plus a trailing flat group for pages with no space.
+ * The whole navigation: every space the session can see, with its tree.
  *
- * Built from the two lists the frontend already has — spaces (with their
- * stored outlines) and the access-filtered page list — so the tree a
- * session sees is exactly the pages it may read, with no second access pass.
- * Unassigned pages trail, and stay flat: there is no space to hang an
- * outline on.
+ * `overrides` holds the outline of a drag, keyed by space UUID: what the field
+ * holds once its write lands. It rearranges the pages Drupal answered and adds
+ * none.
  */
-export function spaceTrees(
-  spaces: KbSpaceListItem[],
-  pages: KbPageListItem[],
-): KbSpaceTree[] {
-  const trees: KbSpaceTree[] = spaces.map((space) => {
-    const own = pages.filter(page => page.space?.id === space.id)
-    const stored = space.outline ?? []
-    const outline = healOutline(stored, own)
+export function spaceTrees(spaces: KbSpaceListItem[], overrides: Record<string, Outline> = {}): KbSpaceTree[] {
+  return spaces.map((space) => {
+    const group = { id: space.id, name: space.name }
+    const outline = overrides[space.id] ?? navOutline(space.tree ?? [])
     return {
-      space: { id: space.id, name: space.name },
+      space: group,
       slug: space.slug,
       canRestructure: canRestructure(space),
-      stored,
+      stored: overrides[space.id] ?? space.outline ?? [],
       outline,
-      tree: buildTree(outline, own),
+      tree: buildTree(outline, pagesById(space.tree ?? [], group)),
     }
   })
-
-  const unassigned = pages.filter(page => !page.space)
-  if (unassigned.length) {
-    trees.push({
-      space: null,
-      slug: null,
-      canRestructure: false,
-      stored: [],
-      outline: [],
-      tree: unassigned.map(page => ({ page, children: [], depth: 0 })),
-    })
-  }
-  return trees
 }
 
 /** The space tree holding a given page, or null. */

@@ -2,11 +2,11 @@
 // Home hero: what this knowledge base is, how big it actually is, and the two
 // actions that work today — create a page, ask the AI about the KB.
 //
-// The counts are passed in from the home page's own `/api/kb` and `/api/spaces`
-// reads, so the hero states nothing the backend cannot confirm. Space identity
-// (a named space, its members, its visibility) belongs to the space's page,
-// which reads a real space; the home page is the whole KB and does not pretend
-// to be one space.
+// The counts are passed in from the home page's `/api/spaces` read, so the
+// hero states nothing the backend cannot confirm. Space identity (a named
+// space, its members, its visibility) belongs to the space's page, which reads
+// a real space; the home page is the whole KB and does not pretend to be one
+// space.
 
 const props = defineProps<{
   spaceCount: number

@@ -4,7 +4,6 @@ import {
   canCreatePageIn,
   descriptionText,
   pageCountsBySpace,
-  recentlyUpdated,
   spaceColor,
   spaceInitials,
   spaceReviewSteps,
@@ -15,8 +14,8 @@ import {
 const eng = { id: 'uuid-eng', name: 'Engineering' }
 const product = { id: 'uuid-prod', name: 'Product & Design' }
 
-function page(title: string, space: KbPageListItem['space'], changed = 0): KbPageListItem {
-  return { id: `uuid-${title}`, title, path: `/${title}`, space, changed }
+function page(title: string, space: KbPageListItem['space']): KbPageListItem {
+  return { id: `uuid-${title}`, title, path: `/${title}`, space }
 }
 
 /**
@@ -50,28 +49,6 @@ describe('spaceColor', () => {
     for (let id = 0; id < 24; id++) {
       expect(RETIRED_ACCENTS).not.toContain(spaceColor(id))
     }
-  })
-})
-
-describe('recentlyUpdated', () => {
-  it('orders by last change, newest first, and caps the list', () => {
-    const list = [
-      page('old', eng, 1000),
-      page('newest', eng, 3000),
-      page('middle', product, 2000),
-    ]
-    expect(recentlyUpdated(list, 2).map(a => a.title)).toEqual(['newest', 'middle'])
-  })
-
-  it('sorts pages with no timestamp last', () => {
-    const list = [page('unknown', eng, 0), page('known', eng, 500)]
-    expect(recentlyUpdated(list, 5).map(a => a.title)).toEqual(['known', 'unknown'])
-  })
-
-  it('leaves the input array untouched', () => {
-    const list = [page('a', eng, 1), page('b', eng, 2)]
-    recentlyUpdated(list, 2)
-    expect(list.map(a => a.title)).toEqual(['a', 'b'])
   })
 })
 

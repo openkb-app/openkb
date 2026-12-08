@@ -3,7 +3,6 @@ import {
   addChild,
   buildTree,
   canRestructure,
-  healOutline,
   isDescendant,
   moveNode,
   nestTarget,
@@ -12,6 +11,8 @@ import {
   spaceTrees,
   trailToPath,
   treeOfPath,
+  treePages,
+  type KbNavNode,
   type KbSpaceListItem,
   type Outline,
 } from './kb-outline'
@@ -31,11 +32,27 @@ function shape(outline: Outline): string {
     .join(',')
 }
 
+/** The pages by id, as buildTree() takes them. */
+function byId(...pages: KbPageListItem[]): Map<string, KbPageListItem> {
+  return new Map(pages.map(item => [item.id, item]))
+}
+
+/** A node of Drupal's tree, built from a stored-shape outline. */
+function nav(outline: Outline): KbNavNode[] {
+  return outline.map(node => ({
+    id: node.id,
+    title: node.id.toUpperCase(),
+    path: `/${node.id}`,
+    draft: false,
+    children: nav(node.children ?? []),
+  }))
+}
+
 /** One space as `/api/spaces` lists it — tree and access included. */
 function space(
   base: { id: string, name: string },
-  outline: Outline,
-  access: { canManage?: boolean, canWrite?: boolean, moderation?: boolean } = {},
+  tree: Outline,
+  access: { canManage?: boolean, canWrite?: boolean, moderation?: boolean, stored?: Outline } = {},
 ): KbSpaceListItem {
   return {
     ...base,
@@ -44,7 +61,8 @@ function space(
     description: '',
     readAccess: 'members_only',
     moderation: access.moderation ?? true,
-    outline,
+    outline: access.stored ?? tree,
+    tree: nav(tree),
     canManage: access.canManage ?? false,
     // A manager writes too — the ranks are one scale.
     canWrite: access.canWrite ?? access.canManage ?? false,
@@ -96,78 +114,11 @@ describe('canRestructure', () => {
   })
 })
 
-describe('healOutline', () => {
-  it('appends pages the tree does not hold, newest last', () => {
-    // `/api/kb` sorts newest first — a page created just now must land at the
-    // bottom of its space, not jump to the top.
-    const healed = healOutline(
-      [{ id: 'old' }],
-      [page('newest'), page('newer'), page('old')],
-    )
-    expect(shape(healed)).toBe('old,newer,newest')
-  })
-
-  it('drops ids with no page and keeps their children in place', () => {
-    // A deleted parent must not take a live subtree out of the navigation.
-    const healed = healOutline(
-      [{ id: 'gone', children: [{ id: 'kept', children: [{ id: 'deep' }] }] }],
-      [page('kept'), page('deep')],
-    )
-    expect(shape(healed)).toBe('kept(deep)')
-  })
-
-  it('drops a duplicate id rather than rendering a page twice', () => {
-    const healed = healOutline([{ id: 'a' }, { id: 'a' }], [page('a')])
-    expect(shape(healed)).toBe('a')
-  })
-
-  it('builds the whole tree from the page list when nothing is stored', () => {
-    expect(shape(healOutline([], [page('b'), page('a')]))).toBe('a,b')
-  })
-
-  it('leaves a tree that already matches untouched', () => {
-    const outline: Outline = [{ id: 'a', children: [{ id: 'b' }] }]
-    expect(shape(healOutline(outline, [page('a'), page('b')]))).toBe('a(b)')
-  })
-
-  it('drops a page that moved to another space', () => {
-    const healed = healOutline(
-      [{ id: 'a' }, { id: 'moved' }],
-      [page('a')],
-    )
-    expect(shape(healed)).toBe('a')
-  })
-
-  it('leaves a freshly written tree exactly as written', () => {
-    // The read straight after a structure write, which is where a sweep that
-    // over-appends would show: a page placed a moment ago must not also appear
-    // at the top level, or the tree grows a copy of itself on every write.
-    const written: Outline = [
-      { id: 'seed' },
-      { id: 'one', children: [{ id: 'two', children: [{ id: 'three' }] }] },
-    ]
-    const healed = healOutline(
-      written,
-      [page('three'), page('two'), page('one'), page('seed')],
-    )
-    expect(shape(healed)).toBe('seed,one(two(three))')
-    expect(outlineIds(healed)).toHaveLength(4)
-  })
-
-  it('places a page the list repeats exactly once', () => {
-    // The list is the sweep's only notion of what exists; a repeat in it — a
-    // paginated read over a non-unique sort once produced one — must not become
-    // the same page twice in the navigation.
-    const healed = healOutline([], [page('a'), page('b'), page('a')])
-    expect(shape(healed)).toBe('a,b')
-  })
-})
-
 describe('buildTree', () => {
   it('resolves ids to pages and carries depth', () => {
     const tree = buildTree(
       [{ id: 'a', children: [{ id: 'b', children: [{ id: 'c' }] }] }],
-      [page('a'), page('b'), page('c')],
+      byId(page('a'), page('b'), page('c')),
     )
     expect(tree).toHaveLength(1)
     expect(tree[0]!.depth).toBe(0)
@@ -175,28 +126,17 @@ describe('buildTree', () => {
     expect(tree[0]!.children[0]!.children[0]!.page.id).toBe('c')
   })
 
-  it('renders a raw outline as safely as a healed one', () => {
-    const tree = buildTree([{ id: 'ghost', children: [{ id: 'a' }] }], [page('a')])
+  it('lifts the children of an id without a page to where it stood', () => {
+    const tree = buildTree([{ id: 'ghost', children: [{ id: 'a' }] }], byId(page('a')))
     expect(tree.map(node => node.page.id)).toEqual(['a'])
-  })
-
-  it('renders a page listed twice once, keeping the first placement', () => {
-    // The field constraint refuses a duplicate at the JSON:API door, but an
-    // entity saved from PHP is never validated — so the render carries the
-    // invariant itself rather than trusting its input for it.
-    const tree = buildTree(
-      [{ id: 'a', children: [{ id: 'b' }] }, { id: 'b' }],
-      [page('a'), page('b')],
-    )
-    expect(tree.map(node => node.page.id)).toEqual(['a'])
-    expect(tree[0]!.children.map(node => node.page.id)).toEqual(['b'])
+    expect(tree[0]!.depth).toBe(0)
   })
 })
 
 describe('trailToPath', () => {
   const tree = buildTree(
     [{ id: 'a', children: [{ id: 'b', children: [{ id: 'c' }] }] }],
-    [page('a'), page('b'), page('c')],
+    byId(page('a'), page('b'), page('c')),
   )
 
   it('returns the ancestor chain, root first and the page last', () => {
@@ -267,75 +207,50 @@ describe('moveNode', () => {
 })
 
 describe('spaceTrees', () => {
-  it('gives each space its own swept tree', () => {
-    const trees = spaceTrees(
-      [space(eng, [{ id: 'e2' }]), space(product, [])],
-      [page('e1'), page('e2'), page('p1', product)],
-    )
+  it('gives each space the tree Drupal answered, its pages in that space', () => {
+    const trees = spaceTrees([
+      space(eng, [{ id: 'e1', children: [{ id: 'e2' }] }]),
+      space(product, [{ id: 'p1' }]),
+    ])
     expect(trees).toHaveLength(2)
-    expect(shape(trees[0]!.outline)).toBe('e2,e1')
-    expect(shape(trees[1]!.outline)).toBe('p1')
+    expect(shape(trees[0]!.outline)).toBe('e1(e2)')
+    expect(trees[0]!.tree[0]!.children[0]!.page).toEqual({ id: 'e2', title: 'E2', path: '/e2', draft: false, space: eng })
+    expect(trees[1]!.tree[0]!.page.space).toEqual(product)
   })
 
-  it('never lets one space hold another space\'s pages', () => {
-    // A stale id from a page that moved space must not keep rendering there.
+  it('rearranges the pages by a drag in flight, adding none', () => {
     const trees = spaceTrees(
-      [space(eng, [{ id: 'p1' }, { id: 'e1' }])],
-      [page('e1'), page('p1', product)],
+      [space(eng, [{ id: 'e1' }, { id: 'e2' }])],
+      { [eng.id]: [{ id: 'e2', children: [{ id: 'e1' }] }, { id: 'gone' }] },
     )
-    expect(shape(trees[0]!.outline)).toBe('e1')
-  })
-
-  it('renders no row for a page the session may not read', () => {
-    // The tree is the outline intersected with the access-filtered page
-    // list, so a viewer of a space whose pages are all unpublished drafts gets
-    // the rows its writers get minus those drafts.
-    const trees = spaceTrees(
-      [space(eng, [{ id: 'published' }, { id: 'draft' }])],
-      [page('published')],
-    )
-    expect(shape(trees[0]!.outline)).toBe('published')
-    expect(trees[0]!.tree.map(node => node.page.id)).toEqual(['published'])
-  })
-
-  it('trails space-less pages as a flat, un-rearrangeable group', () => {
-    const trees = spaceTrees(
-      [space(eng, [])],
-      [page('e1'), page('orphan', null)],
-    )
-    const last = trees.at(-1)!
-    expect(last.space).toBeNull()
-    expect(last.slug).toBeNull()
-    expect(last.canRestructure).toBe(false)
-    expect(last.tree.map(node => node.page.id)).toEqual(['orphan'])
+    expect(shape(trees[0]!.outline)).toBe('e2(e1),gone')
+    expect(trees[0]!.tree.map(node => node.page.id)).toEqual(['e2'])
+    expect(trees[0]!.tree[0]!.children[0]!.depth).toBe(1)
   })
 
   it('carries the restructure answer through, so drag is offered where it lands', () => {
-    expect(spaceTrees([space(eng, [], { canManage: true })], [page('e1')])[0]!.canRestructure)
-      .toBe(true)
-    expect(spaceTrees(
-      [space(eng, [], { canWrite: true, moderation: false })],
-      [page('e1')],
-    )[0]!.canRestructure).toBe(true)
-    expect(spaceTrees([space(eng, [], { canWrite: true })], [page('e1')])[0]!.canRestructure)
-      .toBe(false)
+    expect(spaceTrees([space(eng, [], { canManage: true })])[0]!.canRestructure).toBe(true)
+    expect(spaceTrees([space(eng, [], { canWrite: true, moderation: false })])[0]!.canRestructure).toBe(true)
+    expect(spaceTrees([space(eng, [], { canWrite: true })])[0]!.canRestructure).toBe(false)
   })
 
-  it('keeps the stored tree beside the swept one, so a write can name it', () => {
-    // The sweep appends what the field does not hold; a write that claimed the
-    // swept tree as the stored one would be refused as stale on every drag.
-    const trees = spaceTrees([space(eng, [{ id: 'e2' }])], [page('e1'), page('e2')])
+  it('keeps the stored tree beside the rendered one, so a write can name it', () => {
+    // Drupal appends what the field does not hold; a write that claimed the
+    // rendered tree as the stored one would be refused as stale on every drag.
+    const trees = spaceTrees([space(eng, [{ id: 'e2' }, { id: 'e1' }], { stored: [{ id: 'e2' }] })])
     expect(shape(trees[0]!.stored)).toBe('e2')
     expect(shape(trees[0]!.outline)).toBe('e2,e1')
   })
 
   it('locates the space holding a page', () => {
-    const trees = spaceTrees(
-      [space(eng, []), space(product, [])],
-      [page('e1'), page('p1', product)],
-    )
-    expect(treeOfPath(trees, '/p1')?.space?.id).toBe(product.id)
+    const trees = spaceTrees([space(eng, [{ id: 'e1' }]), space(product, [{ id: 'p1' }])])
+    expect(treeOfPath(trees, '/p1')?.space.id).toBe(product.id)
     expect(treeOfPath(trees, '/nowhere')).toBeNull()
+  })
+
+  it('lists every page of every tree', () => {
+    const trees = spaceTrees([space(eng, [{ id: 'e1', children: [{ id: 'e2' }] }]), space(product, [{ id: 'p1' }])])
+    expect(treePages(trees).map(item => item.id)).toEqual(['e1', 'e2', 'p1'])
   })
 })
 
@@ -353,13 +268,10 @@ describe('addChild', () => {
 })
 
 describe('nestTarget', () => {
-  const trees = (canManage = true) => spaceTrees(
-    [
-      space(eng, [{ id: 'e1', children: [{ id: 'e2', children: [] }] }], { canManage }),
-      space(product, [], { canManage: true }),
-    ],
-    [page('e1'), page('e2'), page('p1', product)],
-  )
+  const trees = (canManage = true) => spaceTrees([
+    space(eng, [{ id: 'e1', children: [{ id: 'e2', children: [] }] }], { canManage }),
+    space(product, [{ id: 'p1' }], { canManage: true }),
+  ])
 
   it('names the page in context, its space and the tree to write', () => {
     expect(nestTarget(trees(), '/e1', eng.id)).toEqual({
@@ -394,24 +306,20 @@ describe('nestTarget', () => {
   })
 
   it('offers it to a writer where the space runs no review', () => {
-    const wiki = spaceTrees(
-      [space(eng, [{ id: 'e1', children: [] }], { canWrite: true, moderation: false })],
-      [page('e1')],
-    )
+    const wiki = spaceTrees([space(eng, [{ id: 'e1', children: [] }], { canWrite: true, moderation: false })])
     expect(nestTarget(wiki, '/e1', eng.id)?.parentId).toBe('e1')
   })
 })
 
 describe('a >50-page space', () => {
-  // The spec's page-limit trap: the sidebar renders whole space trees, so a
-  // list truncated at a JSON:API page boundary would amputate the navigation.
   const many = Array.from({ length: 137 }, (_, index) => page(`a${index}`))
 
   it('places every page, at whatever depth', () => {
-    const stored: Outline = [{ id: 'a0', children: many.slice(1, 60).map(a => ({ id: a.id })) }]
-    const healed = healOutline(stored, many)
-    expect(outlineIds(healed)).toHaveLength(137)
-    const tree = buildTree(healed, many)
+    const outline: Outline = [
+      { id: 'a0', children: many.slice(1, 60).map(a => ({ id: a.id })) },
+      ...many.slice(60).map(a => ({ id: a.id })),
+    ]
+    const tree = buildTree(outline, byId(...many))
     expect(tree[0]!.children).toHaveLength(59)
     expect(tree).toHaveLength(78)
   })
@@ -420,7 +328,7 @@ describe('a >50-page space', () => {
     // 60 levels of nesting, one inside the next.
     let outline: Outline = [{ id: 'a59' }]
     for (let index = 58; index >= 0; index--) outline = [{ id: `a${index}`, children: outline }]
-    const tree = buildTree(outline, many)
+    const tree = buildTree(outline, byId(...many))
     expect(trailToPath(tree, '/a59')).toHaveLength(60)
   })
 })

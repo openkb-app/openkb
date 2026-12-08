@@ -181,10 +181,10 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
   /**
    * The read payload, and the page list with it: a write can change the
    * title, and the sidebar, the space listings and the home page read titles
-   * from `/api/kb`, not from this page's payload.
+   * from `/api/spaces`, not from this page's payload.
    */
   async function refreshPage() {
-    await Promise.all([env.refresh(), refreshNuxtData('okb-pages')])
+    await Promise.all([env.refresh(), refreshNuxtData('okb-spaces')])
   }
 
   // Save and Close exit identically: fresh read payload (via the catch-all's
@@ -233,7 +233,7 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
     mode.value = 'read'
     await navigateTo(deletedPageExit())
     // The sidebar tree still lists the deleted page until the page list is re-read.
-    await refreshNuxtData('okb-pages')
+    await refreshNuxtData('okb-spaces')
   }
 
   function onDeleted() {

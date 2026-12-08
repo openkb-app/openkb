@@ -1,7 +1,7 @@
 import { ANONYMOUS_USER, userAvatar, type OkbUser } from '#shared/utils/user'
 import { renderableAccountItems, type AccountMenuItem } from '#shared/utils/account-menu'
-import type { KbSpaceListItem } from '#shared/utils/kb-outline'
-import { canCreatePageIn, type KbPageListItem, type KbSpaceDetail } from '#shared/utils/kb-spaces'
+import { spaceTrees, treePages, type KbSpaceListItem } from '#shared/utils/kb-outline'
+import { canCreatePageIn, type KbRecentPage, type KbSpaceDetail } from '#shared/utils/kb-spaces'
 
 /**
  * The keyed reads the app is built from — session user, spaces, pages, and one
@@ -134,11 +134,22 @@ export function useSpaceDetail(slug: MaybeRefOrGetter<string | null | undefined>
   })
 }
 
-/** The kb_page listing the sidebar groups by space. */
+/** Every page the session may read, off the spaces' trees. */
 export function useKbPages() {
-  const { data: pages, refresh: refreshPages } = useFetch<KbPageListItem[]>('/api/kb', {
-    key: 'okb-pages',
+  const { spaces, refreshSpaces } = useSpaces()
+  const pages = computed(() => treePages(spaceTrees(spaces.value ?? [])))
+  return { pages, refreshPages: refreshSpaces }
+}
+
+/**
+ * The most recently changed pages, newest first; of one space when a space
+ * UUID is given.
+ */
+export function useKbRecentPages(spaceId: MaybeRefOrGetter<string | null | undefined> = null) {
+  const { data: pages } = useFetch<KbRecentPage[]>('/api/kb/recent', {
+    key: () => `okb-recent-${toValue(spaceId) ?? ''}`,
+    query: computed(() => (toValue(spaceId) ? { space: toValue(spaceId) } : {})),
     default: () => [],
   })
-  return { pages, refreshPages }
+  return { pages }
 }

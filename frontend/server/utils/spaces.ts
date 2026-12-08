@@ -6,7 +6,7 @@ import { UPSTREAM_UNAVAILABLE } from './upstream'
 import { forwardedAuthHeaders } from './actor'
 import { atLeast, spaceAccessBySlug } from './space-access'
 import { SPACE_TYPE, SPACE_CREATE_PERMISSION, USER_INVITE_PERMISSION, spaceSlug, type KbSpaceDetail, type KbSpaceMember, type KbSpaceSummary, type KbSpaceReadAccess } from '#shared/utils/kb-spaces'
-import { parseOutline, sanitiseOutline, type Outline } from '#shared/utils/kb-outline'
+import { parseOutline, sanitiseOutline, type KbNavNode, type KbSpaceListItem, type Outline } from '#shared/utils/kb-outline'
 
 /**
  * Spaces as the frontend reads and writes them.
@@ -64,10 +64,6 @@ interface UserResource {
 export interface SpaceSummary extends KbSpaceSummary {
   /** The space's page tree (OKB-87), as stored — un-swept. */
   outline: Outline
-  /** Only present when listed with `withAccess`. */
-  canManage?: boolean
-  /** Only present when listed with `withAccess`. */
-  canWrite?: boolean
 }
 
 function toSummary(space: SpaceResource): SpaceSummary {
@@ -131,18 +127,8 @@ const USER_FIELDS = ['name', 'display_name', 'drupal_internal__uid']
  * `JSONAPI_PAGE_SIZE`. A space missing here is a space the chrome cannot put
  * in context — the switcher reads "All spaces", the sidebar renders no page
  * roster, and `useCanCreatePage` refuses the CTA.
- *
- * With `withAccess`, each space also carries what the session may do in it —
- * manage, which decides before any drag starts which trees are rearrangeable,
- * and write, which is the per-space half of whether a page may be created
- * there and, where the space runs no review, whether its tree may be
- * rearranged. It costs one access-map read for the whole listing, whatever its
- * length.
  */
-export async function listSpaces(
-  event: H3Event,
-  options: { withAccess?: boolean } = {},
-): Promise<SpaceSummary[]> {
+export async function listSpaces(event: H3Event): Promise<SpaceSummary[]> {
   const params = new DrupalJsonApiParams()
     .addFields(SPACE_TYPE, SPACE_FIELDS)
     // Names are not unique, and two that compare equal under the sort
@@ -161,14 +147,46 @@ export async function listSpaces(
     path = page.data?.length ? jsonApiNextPath(page) : null
   }
 
-  const spaces = resources.map(toSummary)
-  if (!options.withAccess) return spaces
+  return resources.map(toSummary)
+}
 
-  const access = await spaceAccessBySlug(event)
-  return spaces.map(space => ({
-    ...space,
-    canManage: holds(access.get(space.slug)?.access, 'manage'),
-    canWrite: holds(access.get(space.slug)?.access, 'write'),
+/** A space of `GET /openkb/spaces?outline=1`. */
+interface NavigationSpace {
+  uuid: string
+  id: number
+  slug: string
+  name: string
+  description: string
+  access: 'read' | 'write' | 'manage'
+  moderated: boolean
+  agent_review: boolean
+  read_access: KbSpaceReadAccess
+  outline: unknown[]
+  tree: KbNavNode[]
+}
+
+/**
+ * Every space the session may read, with its page tree, as Drupal answers it.
+ *
+ * One request: Drupal builds each tree, drafts only for the space's editors.
+ */
+export async function listSpaceNavigation(event: H3Event): Promise<KbSpaceListItem[]> {
+  const json = await drupalFetch<{ spaces?: NavigationSpace[] }>(event, '/openkb/spaces?outline=1', {
+    headers: { Accept: 'application/json' },
+  })
+  return (json.spaces ?? []).map(space => ({
+    id: space.uuid,
+    internalId: space.id,
+    name: space.name,
+    slug: space.slug,
+    description: space.description,
+    readAccess: space.read_access,
+    moderation: space.moderated,
+    agentReview: space.agent_review,
+    outline: sanitiseOutline(space.outline ?? []),
+    tree: space.tree ?? [],
+    canManage: holds(space.access, 'manage'),
+    canWrite: holds(space.access, 'write'),
   }))
 }
 

@@ -174,9 +174,9 @@ const items = computed<DropdownMenuItem[][]>(() => {
 })
 
 /**
- * Every listing (sidebar, space landing, home) renders from the `/api/kb` and
- * space payloads fetched with the page, so a move only shows up once those are
- * re-fetched.
+ * Every listing (sidebar, space landing, home) renders from the space and
+ * recent-page payloads fetched with the page, so a move only shows up once
+ * those are re-fetched.
  */
 async function onMoved() {
   await refreshNuxtData()

@@ -10,7 +10,7 @@
  * The space the dialog writes comes from `/api/spaces/<slug>`, which is what it
  * writes back to, so an edit there refreshes without a page load.
  */
-import { descriptionText, recentlyUpdated, spaceSlug } from '#shared/utils/kb-spaces'
+import { descriptionText, spaceSlug } from '#shared/utils/kb-spaces'
 
 // Flat props off the CE display.
 const props = defineProps<{
@@ -32,16 +32,12 @@ if (spaceError.value || !space.value) {
 }
 
 const canCreatePage = useCanCreatePage(slug)
-const { pages } = useKbPages()
+const { pages: recent } = useKbRecentPages(() => space.value?.id)
 const { openChat } = useSidePane()
 
 const title = computed(() => props.name ?? space.value?.name ?? slug.value)
 // The API's copy first: a settings save renews it, the CE payload behind it not.
 const description = computed(() => descriptionText(space.value?.description ?? props.description ?? ''))
-
-const recent = computed(() =>
-  recentlyUpdated(pages.value.filter(page => page.space?.id === space.value?.id), 8),
-)
 
 const settingsOpen = ref(false)
 const query = ref('')

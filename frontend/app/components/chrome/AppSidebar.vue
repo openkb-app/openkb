@@ -23,7 +23,7 @@ const canCreatePage = useCanCreatePage(activeSlug)
  * spaces" and the spaces themselves are reached through it.
  */
 const roster = computed<KbSpaceTree | null>(() => (activeSpace.value
-  ? trees.value.find(group => group.space?.id === activeSpace.value!.id) ?? null
+  ? trees.value.find(group => group.space.id === activeSpace.value!.id) ?? null
   : null))
 
 const spaceMenuOpen = ref(false)

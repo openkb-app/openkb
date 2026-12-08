@@ -1,20 +1,18 @@
 <script setup lang="ts">
 /**
- * Home: what this knowledge base holds, from the two endpoints that know —
- * `/api/kb` (every page the session may see) and `/api/spaces` (every space).
- * Nothing on this page is authored here; a KB with no content renders empty
- * states rather than a furnished demo. Both lists come from the chrome
- * composables, so this page and the sidebar share one request each.
+ * Home: what this knowledge base holds — the spaces with their page trees
+ * (`/api/spaces`, shared with the sidebar) and the recently changed pages
+ * (`/api/kb/recent`). Nothing on this page is authored here; a KB with no
+ * content renders empty states rather than a furnished demo.
  */
-import { descriptionText, pageCountsBySpace, recentlyUpdated } from '#shared/utils/kb-spaces'
+import { descriptionText, pageCountsBySpace } from '#shared/utils/kb-spaces'
 
 const { pages } = useKbPages()
 const { spaces } = useSpaces()
+const { pages: recent } = useKbRecentPages()
 const { canCreateSpace } = useCurrentUser()
 
 const crumbs = [{ label: 'Home', icon: 'i-lucide-home' }]
-
-const recent = computed(() => recentlyUpdated(pages.value, 8))
 
 const spaceCards = computed(() => {
   const counts = pageCountsBySpace(pages.value)

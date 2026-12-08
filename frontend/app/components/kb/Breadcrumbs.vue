@@ -55,10 +55,10 @@ const spaceCrumb = computed<Crumb | null>(() => {
     }
   }
   const group = trail.value.space
-  if (!group?.space) return null
+  if (!group) return null
   return {
     label: group.space.name,
-    to: group.slug ? `/${group.slug}` : undefined,
+    to: `/${group.slug}`,
     icon: 'i-lucide-folder',
   }
 })
