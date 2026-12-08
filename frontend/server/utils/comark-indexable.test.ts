@@ -82,6 +82,11 @@ describe('markdownToIndexable', () => {
       return (await markdownToIndexable(markdown)).chunks.map(chunk => chunk.text).join('\n')
     }
 
+    it('go in front of its body, in declaration order', async () => {
+      const text = await indexedText('# Page {#b-1111}\n\n::decision{owner="Avery Quinn (7), Sam Lee (12)" date="2026-11-10" status="accepted" title="Ship on Thursdays" #b-2222}\nOnce a week.\n::\n')
+      expect(text).toContain('Ship on Thursdays accepted 2026-11-10 Avery Quinn Sam Lee Once a week.')
+    })
+
     it('include a collapsible section\'s summary, closed or open', async () => {
       const text = await indexedText('# Page {#b-1111}\n\n::details{summary="Why we pin the version"}\nThe next one breaks the build.\n::\n')
       expect(text).toContain('Why we pin the version The next one breaks the build.')

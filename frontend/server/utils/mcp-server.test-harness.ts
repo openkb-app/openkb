@@ -3,6 +3,7 @@ import type { H3Event } from 'h3'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import type { StaleBlockError } from './agent-peer'
+import { routeAgentEditRunningContentCheck } from './session-router.test-harness'
 
 /**
  * The rig the MCP suites share: the mocked layers a tool call runs over, and a
@@ -95,7 +96,7 @@ export async function sessionRouterMock(
   const actual = await importOriginal<typeof import('./session-router')>()
   return {
     ...actual,
-    routeAgentEdit: (...a: unknown[]) => routeAgentEdit(...a),
+    routeAgentEdit: routeAgentEditRunningContentCheck(routeAgentEdit),
     joinAgentSession: (...a: unknown[]) => joinAgentSession(...a),
   }
 }

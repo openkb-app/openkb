@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
+import { comarkPropTypeSchemas } from '../../shared/utils/comark-prop-types'
 import { collectComarkComponentFiles, comarkTagOfComponentFile, readComarkComponentDeclarations } from './declarations'
 
 const appRoot = fileURLToPath(new URL('../..', import.meta.url))
@@ -36,7 +37,7 @@ describe('the comark component declarations', () => {
       props: {
         type: {
           kind: 'enum',
-          values: ['info', 'warning', 'success', 'danger'],
+          values: ['danger', 'info', 'success', 'warning'],
           default: 'info',
           notIndexed: true,
           enumIcons: { info: 'i-lucide-info', warning: 'i-lucide-alert-triangle', success: 'i-lucide-check-circle', danger: 'i-lucide-octagon-alert' },
@@ -63,6 +64,26 @@ describe('the comark component declarations', () => {
   it('marks a prop tagged @notIndexed', () => {
     expect(declarations.image!.props).toMatchObject({ file: { notIndexed: true }, width: { notIndexed: true } })
     expect(declarations.image!.props.alt!.notIndexed).toBeUndefined()
+  })
+
+  it('reads the decision: an enum status, a typed date and owner list, all four edited in place, in prop order, and its shortcut, hint and insert values', () => {
+    expect(declarations.decision).toEqual({
+      tag: 'decision',
+      label: 'Decision',
+      icon: 'i-lucide-gavel',
+      description: 'A decision with its status, date and owners',
+      bodyHint: 'Rationale, optional…',
+      shortcut: '<>',
+      props: {
+        title: { kind: 'string' },
+        status: { kind: 'enum', values: ['accepted', 'proposed', 'superseded'], default: 'proposed', example: 'accepted' },
+        date: { kind: 'string', schema: comarkPropTypeSchemas.IsoDate, insertValue: 'today' },
+        owner: { kind: 'string', schema: comarkPropTypeSchemas.UserRefs, insertValue: 'current-user' },
+      },
+      slot: true,
+      propsEditedInPlace: ['title', 'status', 'date', 'owner'],
+      inline: false,
+    })
   })
 
   it('reads the chips from the inline folder', () => {
@@ -92,6 +113,36 @@ describe('the comark component declarations', () => {
     const files = componentFile('Poll.vue', '<script setup lang="ts">\ndefineProps<{ options?: string[] }>()\n</script>\n<template><div /></template>\n')
     expect(() => readComarkComponentDeclarations(appRoot, files)).toThrow(/Poll: prop "options"/)
   })
+
+  it('merges a @schema tag into the schema of the prop type', () => {
+    const files = componentFile('Milestone.vue', [
+      '<script setup lang="ts">',
+      'import type { IsoDate } from \'#shared/utils/comark-prop-types\'',
+      'defineProps<{',
+      '  /** @schema {"description": "The day it is due."} */',
+      '  due?: IsoDate',
+      '  /** @schema {"pattern": "^[A-Z]+$"} */',
+      '  code?: string',
+      '}>()',
+      '</script>',
+      '<template><div /></template>',
+      '',
+    ].join('\n'))
+    expect(readComarkComponentDeclarations(appRoot, files)[0]!.props).toEqual({
+      due: { kind: 'string', schema: { ...comarkPropTypeSchemas.IsoDate, description: 'The day it is due.' } },
+      code: { kind: 'string', schema: { pattern: '^[A-Z]+$' } },
+    })
+  })
+
+  it('fails on a @schema tag that is no JSON object, naming component and prop', () => {
+    const files = componentFile('Broken.vue', '<script setup lang="ts">\ndefineProps<{\n  /** @schema {format: date} */\n  due?: string\n}>()\n</script>\n<template><div /></template>\n')
+    expect(() => readComarkComponentDeclarations(appRoot, files)).toThrow(/Broken: prop "due" has a @schema tag/)
+  })
+
+  it('fails on a portable-check this site does not implement, naming component, prop and check', () => {
+    const files = componentFile('Book.vue', '<script setup lang="ts">\ndefineProps<{\n  /** @schema {"portable-check": {"acme:Isbn": {}}} */\n  isbn?: string\n}>()\n</script>\n<template><div /></template>\n')
+    expect(() => readComarkComponentDeclarations(appRoot, files)).toThrow(/Book: prop "isbn" has an unknown portable-check acme:Isbn/)
+  })
 })
 
 /** A component with the given `defineComarkComponent()` argument and a `level` enum prop. */
@@ -120,7 +171,7 @@ describe('a declaration with its defineComarkComponent() metadata', () => {
       description: 'A level',
       placeholder: 'Why this level.',
       props: {
-        level: { kind: 'enum', values: ['low', 'high'], label: 'Level', example: 'high', enumLabels: { low: 'Low level' }, enumIcons: { high: 'i-lucide-arrow-up' } },
+        level: { kind: 'enum', values: ['high', 'low'], label: 'Level', example: 'high', enumLabels: { low: 'Low level' }, enumIcons: { high: 'i-lucide-arrow-up' } },
         note: { kind: 'string' },
       },
       slot: true,
@@ -130,8 +181,27 @@ describe('a declaration with its defineComarkComponent() metadata', () => {
   })
 
   it('fails on an unknown key, naming the component and the key', () => {
-    expect(() => readComarkComponentDeclarations(appRoot, componentWithMacro('{ title: \'Gauge\' }'))).toThrow(/Gauge: defineComarkComponent\(\) has the unknown key "title"; it takes label, description, icon, placeholder, props, and label, example, enumLabels, enumIcons per stored prop/)
+    expect(() => readComarkComponentDeclarations(appRoot, componentWithMacro('{ title: \'Gauge\' }'))).toThrow(/Gauge: defineComarkComponent\(\) has the unknown key "title"; it takes label, description, icon, placeholder, bodyHint, shortcut, props, and label, example, insertValue, enumLabels, enumIcons per stored prop/)
     expect(() => readComarkComponentDeclarations(appRoot, componentWithMacro('{ props: { level: { hint: \'x\' } } }'))).toThrow(/Gauge: .*unknown key "props\.level\.hint"/)
     expect(() => readComarkComponentDeclarations(appRoot, componentWithMacro('{ props: { size: {} } }'))).toThrow(/Gauge: .*unknown key "props\.size"/)
+  })
+
+
+  it('reads a shortcut, a body hint and the values computed at insert time', () => {
+    const files = componentFile('Review.vue', [
+      '<script setup lang="ts">',
+      'import type { IsoDate, UserRefs } from \'#shared/utils/comark-prop-types\'',
+      'interface Props { due?: IsoDate, reviewers?: UserRefs }',
+      'defineProps<Props>()',
+      'defineComarkComponent<Props>({ shortcut: \'!!\', bodyHint: \'Why…\', props: { due: { insertValue: \'today\' }, reviewers: { insertValue: \'current-user\' } } })',
+      '</script>',
+      '<template><div><slot /></div></template>',
+      '',
+    ].join('\n'))
+    expect(readComarkComponentDeclarations(appRoot, files)[0]).toMatchObject({
+      shortcut: '!!',
+      bodyHint: 'Why…',
+      props: { due: { insertValue: 'today' }, reviewers: { insertValue: 'current-user' } },
+    })
   })
 })

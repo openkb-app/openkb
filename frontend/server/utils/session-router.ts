@@ -528,6 +528,8 @@ async function filesNotOwnedBy(deps: RouterDeps, carrier: WriteCarrier, actor: A
 /**
  * Routes one edit: authorize → validate → join/start → apply.
  *
+ * `refuseOps` is the caller's own content check; it runs after the gate.
+ *
  * ## The session outlives the call
  *
  * An agent is mid-conversation: it stays in the room between tool calls
@@ -555,11 +557,16 @@ export async function routeAgentEdit(
   carrier: WriteCarrier,
   subject: WriteSubject,
   ops: AgentOps,
+  refuseOps?: (ops: AgentOps) => Promise<void>,
 ): Promise<AgentEditResult> {
   const { nid } = subject
   const key = agentSessionKey(nid, carrier)
   const held = await heldAgentSession(key)
   const actor = held?.actor ?? await authorizeSessionWrite(deps, carrier, subject)
+  // After the gate: a refusal must not tell a caller without access what the page holds.
+  if (refuseOps) {
+    await refuseOps(ops)
+  }
 
   // Validate before joining: a rejected op must not leave a bot flickering in
   // the presence strip, and must never be half-applied.

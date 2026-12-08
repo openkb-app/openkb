@@ -8,9 +8,12 @@
  * (ADR 0025). This file holds the types and the runtime helpers.
  * See docs/comark-components.md.
  */
+import { getLocalTimeZone, today } from '@internationalized/date'
 import type { AnyExtension } from '@tiptap/core'
 import type { Component } from 'vue'
 import { comarkComponentDeclarations as generatedDeclarations } from '#okb-comark-components'
+import { checkPropValue } from './comark-prop-types'
+import type { ComarkPropSchema, UserRef } from './comark-prop-types'
 
 /** The kinds a stored prop may have. */
 export type ComarkPropKind = 'string' | 'enum' | 'number' | 'boolean'
@@ -21,6 +24,8 @@ export interface ComarkPropMeta<T = unknown> {
   label?: string
   /** The value the prop starts with when the component is inserted. */
   example?: string | number | boolean
+  /** A value computed when the component is inserted: `today` for an `IsoDate`, `current-user` for `UserRefs`. */
+  insertValue?: 'today' | 'current-user'
   /** A label per enum value. */
   enumLabels?: Partial<Record<Extract<NonNullable<T>, string>, string>>
   /** An icon per enum value, shown beside its label. */
@@ -38,6 +43,10 @@ export interface ComarkComponentMeta<P = Record<string, unknown>> {
   icon?: string
   /** The body text a component with a slot is inserted with. */
   placeholder?: string
+  /** The hint an empty body shows in the editor. */
+  bodyHint?: string
+  /** Typed at the start of an empty line and followed by a space, it inserts the component, e.g. `<>`. */
+  shortcut?: string
   props?: { [K in keyof P]?: ComarkPropMeta<P[K]> }
 }
 
@@ -49,6 +58,8 @@ export interface ComarkPropDeclaration extends ComarkPropMeta<string> {
   default?: string | number | boolean
   /** The prop carries the JSDoc tag `@notIndexed`: its value stays out of the search index. */
   notIndexed?: true
+  /** The value's JSON Schema: from a type of `comark-prop-types.ts`, merged with the JSDoc tag `@schema {…}`. */
+  schema?: ComarkPropSchema
   enumLabels?: Record<string, string>
   enumIcons?: Record<string, string>
 }
@@ -61,10 +72,20 @@ export interface ComarkComponentDeclaration extends Omit<ComarkComponentMeta, 'p
   props: Record<string, ComarkPropDeclaration>
   /** Whether the component has a default slot: the body of a block, the label of a chip. */
   slot: boolean
-  /** The text props the component renders in a slot of the same name: the editor edits them in place. */
+  /**
+   * The props the component renders in a slot of the same name: the editor
+   * edits them in place, in prop order. The first is where the caret lands on
+   * insert; Tab walks the rest, then the body.
+   */
   propsEditedInPlace: string[]
   /** Whether it is a chip in running text (`components/comark/inline/`). */
   inline: boolean
+}
+
+/** What an insert-time value is computed from. */
+export interface ComarkInsertContext {
+  /** The account that inserts the component; `null` before it is known. */
+  user: UserRef | null
 }
 
 /** What a `<Name>.editor.ts` default-exports: the component's editor code. */
@@ -145,8 +166,10 @@ export function readStoredPropValue(prop: ComarkPropDeclaration, value: unknown)
     }
     case 'boolean':
       return value === true || value === 'true' || value === ''
-    default:
-      return typeof value === 'string' ? value : String(value)
+    default: {
+      const text = typeof value === 'string' ? value : String(value)
+      return prop.schema && checkPropValue(prop.schema, text) !== null ? defaultAttributeOfProp(prop) : text
+    }
   }
 }
 
@@ -164,6 +187,31 @@ export function readBooleanPropBindings<T extends Record<string, unknown>>(decla
   return read as T
 }
 
+/** Why a set prop value is refused: outside its enum, or against its schema; `null` when it is taken. */
+function propValueError(prop: ComarkPropDeclaration, value: string): string | null {
+  if (prop.kind === 'enum' && !prop.values?.includes(value)) {
+    return `is not one of ${(prop.values ?? []).join(', ')}`
+  }
+  return prop.schema ? checkPropValue(prop.schema, value) : null
+}
+
+/** Why each stored prop value of a component is refused, as `prop "value" reason`; empty when none is. */
+export function componentPropErrors(declaration: ComarkComponentDeclaration, props: Record<string, unknown>): string[] {
+  return Object.entries(declaration.props).flatMap(([name, prop]) => {
+    const value = props[name]
+    if (value === undefined || value === null || value === '') {
+      return []
+    }
+    const reason = propValueError(prop, String(value))
+    return reason ? [`${name} "${String(value)}" ${reason}`] : []
+  })
+}
+
+/** Today's date in the browser's time zone, as ISO `YYYY-MM-DD`. */
+export function todayIsoDate(): string {
+  return today(getLocalTimeZone()).toString()
+}
+
 /** The node attributes of a component's stored props, read off its markdown props. */
 export function readNodeAttributesFromProps(declaration: ComarkComponentDeclaration, props: Record<string, unknown>): Record<string, unknown> {
   const read = readBooleanPropBindings(declaration, props)
@@ -172,12 +220,12 @@ export function readNodeAttributesFromProps(declaration: ComarkComponentDeclarat
 
 /**
  * The markdown props of a component's node attributes, as comark writes them:
- * unset, empty and false values are not written, a true boolean is the
- * binding `:name="true"` comark writes as a bare `name`.
+ * unset, empty, false and schema-refused values are not written, a true
+ * boolean is the binding `:name="true"` comark writes as a bare `name`.
  */
 export function writePropsFromNodeAttributes(declaration: ComarkComponentDeclaration, attrs: Record<string, unknown>): Record<string, string | number> {
-  return Object.fromEntries(Object.keys(declaration.props)
-    .map(name => [name, attrs[name]] as const)
+  return Object.fromEntries(Object.entries(declaration.props)
+    .map(([name, prop]) => [name, prop.schema && typeof attrs[name] === 'string' && checkPropValue(prop.schema, attrs[name]) !== null ? null : attrs[name]] as const)
     .filter((entry): entry is readonly [string, string | number | true] => entry[1] !== null && entry[1] !== undefined && entry[1] !== '' && entry[1] !== false)
     .map(([name, value]) => value === true ? [`:${name}`, 'true'] : [name, value]))
 }

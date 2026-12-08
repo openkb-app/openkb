@@ -1,9 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest'
-import type { Editor } from '@tiptap/core'
+import { Editor } from '@tiptap/core'
 import type { Node as ProseNode } from '@tiptap/pm/model'
 import { createHandlers } from '@nuxt/ui/utils/editor'
-import { editorSchema } from '../../server/utils/editor-schema'
-import { comarkHandlers, insertToolbarItem, slashItems, tableBubbleItems, tableOpItems, tableToolbarItem } from './menu-items'
+import { buildCommitSchemaExtensions, editorSchema } from '../../server/utils/editor-schema'
+import { comarkHandlers, insertToolbarItem, slashItems, slashItemsAtCaret, tableBubbleItems, tableOpItems, tableToolbarItem } from './menu-items'
 import { takeLinkSelection } from './doc-link-selection'
 import { insertedComponentMeta } from '#shared/utils/comark-components'
 
@@ -89,27 +90,49 @@ describe('the callout insert', () => {
     expect(callouts[0]).toMatchObject({ kind: 'comarkComponent', label: 'Callout', icon: 'i-lucide-info' })
   })
 
-  it('inserts an info callout with its starting words, the transaction marked as a menu insert', () => {
-    const inserted: unknown[] = []
-    const meta: Record<string, unknown> = {}
-    const chain = {
-      focus: () => chain,
-      insertContent: (content: unknown) => {
-        inserted.push(content)
-        return chain
-      },
-      setMeta: (key: string, value: unknown) => {
-        meta[key] = value
-        return chain
-      },
-    }
-    comarkHandlers.comarkComponent!.execute({ chain: () => chain } as unknown as Editor, { component: 'callout' })
-    expect(inserted).toEqual([{
+  it('inserts an info callout with its starting words, the caret in its body, the transaction marked as a menu insert', () => {
+    const editor = new Editor({ extensions: buildCommitSchemaExtensions(), content: '<p></p>' })
+    const metas: unknown[] = []
+    editor.on('transaction', ({ transaction }) => metas.push(transaction.getMeta(insertedComponentMeta)))
+    comarkHandlers.comarkComponent!.execute(editor, { component: 'callout' })
+    expect(editor.getJSON().content![0]).toMatchObject({
       type: 'callout',
       attrs: { type: 'info' },
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'New callout — type here.' }] }],
-    }])
-    expect(meta).toEqual({ [insertedComponentMeta]: 'callout' })
+    })
+    expect(editor.state.selection.$from.node(-1).type.name).toBe('callout')
+    expect(metas).toContain('callout')
+    editor.destroy()
+  })
+})
+
+describe('a component menu entry', () => {
+  it('is disabled with the caret in a table cell, and enabled outside the table', () => {
+    const cell = { type: 'tableCell', content: [{ type: 'paragraph' }] }
+    const table = { type: 'table', content: [{ type: 'tableRow', content: [cell] }] }
+    const editor = new Editor({ extensions: buildCommitSchemaExtensions(), content: { type: 'doc', content: [table, { type: 'paragraph' }] } })
+    editor.commands.setTextSelection(4)
+    expect(comarkHandlers.comarkComponent!.isDisabled!(editor, { component: 'callout' })).toBe(true)
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+    expect(comarkHandlers.comarkComponent!.isDisabled!(editor, { component: 'callout' })).toBe(false)
+    editor.destroy()
+  })
+
+  it('is left out of the slash menu in a table cell, the other rows stay', () => {
+    const cell = { type: 'tableCell', content: [{ type: 'paragraph' }] }
+    const table = { type: 'table', content: [{ type: 'tableRow', content: [cell] }] }
+    // The handlers answer through computeds, so each caret gets an editor of its own.
+    const kindsAtCaret = (caret: (editor: Editor) => number) => {
+      const editor = new Editor({ extensions: buildCommitSchemaExtensions(), content: { type: 'doc', content: [table, { type: 'paragraph' }] } })
+      editor.commands.setTextSelection(caret(editor))
+      const kinds = slashItemsAtCaret(editor).flat().map(item => 'kind' in item ? item.kind : item.label)
+      editor.destroy()
+      return kinds
+    }
+    const inCell = kindsAtCaret(() => 4)
+    expect(inCell).not.toContain('comarkComponent')
+    expect(inCell).toEqual(expect.arrayContaining(['heading', 'Comark', 'fence']))
+    expect(kindsAtCaret(editor => editor.state.doc.content.size - 1)).toEqual(slashItems.flat().map(item => 'kind' in item ? item.kind : item.label))
   })
 })
 
@@ -117,21 +140,14 @@ describe('the infobox insert', () => {
   it('takes its row and starting values from its defineComarkComponent() call, with no .editor.ts', () => {
     expect(slashItems.flat().find(item => 'component' in item && item.component === 'infobox'))
       .toMatchObject({ kind: 'comarkComponent', label: 'Infobox', icon: 'i-lucide-square', description: 'Titled bordered box' })
-    const inserted: unknown[] = []
-    const chain = {
-      focus: () => chain,
-      insertContent: (content: unknown) => {
-        inserted.push(content)
-        return chain
-      },
-      setMeta: () => chain,
-    }
-    comarkHandlers.comarkComponent!.execute({ chain: () => chain } as unknown as Editor, { component: 'infobox' })
-    expect(inserted).toEqual([{
+    const editor = new Editor({ extensions: buildCommitSchemaExtensions(), content: '<p></p>' })
+    comarkHandlers.comarkComponent!.execute(editor, { component: 'infobox' })
+    expect(editor.getJSON().content![0]).toMatchObject({
       type: 'infobox',
       attrs: { title: 'Info' },
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'New infobox — set a title above and edit text here.' }] }],
-    }])
+    })
+    editor.destroy()
   })
 })
 
@@ -146,7 +162,7 @@ describe('the block inserts', () => {
     'heading', 'heading', 'bulletList', 'orderedList', 'taskList', 'table',
     'codeBlock', 'horizontalRule', 'image', 'attachment', 'docLink', 'cite',
     '— Comark',
-    'callout', 'details', 'infobox', 'fence', 'fence',
+    'callout', 'decision', 'details', 'infobox', 'fence', 'fence',
     '— Embed',
     'htmlEmbed', 'pdfEmbed',
   ]

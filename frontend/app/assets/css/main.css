@@ -559,6 +559,21 @@ body {
   outline-offset: 2px;
 }
 
+/* An empty component body's hint: its only line, empty (editor/component-fields.ts); takes no room of its own.
+   ProseMirror widgets beside the line do not count. */
+.ProseMirror [data-okb-body] > .okb-empty-line:nth-child(1 of :not(.ProseMirror-widget)):nth-last-child(1 of :not(.ProseMirror-widget))::before {
+  content: var(--okb-body-hint);
+  float: left;
+  height: 0;
+  color: var(--ui-text-dimmed);
+  pointer-events: none;
+}
+
+/* An empty component body takes no room while the caret is outside the component: the read view has none. */
+.okb-component-node-view:not(.okb-caret-inside) :has(> [data-okb-body] > .okb-empty-line:nth-child(1 of :not(.ProseMirror-widget)):nth-last-child(1 of :not(.ProseMirror-widget))) {
+  display: none;
+}
+
 /* Editor content (TipTap ProseMirror view). The table is `okb-prose`'s, in both
    modes; these rules add what only an editable table has, and drop the
    decorative bullet Nuxt UI's `list-disc` puts next to a task-item checkbox. */

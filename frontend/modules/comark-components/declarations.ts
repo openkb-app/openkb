@@ -8,6 +8,8 @@ import { basename, join } from 'node:path'
 import { createCheckerByJson } from 'vue-component-meta'
 import type { ComponentMeta, PropertyMeta } from 'vue-component-meta'
 import type { ComarkComponentDeclaration, ComarkComponentMeta, ComarkPropDeclaration, ComarkPropMeta } from '../../shared/utils/comark-components.ts'
+import { comarkPropTypeSchemas, unknownPropChecks } from '../../shared/utils/comark-prop-types.ts'
+import type { ComarkPropSchema } from '../../shared/utils/comark-prop-types.ts'
 import { COMARK_COMPONENT_MACRO, readComarkComponentMacro } from './macro.ts'
 
 /** One comark component file found in a layer: its tag, file and whether it is a chip. */
@@ -70,6 +72,24 @@ function parsePropDefault(value: string | undefined): string | number | boolean 
   }
 }
 
+/** The JSON Schema of a prop's `@schema {…}` tag; throws, naming component and prop, on invalid JSON. */
+function parseSchemaTag(component: string, prop: PropertyMeta): ComarkPropSchema | undefined {
+  const text = prop.tags.find(tag => tag.name === 'schema')?.text
+  if (text === undefined) {
+    return undefined
+  }
+  try {
+    const parsed = JSON.parse(text)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed
+    }
+  }
+  catch {
+    // Reported below.
+  }
+  throw new Error(`${component}: prop "${prop.name}" has a @schema tag that is no JSON object`)
+}
+
 /** Maps one stored prop's type onto a supported kind; throws, naming component and prop, on any other type. */
 export function declarePropOfComponent(component: string, prop: PropertyMeta): ComarkPropDeclaration {
   const schema = prop.schema
@@ -83,6 +103,19 @@ export function declarePropOfComponent(component: string, prop: PropertyMeta): C
   if (prop.tags.some(tag => tag.name === 'notIndexed')) {
     declaration.notIndexed = true
   }
+  const typeName = options.length === 1 && typeof options[0] === 'object' ? options[0].type : undefined
+  const typeSchema = typeName ? comarkPropTypeSchemas[typeName] : undefined
+  const tagSchema = parseSchemaTag(component, prop)
+  if (typeSchema || tagSchema) {
+    declaration.schema = { ...typeSchema, ...tagSchema }
+    const unknownChecks = unknownPropChecks(declaration.schema)
+    if (unknownChecks.length > 0) {
+      throw new Error(`${component}: prop "${prop.name}" has an unknown portable-check ${unknownChecks.join(', ')}`)
+    }
+  }
+  if (typeSchema) {
+    return declaration
+  }
   if (options.length > 0 && options.every(option => typeof option === 'string' && /^".*"$/.test(option))) {
     return { ...declaration, kind: 'enum', values: options.map(option => JSON.parse(option as string) as string) }
   }
@@ -95,14 +128,14 @@ export function declarePropOfComponent(component: string, prop: PropertyMeta): C
   if (options.length === 1 && options[0] === 'boolean') {
     return { ...declaration, kind: 'boolean' }
   }
-  throw new Error(`${component}: prop "${prop.name}" has type ${prop.type}; a stored prop is a string, an enum, a number or a boolean (mark a prop the server fills with @render)`)
+  throw new Error(`${component}: prop "${prop.name}" has type ${prop.type}; a stored prop is a string, an enum, a number, a boolean or a type of shared/utils/comark-prop-types.ts (mark a prop the server fills with @render)`)
 }
 
 /** The keys the macro's argument takes. */
-const COMPONENT_META_KEYS: string[] = ['label', 'description', 'icon', 'placeholder', 'props'] satisfies (keyof ComarkComponentMeta)[]
+const COMPONENT_META_KEYS: string[] = ['label', 'description', 'icon', 'placeholder', 'bodyHint', 'shortcut', 'props'] satisfies (keyof ComarkComponentMeta)[]
 
 /** The keys each prop's metadata takes. */
-const PROP_META_KEYS: string[] = ['label', 'example', 'enumLabels', 'enumIcons'] satisfies (keyof ComarkPropMeta)[]
+const PROP_META_KEYS: string[] = ['label', 'example', 'insertValue', 'enumLabels', 'enumIcons'] satisfies (keyof ComarkPropMeta)[]
 
 /**
  * Throws, naming the component, on a key the macro does not take: on the
@@ -116,7 +149,7 @@ function assertKnownMacroKeys(component: string, macro: ComarkComponentMeta, pro
       unknownKeys.push(`props.${name}`)
       continue
     }
-    const unknownPropKeys = Object.keys(meta).filter(key => !PROP_META_KEYS.includes(key))
+    const unknownPropKeys = Object.keys(meta ?? {}).filter(key => !PROP_META_KEYS.includes(key))
     unknownKeys.push(...unknownPropKeys.map(key => `props.${name}.${key}`))
   }
   if (unknownKeys.length > 0) {
@@ -140,9 +173,8 @@ export function declareComarkComponent(entry: ComarkComponentFile, meta: Compone
   for (const prop of meta.props.filter(prop => !prop.global && !prop.tags.some(tag => tag.name === 'render'))) {
     declaration.props[prop.name] = declarePropOfComponent(component, prop)
   }
-  declaration.propsEditedInPlace = meta.slots
-    .map(slot => slot.name)
-    .filter(name => declaration.props[name]?.kind === 'string')
+  const slotNames = new Set(meta.slots.map(slot => slot.name))
+  declaration.propsEditedInPlace = Object.keys(declaration.props).filter(name => slotNames.has(name))
   if (!macro) {
     return declaration
   }
@@ -171,6 +203,7 @@ export function readComarkComponentDeclarations(rootDir: string, entries: Comark
       target: 'ESNext',
       jsx: 'preserve',
       skipLibCheck: true,
+      stableTypeOrdering: true,
       paths: {
         '#shared': ['./shared'],
         '#shared/*': ['./shared/*'],

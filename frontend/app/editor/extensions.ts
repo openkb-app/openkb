@@ -13,6 +13,7 @@ import { OkbOrderedList } from './nodes/ordered-list'
 import CodeBlockNodeView from '../components/CodeBlockNodeView.vue'
 import ComponentNodeView from '../components/ComponentNodeView.vue'
 import { CaretMemory } from './cite-insert'
+import { ComponentFields } from './component-fields'
 import { CiteNumbers } from './cite-numbers'
 import { codeHighlightPlugin } from './code-highlight'
 import { fenceErrorPlugin } from './fence-error'
@@ -73,6 +74,7 @@ function buildComarkComponentEditorExtensions(): AnyExtension[] {
 export function buildEditorExtensions() {
   return [
     SelectionKeydownSync,
+    ComponentFields,
     CaretMemory,
     DocLinkSelection,
     LinkOpen,

@@ -6,10 +6,9 @@ import { handlersAnsweringThroughComputeds } from '~/editor/toolbar-answers'
 import { insertPageFile, selectedEmbed } from '~/editor/page-file-insert'
 import { recordLinkSelection } from '~/editor/doc-link-selection'
 import { BUBBLE_REQUEST_KEY } from '~/editor/link-target'
-import { comarkEditorParts } from '#okb-comark-editor-parts'
+import { hasMenuEntry, inTableCell, insertComponentAtCaret } from '~/editor/component-fields'
 import { CITATION_TAG } from '#shared/utils/citations'
-import { defaultAttributeOfProp, insertedComponentMeta, labelOfComarkComponent, listBlockComponentDeclarations } from '#shared/utils/comark-components'
-import type { ComarkComponentDeclaration } from '#shared/utils/comark-components'
+import { labelOfComarkComponent, listBlockComponentDeclarations } from '#shared/utils/comark-components'
 import { FENCES, fenceFor } from '#shared/utils/fences'
 
 interface ComponentCmd { component?: string }
@@ -150,9 +149,13 @@ export const comarkHandlers: Record<string, EditorHandler> = {
     canExecute: editor => editor.can().insertContent(''),
     execute: (editor, cmd) => {
       const declaration = listBlockComponentDeclarations().find(d => d.tag === (cmd as ComponentCmd)?.component)
-      return declaration ? editor.chain().focus().insertContent(insertedComponentNode(declaration)).setMeta(insertedComponentMeta, declaration.tag) : editor.chain()
+      if (declaration) {
+        insertComponentAtCaret(editor, declaration)
+      }
+      return editor.chain()
     },
     isActive: (editor, cmd) => editor.isActive((cmd as ComponentCmd)?.component ?? ''),
+    isDisabled: editor => inTableCell(editor.state),
   },
   // A fence component's block, started from its template so the preview has
   // something to draw.
@@ -246,21 +249,10 @@ export const comarkHandlers: Record<string, EditorHandler> = {
   },
 }
 
-/** The node a block component is inserted as: each prop's example or default, and the placeholder as its body. */
-function insertedComponentNode(declaration: ComarkComponentDeclaration) {
-  const attrs = Object.fromEntries(Object.entries(declaration.props).map(([name, prop]) => [name, prop.example ?? defaultAttributeOfProp(prop)]))
-  const body = declaration.placeholder ? [{ type: 'text', text: declaration.placeholder }] : undefined
-  return {
-    type: declaration.tag,
-    attrs,
-    ...(declaration.slot ? { content: [{ type: 'paragraph', ...(body ? { content: body } : {}) }] } : {}),
-  }
-}
-
 /** The slash-menu rows of the block components, in tag order; an editor part's `menu: false` leaves one out. */
 function componentMenuItems() {
   return listBlockComponentDeclarations()
-    .filter(declaration => comarkEditorParts[declaration.tag]?.menu !== false)
+    .filter(hasMenuEntry)
     .map(declaration => ({
       kind: 'comarkComponent',
       component: declaration.tag,
@@ -303,6 +295,18 @@ export const slashItems = [[
   { kind: 'htmlEmbed', label: 'HTML embed', icon: 'i-lucide-file-code', description: 'Show an HTML file in the page, sandboxed' },
   { kind: 'pdfEmbed', label: 'PDF embed', icon: 'i-lucide-file-text', description: 'Show a PDF in the page' },
 ]]
+
+/**
+ * The slash menu's rows at the caret. A row its handler disables there is
+ * left out: the suggestion menu shows a disabled row greyed, but Enter still
+ * runs it.
+ */
+export function slashItemsAtCaret(editor: Editor) {
+  return slashItems.map(group => group.filter((item) => {
+    const handler = 'kind' in item && item.kind ? editorHandlers[item.kind] : undefined
+    return !handler?.isDisabled?.(editor, item)
+  }))
+}
 
 /**
  * The (+) menu on the formatting toolbar: the slash menu's list as a dropdown,

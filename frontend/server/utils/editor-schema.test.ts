@@ -23,7 +23,7 @@ import { buildEditorExtensions } from '../../app/editor/extensions'
 const EXPECTED_NODES = [
   'doc', 'paragraph', 'text', 'heading', 'blockquote', 'codeBlock',
   'bulletList', 'orderedList', 'listItem', 'hardBreak', 'horizontalRule',
-  'image', 'attachment', 'attachmentInline', 'embed', 'mention', 'docLink', 'citation', 'callout', 'infobox', 'details',
+  'image', 'attachment', 'attachmentInline', 'embed', 'mention', 'docLink', 'citation', 'callout', 'infobox', 'details', 'decision',
   'table', 'tableRow', 'tableHeader', 'tableCell', 'taskList', 'taskItem',
 ].sort()
 

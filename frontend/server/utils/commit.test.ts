@@ -103,6 +103,13 @@ describe('serializeYDoc', () => {
     expect(await serializeYDoc(seed(DOC_FENCES))).toBe('::callout{type="warning"}\nheads up\n\n  :::infobox{title="Note"}\n  inner\n  :::\n::')
   })
 
+  it('leaves out a component prop its schema refuses, as an editor peer wrote it', async () => {
+    const doc = seed({ type: 'doc', content: [
+      { type: 'decision', attrs: { title: 'Ship', status: 'accepted', date: '0202-11-20', owner: 'adfasdf' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Weekly.' }] }] },
+    ] })
+    expect(await serializeYDoc(doc)).toBe('::decision{title="Ship" status="accepted"}\nWeekly.\n::')
+  })
+
   it('code block language + mention (uid round-trips)', async () => {
     expect(await serializeYDoc(seed(DOC_CODE_MENTION))).toBe('```ts\nconst x = 1\n```\n\nhi :mention[alice]{uid="5"}')
   })

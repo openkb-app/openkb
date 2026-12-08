@@ -44,6 +44,8 @@ everything else is pure re-formatting.
 | F26 | Soft-broken lines of a list item's first paragraph | Not indented (lazy continuation); comark reads them as the same paragraph |
 | F27 | A component alone in a paragraph, heading or table cell (a lone page link, mention, citation, inline file or file image) | Inline form (`:doc[Page]{nid="7"}`, `:image{…}`), not a block fence: comark picks the fence by text siblings only |
 | F28 | Spaces at the edge of a bold, italic or strike run (`<strong>bold </strong>`, a space typed after a bold link, a mark split by an inline link) | Written outside the run (`**bold** :attachment[…]`): comark trims the mark's content. Spaces inside an inline code at the run's edge stay in the code (`**` x`**`) |
+| F29 | A component's enum prop left out (`::callout`, `::decision{title="…"}`) | Written with its default (`type="info"`, `status="proposed"`): the editor node holds the default |
+| F30 | A typed component prop its schema refuses (`::decision{date="31.12.2012" owner="adfasdf"}`) | Left out: the editor node loads it unset (`shared/utils/comark-prop-types.ts`) |
 
 ## Structural transforms (content preserved, shape changed)
 

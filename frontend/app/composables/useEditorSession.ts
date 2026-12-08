@@ -40,7 +40,7 @@ import {
 import { mapEditorItems } from '@nuxt/ui/utils/editor'
 import { approvalStanding, blockMenuItems, NO_BLOCK_MENU, type BlockMenuNode } from '~/editor/block-menu'
 import { parseMarkdownToJson, preloadMarkdownRenderer, serializeDocToMarkdown } from '~/comark/markdown-engine'
-import { comarkHandlers, editorHandlers, imageSizeItem, insertToolbarItem, slashItems, tableBubbleItems, tableToolbarItem } from '~/editor/menu-items'
+import { comarkHandlers, editorHandlers, imageSizeItem, insertToolbarItem, slashItems, slashItemsAtCaret, tableBubbleItems, tableToolbarItem } from '~/editor/menu-items'
 import { useDocLinkSearch } from '~/composables/useDocLinkSearch'
 import { caretInBlock } from '~/editor/cite-insert'
 import type { WritableComputedRef } from 'vue'
@@ -1249,6 +1249,11 @@ export async function useEditorSession(
   // Formatting toolbar, in two halves so the collapse can drop the second one
   // and leave B · I · ＋. Core survives every width; extended (headings, lists,
   // quote, image, table) yields first.
+  /** The slash menu's rows where the caret is. */
+  const slashMenuItems = computed(() => {
+    const editor = editorRef.value?.editor
+    return editor ? slashItemsAtCaret(editor) : slashItems
+  })
   const toolbarItems = [
     [
       { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': 'Bold', tooltip: { text: 'Bold' } },
@@ -1424,7 +1429,7 @@ export async function useEditorSession(
     me,
     goToBlock,
     extensions,
-    slashItems,
+    slashMenuItems,
     editorHandlers,
     historyItems,
     blockMenu,

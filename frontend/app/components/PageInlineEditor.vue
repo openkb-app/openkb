@@ -55,7 +55,7 @@ const emojis = emoji.emojiPresentationItems(emoji.withShortcodeAliases(emoji.emo
 
 const {
   editorRef, extensions, editorHandlers,
-  slashItems, bubbleItems, embedBubbleItems,
+  slashMenuItems, bubbleItems, embedBubbleItems,
   mentionQuery, mentionItems,
   docItems, searchDocs, docLabel, resolveTarget, pageFiles, editorPageFiles,
   blockMenu, hoveredBlock, openBlockMenu, closeBlockMenu, onBlockMenuCloseAutoFocus,
@@ -346,7 +346,7 @@ const dragHandleOptions = {
             </UDropdownMenu>
           </div>
         </UEditorDragHandle>
-        <UEditorSuggestionMenu :editor="editor" :items="slashItems" />
+        <UEditorSuggestionMenu :editor="editor" :items="slashMenuItems" />
         <!-- - Matches shortcodes, not tags, as GitHub and Slack do.
              - Opens after two characters or a one-character shortcode (`:x`), so Enter after `:` or `:D` still splits the block.
              - Never opens in code. -->

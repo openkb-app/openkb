@@ -1,6 +1,8 @@
 import type { H3Event } from 'h3'
 import { createError, getHeader } from 'h3'
 import { findKbPageByPath } from './drupal'
+import { fetchAccounts } from './account-names'
+import { asCollabServer } from './collab-identity'
 import { useAgentRouter } from './hocuspocus'
 import {
   AgentOpsError,
@@ -15,6 +17,7 @@ import { StaleBlockError, type AgentOps } from './agent-peer'
 import { decodePageEntities, encodePageEntities } from './comark-entities'
 import { encodeDataImageUris } from './comark-data-uri'
 import { fenceErrors } from './fences'
+import { componentPropErrorsOfMarkdown, type UserRefLookup } from './component-props'
 
 /**
  * The MCP write tools' front door to the session router: the Bearer token
@@ -82,8 +85,10 @@ export async function joinWriteSession(event: H3Event, subject: WriteSubject): P
  * parser reads as its text, and the markdown a conflict hands back for the
  * retry comes home as characters.
  *
- * A fence component's source that does not parse is refused here too, before
- * anything is written: an agent hears the line and column to fix.
+ * A fence component's source that does not parse is refused here too, after
+ * the access gate and before anything is written: an agent hears the line and
+ * column to fix. So is a component prop its schema refuses, e.g. a decision's
+ * date that is no date or an owner who is no site user.
  */
 export async function routeWrite(
   event: H3Event,
@@ -91,9 +96,9 @@ export async function routeWrite(
   ops: AgentOps,
 ): Promise<AgentEditResult> {
   const encoded = encodeContent(ops)
-  await refuseInvalidFences(encoded)
+  const refuseOps = (checked: AgentOps) => refuseInvalidComponents(subject, checked)
   try {
-    return await routeAgentEdit(useAgentRouter(), writeCarrier(event), subject, encoded)
+    return await routeAgentEdit(useAgentRouter(), writeCarrier(event), subject, encoded, refuseOps)
   }
   catch (err) {
     if (err instanceof StaleBlockError) throw decodeConflicts(err)
@@ -101,14 +106,26 @@ export async function routeWrite(
   }
 }
 
-/** Per-op messages for every refused fence component, as `blocks[i]`. */
-async function refuseInvalidFences(ops: AgentOps): Promise<void> {
+/** Per-op messages for every refused fence component and component prop, as `blocks[i]`. */
+async function refuseInvalidComponents(subject: WriteSubject, ops: AgentOps): Promise<void> {
+  let stored: Promise<string> | undefined
+  const lookup: UserRefLookup = {
+    findUsers: uids => asCollabServer(auth => fetchAccounts(auth, { uids })),
+    storedMarkdown: () => {
+      stored ??= useAgentRouter().fetchBody(subject.nid).then(body => body ?? '')
+      return stored
+    },
+  }
   const errors: Record<string, string[]> = {}
   for (const [i, op] of (ops.blocks ?? []).entries()) {
-    const messages = await fenceErrors(op.markdown)
-    if (messages.length > 0) errors[`blocks[${i}]`] = messages
+    const messages = [...await fenceErrors(op.markdown), ...await componentPropErrorsOfMarkdown(op.markdown, lookup)]
+    if (messages.length > 0) {
+      errors[`blocks[${i}]`] = messages
+    }
   }
-  if (Object.keys(errors).length > 0) throw new AgentOpsError(errors)
+  if (Object.keys(errors).length > 0) {
+    throw new AgentOpsError(errors)
+  }
 }
 
 /** A conflict is re-applied by whoever reads it, so it crosses as text. */

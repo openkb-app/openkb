@@ -434,6 +434,25 @@ describe('routeAgentEdit', () => {
     expect(await serializeYDoc(doc)).toBe(`before {#${SEED_BLOCK}}`)
   })
 
+  it('checks the content only after the access gate', async () => {
+    deps = { ...deps, ...gate(AGENT, false) }
+    const refuseOps = vi.fn(async () => {
+      throw new AgentOpsError({ 'blocks[0]': ['owner names no site user'] })
+    })
+    await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { blocks: [{ id: SEED_BLOCK, markdown: 'after' }] }, refuseOps))
+      .rejects.toMatchObject({ denial: 'access' })
+    expect(refuseOps).not.toHaveBeenCalled()
+  })
+
+  it('refuses content its check refuses — before joining', async () => {
+    const refuseOps = vi.fn(async () => {
+      throw new AgentOpsError({ 'blocks[0]': ['owner names no site user'] })
+    })
+    await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { blocks: [{ id: SEED_BLOCK, markdown: 'after' }] }, refuseOps))
+      .rejects.toBeInstanceOf(AgentOpsError)
+    expect(deps.host.openDirectConnection).not.toHaveBeenCalled()
+  })
+
   it('fills an empty headless body from Drupal before a fields-only write', async () => {
     // Server-side seeding leaves the fragment empty (a browser peer hydrates
     // it). Without this the commit would serialize a blank document and hand

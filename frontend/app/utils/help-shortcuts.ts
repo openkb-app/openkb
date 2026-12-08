@@ -71,13 +71,17 @@ export const editorShortcuts: ShortcutRow[] = [
   { keys: ['meta', 'V'], what: 'Paste the clipboard at the caret. To put copied blocks in as blocks of their own, use “Paste below” in the ⠿ menu' },
   { keys: ['meta', 'K'], what: 'On a link, page link or citation: show where it points, with Open, Change and Remove. On selected words: link them to an address' },
   { keys: ['meta', 'Click'], what: 'Open a link, page link or citation in a new tab. A middle-click does the same' },
-  { keys: ['tab'], what: 'Move into the link bubble while it shows' },
-  { keys: ['escape'], what: 'Leave a picker, keeping what was typed as text. In the link bubble: back to the text' },
+  { keys: ['tab'], what: 'Move into the link bubble while it shows. In a block’s title or field, such as a decision’s status: to the next field, after the last one to the block’s text' },
+  { keys: ['shift', 'tab'], what: 'In a block’s field: to the field before. In a block’s text: to its last field' },
+  { keys: ['enter'], what: 'In a block’s title or field: to the block’s text. On an empty last line of a callout, infobox or decision: leave it, onto a new line below' },
+  { keys: ['arrowup'], what: 'On the first line of a block’s text: up to its title' },
+  { keys: ['backspace'], what: 'At the start of the text of a block with fields: nothing, the block stays' },
+  { keys: ['escape'], what: 'Leave a picker, keeping what was typed as text. In the link bubble: back to the text. In a block’s field: to the block’s text' },
 ]
 
 /** The sequences that open something while typing in the editor. */
 export const typedTriggers: TypedRow[] = [
-  { code: '/', what: 'The block menu: every block this editor inserts — headings, lists, a table, code, a rule, an image, a callout, an infobox, a collapsible section — plus a link to a page and a citation' },
+  { code: '/', what: 'The block menu: every block this editor inserts — headings, lists, a table, code, a rule, an image, a callout, an infobox, a collapsible section, a decision — plus a link to a page and a citation' },
   { code: '[[', what: 'Link to another page. Typing a title offers pages; adding # offers that page’s blocks' },
   { code: '[^', what: 'Cite the source this text comes from: a page, one of its blocks, or a pasted https:// address' },
   { code: '@', what: 'Mention a person' },
@@ -93,6 +97,7 @@ export const markdownRules: TypedRow[] = [
   { code: '> ', what: 'Quote' },
   { code: '```js ', what: 'Code block, in the language named after the fence. Three tildes open one too' },
   { code: '---', what: 'Horizontal rule' },
+  { code: '<> ', what: 'Decision: accepted, dated today, owned by you, the caret in its title. In its owner field: type a name, then arrows and Enter pick; Backspace removes the last' },
   { code: '**bold**', what: 'Bold — two underscores do the same' },
   { code: '*italic*', what: 'Italic — one underscore does the same' },
   { code: '~~strike~~', what: 'Strikethrough' },
