@@ -60,6 +60,8 @@ export const editorShortcuts: ShortcutRow[] = [
   { keys: ['meta', 'shift', '8'], what: 'Bullet list' },
   { keys: ['meta', 'shift', '7'], what: 'Ordered list' },
   { keys: ['meta', 'shift', '9'], what: 'Task list' },
+  { keys: ['tab'], what: 'In a list: indent the item under the one above it' },
+  { keys: ['shift', 'tab'], what: 'In a list: move the item out one level' },
   { keys: ['meta', 'shift', 'B'], what: 'Quote' },
   { keys: ['meta', 'alt', 'C'], what: 'Code block' },
   { keys: ['shift', 'enter'], what: 'Line break inside the block' },
