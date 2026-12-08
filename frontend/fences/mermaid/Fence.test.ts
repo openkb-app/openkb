@@ -37,13 +37,13 @@ afterEach(() => {
 })
 
 describe('the mermaid Fence', () => {
-  it('shows the server SVG, then hands the element to pele with http and https links only', async () => {
+  it('shows the server SVG, then hands the element to pele with http and https links and no images', async () => {
     const { root } = mount({ source: SOURCE, html: SVG })
     expect(root.querySelector('.okb-diagram-canvas > svg[data-server]')).not.toBeNull()
     await vi.waitFor(() => expect(mounts).toHaveLength(1))
     expect(mounts[0]!.source).toBe(SOURCE)
     expect(mounts[0]!.el.classList.contains('okb-diagram-canvas')).toBe(true)
-    expect(mounts[0]!.options).toMatchObject({ linkSchemes: ['http', 'https'], imageSchemes: ['http', 'https'] })
+    expect(mounts[0]!.options).toMatchObject({ linkSchemes: ['http', 'https'], images: false })
   })
 
   it('updates the mounted diagram on a source change', async () => {

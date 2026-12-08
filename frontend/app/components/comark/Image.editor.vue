@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { isRemoteSource, remoteImageLinkParts } from '#shared/utils/comark-tree'
 
 /**
  * The image's editor part (`Image.editor.ts`): the node view of the
  * image node (app/editor/nodes/image.ts). Page-file images (`file`, ADR 0020) carry only the file UUID in
  * the document; the display URL is resolved through /api/files/resolve and
  * kept local — it must never enter the collab doc or the stored markdown.
- * Plain-URL images (`![alt](src)`) render their src directly.
+ * Plain-URL images (`![alt](src)`) render their src directly; one from another
+ * host shows as the link the read page shows (`🖼 alt — host`) and loads nothing.
  *
  * When the node is selected, an alt input edits the embed's alt text.
  *
@@ -22,8 +24,14 @@ const props = defineProps(nodeViewProps)
 
 const fileUuid = computed(() => props.node.attrs.file as string | null)
 const { file, state: fileState } = usePageFile(fileUuid)
-const src = computed(() => (props.node.attrs.src as string | null) ?? file.value?.url)
+// A page-file image shows only its resolved file: a `src` beside `file` (crafted paste, collab peer) is ignored.
+const src = computed(() => fileUuid.value ? file.value?.url : props.node.attrs.src as string | null)
 const alt = computed(() => props.node.attrs.alt as string | null)
+/** A plain-URL image from another host: the link it shows instead. */
+const remote = computed(() => {
+  if (fileUuid.value || !src.value || !isRemoteSource(src.value)) return null
+  return remoteImageLinkParts(src.value, alt.value)
+})
 
 const frame = ref<HTMLElement>()
 /** The width while a handle is dragged, before it is committed. */
@@ -65,8 +73,23 @@ function startResize(event: PointerEvent, side: -1 | 1): void {
     :id="(props.node.attrs.id as string | null) || undefined"
     data-type="image"
   >
+    <p
+      v-if="remote"
+      data-test="remote-image"
+      :class="{ 'rounded-lg ring-2 ring-primary': props.selected }"
+    >
+      <a
+        v-if="remote.href"
+        :href="remote.href"
+        rel="noopener noreferrer nofollow"
+        target="_blank"
+      ><span aria-hidden="true">🖼 </span>{{ remote.words }}</a>
+      <template v-else>
+        🖼 {{ remote.words }}
+      </template>
+    </p>
     <div
-      v-if="src"
+      v-else-if="src"
       ref="frame"
       class="group relative mx-auto w-fit max-w-full"
       :style="width ? { width: `${width}%` } : undefined"

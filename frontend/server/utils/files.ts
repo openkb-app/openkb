@@ -119,11 +119,15 @@ export async function fetchFileOwnerUids(
 }
 
 /**
- * The CSP for our HTML pages: frames load only from the Drupal origin, where
- * page files live. Holds for every navigation of a frame, also one its own
- * document starts, so an HTML embed cannot leave the origin that sandboxes it.
- * `dev` adds `'self'` for the Nuxt DevTools frame.
+ * The CSP for our HTML pages. Frames and images load only from the Drupal
+ * origin, where page files live; images also from the app itself and inline.
+ * - `frame-src` holds for every navigation of a frame, so an HTML embed cannot
+ *   leave the origin that sandboxes it. `dev` adds `'self'` for the Nuxt
+ *   DevTools frame.
+ * - `img-src` is the browser's backstop to the tree passes, which turn a
+ *   remote image into a link (`shared/utils/comark-tree.ts`).
  */
-export function embedFrameSrcPolicy(dev = false): string {
-  return `frame-src ${dev ? '\'self\' ' : ''}${new URL(publicDrupalBaseUrl()).origin}`
+export function pageContentSecurityPolicy(dev = false): string {
+  const drupal = new URL(publicDrupalBaseUrl()).origin
+  return `frame-src ${dev ? '\'self\' ' : ''}${drupal}; img-src 'self' data: blob: ${drupal}`
 }

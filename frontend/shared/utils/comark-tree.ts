@@ -28,6 +28,9 @@
  *   component is held to its declaration instead: its stored props, and a
  *   block component's `b-*` id. The renderer hands what it is given straight
  *   to the DOM.
+ * - Nothing loads from another host: an `img` with a remote source becomes a
+ *   link to it ({@link remoteImageLink}), and every other attribute that loads
+ *   something remote drops ({@link loadsRemote}).
  * - A component nobody has built becomes `unknown`, so a fence can never name
  *   an app component into the page.
  * - With a highlighter, a `pre > code` fence becomes a `code-block` node
@@ -218,6 +221,11 @@ export interface TreeOptions {
    * misreads markers, e.g. `**b***i*` gains a trailing `****`.
    */
   streaming?: boolean
+  /**
+   * Leaves a remote image an `img`, its source dropped, so its alt and title
+   * stay its words. Only for a tree that is read, never rendered: the index.
+   */
+  keepRemoteImageAlt?: boolean
 }
 
 /** One markdown-it inline rule, as its ruler holds it. */
@@ -435,6 +443,7 @@ export async function cleanTree(
     cites: options.resolveCites ? { resolved: cited, numbers: new Map() } : undefined,
     citationChips: options.citationChips,
     allowed: options.allowedHtml,
+    keepRemoteImageAlt: options.keepRemoteImageAlt,
   }
   let clean = cleanChildren(nodes, ctx, false)
   if (options.highlightCode) {
@@ -452,6 +461,9 @@ interface PassContext {
   cites?: { resolved: Record<number, ResolvedCite>, numbers: Map<string, number> }
   citationChips?: readonly CitationChip[]
   allowed?: AllowedHtml
+  keepRemoteImageAlt?: boolean
+  /** Below an `a`, where a link may not nest. */
+  insideLink?: boolean
 }
 
 /**
@@ -478,6 +490,9 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
   // not. A void tag has no children, so the same rule drops it.
   const componentRules = COMPONENT_ATTRIBUTE_RULES.get(tag)
   if (!componentRules && ctx.allowed && !Object.hasOwn(ctx.allowed, tag)) return cleanChildren(children, ctx, inline)
+  if (tag === 'img' && !ctx.keepRemoteImageAlt && isRemoteSource(String(rawProps?.src ?? ''))) {
+    return [remoteImageLink(rawProps, ctx)]
+  }
   const props = allowedProps(plainBindings(tag, rawProps ?? {}), componentRules ?? tagRules(tag, ctx.allowed))
 
   if (tag === DOC_LINK_TAG) return [docLinkNode(props, children, ctx)]
@@ -488,7 +503,8 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
   if (tag === 'a' && props.href === undefined) return [['span', props, ...cleanChildren(children, ctx, true)]]
   if (HTML_ELEMENTS.has(tag)) {
     // A `[1]` inside code is code, not a citation.
-    const inner = tag === 'code' || tag === 'pre' ? { ...ctx, citationChips: undefined } : ctx
+    let inner = tag === 'code' || tag === 'pre' ? { ...ctx, citationChips: undefined } : ctx
+    if (tag === 'a') inner = { ...inner, insideLink: true }
     const element: ComarkNode = [tag, props, ...cleanChildren(children, inner, true)]
     return [isTaskItem(tag, rawProps ?? {}) ? withTaskLabel(element) : element]
   }
@@ -514,6 +530,30 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
     },
     ...inner,
   ]]
+}
+
+/**
+ * A remote image as the link a reader may follow: `🖼 alt — host`. Inside a
+ * link, or for a source that is no safe link, the words only.
+ */
+function remoteImageLink(props: ComarkProps, ctx: PassContext): ComarkNode {
+  const { href, words } = remoteImageLinkParts(String(props.src), props.alt)
+  if (ctx.insideLink || !href) return `🖼 ${words}`
+  return ['a', { href, rel: 'noopener noreferrer nofollow' }, ['span', { 'aria-hidden': 'true' }, '🖼 '], words]
+}
+
+/**
+ * What a remote image shows instead: its alt and host, and its URL where that
+ * is a safe link. The editor shows the same.
+ */
+export function remoteImageLinkParts(src: string, alt: unknown): { href: string | null, words: string } {
+  const url = src.replace(CONTROLS, '')
+  const label = typeof alt === 'string' && alt.trim() !== '' ? alt.trim() : 'Image'
+  const host = URL.canParse(url, 'https://host.invalid') ? new URL(url, 'https://host.invalid').host : ''
+  return {
+    href: host && isSafeAttr('href', url) ? url : null,
+    words: host ? `${label} — ${host}` : label,
+  }
 }
 
 /** A GFM task-list item, by the class comark's own parsing puts on it. */
@@ -1018,11 +1058,16 @@ function collectCitations(nodes: ComarkNode[], out: Map<string, CitationSource>)
   }
 }
 
-/** The words below a node. */
+/** The words below a node, as a screen reader names it: an `aria-hidden` subtree adds none. */
 export function collectText(nodes: ComarkNode[]): string {
   let out = ''
   for (const node of nodes) {
-    out += typeof node === 'string' ? node : collectText(node.slice(2) as ComarkNode[])
+    if (typeof node === 'string') {
+      out += node
+      continue
+    }
+    if (node[1]?.['aria-hidden'] === 'true') continue
+    out += collectText(node.slice(2) as ComarkNode[])
   }
   return out
 }
@@ -1046,7 +1091,15 @@ const RESOLVED_FILE_PROPS = new Set(['url', 'name', 'size', 'mime', 'src'])
 /** Attribute names HTML allows. Anything else cannot be an attribute. */
 const ATTR_NAME = /^[A-Za-z][A-Za-z0-9:_.-]*$/
 
-const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'srcset', 'formaction', 'action', 'poster', 'data'])
+
+/** Attributes that make the browser fetch their URL as the page loads. */
+const LOADING_ATTRS = new Set(['src', 'poster', 'background', 'data', 'xlink:href', 'lowsrc'])
+
+/** Attributes holding a URL: each gets the scheme check. */
+const URL_ATTRS = new Set([...LOADING_ATTRS, 'href', 'srcset'])
+
+/** Attributes that send a request on a click or a submit, to a URL the reader does not see. */
+const SENDING_ATTRS = new Set(['ping', 'action', 'formaction'])
 
 /** Schemes that execute or smuggle markup. Images are the one data: exception. */
 const UNSAFE_SCHEME = /^(javascript|vbscript|data):/i
@@ -1064,13 +1117,40 @@ export function isDataImage(url: string): boolean {
 }
 
 /**
- * The floor under the format's list: nothing here may script the page. A
- * `:`-name carries an expression the renderer evaluates and `as` names the
+ * Whether a URL loads from another host: it names a scheme or starts with two
+ * slashes (`\\` counts, as the URL parser reads it). A relative URL and a
+ * `data:` image stay on the page's own origin.
+ */
+export function isRemoteSource(url: string): boolean {
+  const value = url.replace(CONTROLS, '')
+  if (isDataImage(value)) return false
+  return /^[a-z][a-z0-9+.-]*:/i.test(value) || /^[\\/]{2}/.test(value)
+}
+
+
+/** CSS that fetches: `url(…)`, `image-set(…)`, `src(…)`, or an escape that could spell them. */
+const LOADING_CSS = /url\(|image-set\(|src\(|\\/i
+
+/**
+ * Whether an attribute would fetch from another host. `srcset` is never
+ * checked candidate by candidate: it drops.
+ */
+function loadsRemote(key: string, value: unknown): boolean {
+  const name = key.toLowerCase()
+  if (name === 'srcset') return true
+  if (name === 'style') return LOADING_CSS.test(String(value))
+  return LOADING_ATTRS.has(name) && isRemoteSource(String(value))
+}
+
+/**
+ * The floor under the format's list: nothing here may script the page or
+ * send a request on a click ({@link SENDING_ATTRS}). A `:`-name carries an expression the renderer evaluates and `as` names the
  * component a node mounts as, so neither is a document's to write. C0 and space
  * go before the scheme check — the URL parser ignores them, so `java\nscript:` runs.
  */
 function isSafeAttr(key: string, value: unknown): boolean {
   if (!ATTR_NAME.test(key) || /^on/i.test(key) || key === 'as') return false
+  if (SENDING_ATTRS.has(key.toLowerCase())) return false
   if (!URL_ATTRS.has(key.toLowerCase())) return true
   const url = String(value).replace(CONTROLS, '')
   return !UNSAFE_SCHEME.test(url) || isDataImage(url)
@@ -1109,7 +1189,7 @@ function tagRules(tag: string, allowed?: AllowedHtml): Record<string, AttrRule> 
 function allowedProps(props: ComarkProps, rules: Record<string, AttrRule> | undefined): ComarkProps {
   const out: ComarkProps = {}
   for (const [key, value] of Object.entries(props)) {
-    if (!isSafeAttr(key, value)) continue
+    if (!isSafeAttr(key, value) || loadsRemote(key, value)) continue
     if (!rules) {
       out[key] = value
       continue

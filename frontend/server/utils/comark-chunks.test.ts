@@ -6,7 +6,7 @@ import { chunkDocument, countTokens, DEFAULT_CHUNK_OPTIONS, type Chunk } from '.
 const tokens = countTokens
 
 async function chunksOf(markdown: string, options = DEFAULT_CHUNK_OPTIONS): Promise<Chunk[]> {
-  return chunkDocument(await markdownToTree(markdown), options)
+  return chunkDocument(await markdownToTree(markdown, { keepRemoteImageAlt: true }), options)
 }
 
 /** A paragraph of roughly the asked-for token count. */

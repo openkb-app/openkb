@@ -197,6 +197,8 @@ Restore is the reverse, into a stack whose `frontend` is stopped: the dump throu
 
 Page files (attachments and images) live in the `drupal-files` volume, under `/app/files/private`: `attachments/<year>-<month>/` and `images/<year>-<month>/`. The volume grows with every upload and every replaced file a revision still holds; back it up with the rest ([Volumes and backup](#volumes-and-backup)). Per-file limits and cleanup are in [attachments.md](attachments.md).
 
+The frontend sends `img-src 'self' data: blob: <Drupal origin>`, so images load only from the frontend and Drupal. Page files or user pictures served from another host (a CDN as the file base URL) are blocked.
+
 ### Upload quota
 
 `openkb_files.settings:upload_quota` caps the bytes of files the site stores, all accounts together. The default is `5 GB`; unset or empty (`null`, `''`) is unlimited.

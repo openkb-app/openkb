@@ -24,6 +24,16 @@ describe('render', () => {
     expect(svg).toContain('href="https://example.com/docs"')
   })
 
+  it('loads no image into a diagram', () => {
+    const { html: svg } = render([
+      'flowchart LR',
+      '  A@{ img: "https://remote.example/a.png", label: "Remote", pos: "t", h: 60, constraint: "on" } --> B',
+      '  C@{ img: "//remote.example/c.png", label: "Protocol-relative" } --> B',
+    ].join('\n'), { idPrefix: 'd-' })
+    expect(svg).toContain('Remote')
+    expect(svg).not.toMatch(/remote\.example|<image/)
+  })
+
   it('answers the error with its place for a source that does not parse', () => {
     const { html: svg, error } = render('flowchart LR\n  A --> \n  B -->> [x', { idPrefix: 'd-' })
     expect(svg).toBeUndefined()

@@ -25,7 +25,7 @@ export async function markdownToIndexable(
   chunkOptions: ChunkOptions = DEFAULT_CHUNK_OPTIONS,
 ): Promise<IndexableDoc> {
   const parsed = await parseComark(markdown)
-  const nodes = await cleanTree(parsed, { allowedHtml })
+  const nodes = await cleanTree(parsed, { allowedHtml, keepRemoteImageAlt: true })
   // The whole document, the page's own heading included: that heading is the
   // outermost entry of every chunk's `heading_path`.
   return { chunks: nodes.length === 0 ? [] : chunkDocument(nodes, chunkOptions, referencesByBlock(parsed)) }

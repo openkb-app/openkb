@@ -7,5 +7,6 @@ export const PELE_OPTIONS = {
   /** Source cap, below Pele's own 50,000. */
   limit: 16_384,
   linkSchemes: ['http', 'https'],
-  imageSchemes: ['http', 'https'],
+  /** No images: Pele's scheme check lets `//host/…` through, and nothing on a page loads from another host. */
+  images: false,
 }

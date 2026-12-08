@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { embedFrameSrcPolicy, fetchFileOwnerUids, resolveFileUuids } from './files'
+import { pageContentSecurityPolicy, fetchFileOwnerUids, resolveFileUuids } from './files'
 
 const A = '11111111-2222-4333-8444-555555555555'
 const B = '66666666-7777-4888-9999-000000000000'
@@ -66,17 +66,17 @@ describe('fetchFileOwnerUids', () => {
   })
 })
 
-describe('embedFrameSrcPolicy', () => {
-  it('allows frames from the public Drupal origin only', () => {
+describe('pageContentSecurityPolicy', () => {
+  it('allows frames and images from the public Drupal origin only', () => {
     vi.stubGlobal('useRuntimeConfig', () => ({ drupalBaseUrl: 'http://drupal:8080', public: { drupalBaseUrl: 'https://kb.example.com/sub/' } }))
-    expect(embedFrameSrcPolicy()).toBe('frame-src https://kb.example.com')
+    expect(pageContentSecurityPolicy()).toBe('frame-src https://kb.example.com; img-src \'self\' data: blob: https://kb.example.com')
   })
 
   it('falls back to the server-side Drupal origin', () => {
-    expect(embedFrameSrcPolicy()).toBe('frame-src http://drupal.test')
+    expect(pageContentSecurityPolicy()).toBe('frame-src http://drupal.test; img-src \'self\' data: blob: http://drupal.test')
   })
 
   it('allows the Nuxt DevTools frame in dev', () => {
-    expect(embedFrameSrcPolicy(true)).toBe('frame-src \'self\' http://drupal.test')
+    expect(pageContentSecurityPolicy(true)).toBe('frame-src \'self\' http://drupal.test; img-src \'self\' data: blob: http://drupal.test')
   })
 })

@@ -32,6 +32,11 @@ export const OkbImage = Image.extend({
     return {
       ...this.parent?.(),
       file: { default: null },
+      // A page-file image takes its display URL from the file only: a pasted `src` beside `file` loads nothing.
+      src: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.hasAttribute('file') ? null : element.getAttribute('src'),
+      },
       // A percent, not TipTap's pixels: kept off the `width` HTML attribute.
       width: {
         default: null,
@@ -53,7 +58,6 @@ export const OkbImage = Image.extend({
         getAttrs: (element: HTMLElement) => ({
           file: element.getAttribute('file'),
           alt: element.getAttribute('alt'),
-          src: element.getAttribute('src'),
         }),
       },
     ]
