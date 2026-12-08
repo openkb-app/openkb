@@ -52,7 +52,7 @@ function spellTitleHeading(titleHeading: string, title: unknown, source?: IdSour
 }
 
 /** One final newline — the file's terminator, which the serializer never emits. */
-function terminated(body: string): string {
+export function terminated(body: string): string {
   return body === '' ? '' : body.replace(/\n*$/, '\n')
 }
 

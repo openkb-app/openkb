@@ -14,7 +14,7 @@ import {
   type KbPagePatchExtra,
   type StoredRevision,
 } from './drupal'
-import { storedBody } from './title-heading'
+import { storedBody, terminated } from './title-heading'
 import { keepStoredSpellingOfUntouchedBlocks } from './block-versions'
 import { actorLabel } from '#shared/utils/attribution'
 
@@ -391,6 +391,13 @@ async function anyDirtyCheck(checks: DirtyCheck[], ctx: CommitContext): Promise<
   return false
 }
 
+/** The extenders' payload fragment, each building on the one before. */
+async function extendPayload(extenders: PayloadExtender[], ctx: CommitContext): Promise<KbPagePatchExtra> {
+  let extra: KbPagePatchExtra = {}
+  for (const extend of extenders) extra = await extend(extra, ctx)
+  return extra
+}
+
 /** The page fields a write is assembled against. */
 type PageBase = Omit<StoredRevision, 'blockMeta'>
 
@@ -410,6 +417,16 @@ function lastWrittenRevision(doc: Y.Doc): PageBase | null {
   const written = lastWritten.get(doc)
   const token = Number(doc.getMap('_meta').get('drupal_changed') ?? 0)
   return written && written.changed === token ? written : null
+}
+
+/**
+ * Drops the revision this document last wrote.
+ *
+ * Called wherever the document takes Drupal's state: `changed` has whole
+ * seconds, so the token alone misses a change in the second of the last write.
+ */
+export function forgetWrittenRevision(doc: Y.Doc): void {
+  lastWritten.delete(doc)
 }
 
 /** Reads the working copy's fields a write is assembled against. */
@@ -438,7 +455,7 @@ async function writeAgainst(
   auth: Record<string, string>,
   markdown: string,
   hash: string,
-  extra: KbPagePatchExtra,
+  extended: () => Promise<KbPagePatchExtra>,
   claimed: () => Promise<boolean>,
   now: () => number,
 ): Promise<AttemptResult> {
@@ -460,6 +477,7 @@ async function writeAgainst(
     return { outcome: 'empty-body', committed: false, markdown, hash, changed: page.changed }
   }
 
+  const extra = await extended()
   const body = await keepStoredSpellingOfUntouchedBlocks(page.body ?? '', markdown)
   const extraHasContent
     = Object.keys(extra.attributes ?? {}).length > 0
@@ -471,7 +489,7 @@ async function writeAgainst(
   // `based_on_changed` is the guarantee; this pass serves the adopt branch.
   const expected = Number(meta.get('drupal_changed') ?? 0)
   if (expected > 0 && page.changed !== expected) {
-    if (page.body === body) {
+    if (terminated(page.body ?? '') === terminated(body)) {
       // Drupal moved, but to exactly what this session holds — a lost `_meta`
       // write, or the user reverted onto the external revision. Adopt the
       // baseline, then write whatever this commit still owes: an extender
@@ -641,23 +659,16 @@ export async function commitDocument(
     return { outcome: 'no-credentials', committed: false, markdown, hash }
   }
 
-  // Extenders do not depend on Drupal's copy, so a re-read below reuses them.
-  // A CommitValidationError (unresolvable ref, bad value) surfaces through the
-  // catch as `invalid` with its per-field messages.
-  let extra: KbPagePatchExtra = {}
-  try {
-    for (const extend of hooks.payloadExtenders) extra = await extend(extra, ctx)
-  }
-  catch (err) {
-    return commitFailure(err, ctx, markdown, hash, now)
-  }
+  // Extenders do not depend on Drupal's copy: run once, reused by a re-read.
+  let extension: Promise<KbPagePatchExtra> | null = null
+  const extended = (): Promise<KbPagePatchExtra> => (extension ??= extendPayload(hooks.payloadExtenders, ctx))
 
   try {
     // The revision this session wrote last, when nothing has moved the
     // session's token since; Drupal refuses the write with 409 if it is stale,
     // and the write is then assembled once more against a fresh read.
     const written = lastWrittenRevision(doc)
-    const writeOn = (page: PageBase) => writeAgainst(page, ctx, auth, markdown, hash, extra, claimed, now)
+    const writeOn = (page: PageBase) => writeAgainst(page, ctx, auth, markdown, hash, extended, claimed, now)
     let attempt: AttemptResult
     try {
       attempt = await writeOn(written ?? await readWorkingCopy(auth, nid))

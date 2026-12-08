@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { prosemirrorToYXmlFragment } from '@tiptap/y-tiptap'
-import { contentHash, serializeCommitJSON, serializeYDoc, type ProseMirrorJSON } from './commit'
+import { contentHash, forgetWrittenRevision, serializeCommitJSON, serializeYDoc, type ProseMirrorJSON } from './commit'
 import { parseMarkdownToDoc } from '../../app/comark/markdown-engine'
 import { type FieldValues } from './entity-fields'
 import { seedFiles } from './commit-files'
@@ -185,6 +185,7 @@ export async function resetDocumentToBody(
   const meta = document.getMap('_meta')
   const hash = contentHash(body)
   const at = now()
+  forgetWrittenRevision(document)
   Y.transact(document, () => {
     if (seeded) {
       prosemirrorToYXmlFragment(seeded, fragment)
@@ -218,6 +219,7 @@ export function advanceDocumentChanged(
   now: () => number = () => Date.now(),
 ): void {
   const meta = document.getMap('_meta')
+  forgetWrittenRevision(document)
   Y.transact(document, () => {
     meta.set('drupal_changed', changed)
     meta.set('last_save_at', now())
@@ -347,6 +349,7 @@ async function seedBodyFromDrupal(
   // Drupal's body through {@link storedBodyHash} — so the question is whether
   // the content agrees, not whether it is spelled the same way.
   if (fragment.length > 0 && contentHash(await serializeYDoc(document)) === bodyHash) {
+    forgetWrittenRevision(document)
     Y.transact(document, () => {
       meta.set('drupal_changed', drupalChanged)
       meta.set('last_commit_hash', bodyHash)
@@ -369,6 +372,7 @@ async function seedBodyFromDrupal(
   // fragment is byte-identical to what the client would have produced — and
   // the client's hydration guard (fragment empty) then correctly skips.
   const seeded = body ? await parseMarkdownToDoc(body) : null
+  forgetWrittenRevision(document)
   Y.transact(document, () => {
     if (seeded) {
       prosemirrorToYXmlFragment(seeded, fragment)

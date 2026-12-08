@@ -209,7 +209,7 @@ describe('commitDocument', () => {
     appendParagraph(ydoc, 'more')
     commitMock.mockRejectedValueOnce({ statusCode: 409, data: { conflict: { expected: 200, actual: 250 } } })
     // A write whose answer was lost already stored this text.
-    readsPage({ titleHeading: '', body: await serializeYDoc(ydoc), title: 'Page', id: 'uuid-1', nid: 1, changed: 250 } as never)
+    readsPage({ titleHeading: '', body: `${await serializeYDoc(ydoc)}\n`, title: 'Page', id: 'uuid-1', nid: 1, changed: 250 } as never)
     commitMock.mockResolvedValueOnce(writes(300, await serializeYDoc(ydoc)))
     const res = await commit(hp('node:1', ydoc), 'node:1', { ...arg, hooks: { dirtyChecks: [() => true] } })
 
