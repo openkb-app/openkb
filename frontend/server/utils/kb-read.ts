@@ -18,8 +18,6 @@ import type { PageFileLists } from '#shared/utils/page-files'
 import { threadsOfRecords } from './collab-comments'
 import { blockVersions } from './block-versions'
 import { decodePageEntities } from './comark-entities'
-import { serializeCommitJSON, type ProseMirrorJSON } from './commit'
-import { parseMarkdownToDoc } from '../../app/comark/markdown-engine'
 import { fetchModerationStatus } from './moderation'
 import {
   blockByline,
@@ -60,8 +58,8 @@ export interface KbPage {
    * the canonical comark/MDC body. The one carrier of the body — a reader
    * that wants the body alone strips the block.
    *
-   * The body is the one a write of this page would hold, not the stored
-   * bytes — see {@link bodyForms}.
+   * The body is the stored one, canonical but for the exceptions ADR 0024
+   * names.
    */
   markdown: string
   /**
@@ -228,7 +226,7 @@ export async function getKbPage(
   // ./session-read. The published read never does: what is live is by
   // definition uncommitted, so it cannot be part of the published resource.
   const live = await liveContent(page.nid, specs)
-  const projected = await project(
+  const projected = project(
     specs,
     page.path,
     draft.page.title,
@@ -368,35 +366,8 @@ function pendingItem(id: string, block: PageBlock | undefined, step: ReviewStep,
   return { block: id, change, by, step }
 }
 
-/**
- * A body in the two forms a read needs: `body`, the stored bytes, and
- * `canonical`, the same content spelled as a commit would write it.
- *
- * Handed on as its own bytes — a legacy spelling must not be canonicalized
- * behind the reader's back — while versions are hashed off the canonical form,
- * so two spellings of one content version hash alike. Markdown that does not
- * round-trip is both served and hashed as stored.
- *
- * The title heading is already off (server/utils/title-heading.ts), so what a
- * read serves and what a write would hold are the same blocks: an agent's
- * `expect` version names a block the document has.
- *
- * Block versions hash the `canonical` half rather than parsing again
- * (server/utils/block-versions.ts).
- */
-export async function bodyForms(body: string): Promise<{ body: string, canonical: string }> {
-  if (body.trim() === '') return { body, canonical: body }
-  try {
-    const json = (await parseMarkdownToDoc(body)).toJSON() as ProseMirrorJSON
-    return { body, canonical: await serializeCommitJSON(json) }
-  }
-  catch {
-    return { body, canonical: body }
-  }
-}
-
 /** Projects one revision into a {@link KbPage}. */
-async function project(
+function project(
   specs: FieldSpec[],
   path: string,
   title: string,
@@ -405,8 +376,7 @@ async function project(
   status?: PageStatus,
   comments?: CommentThread[],
   parent?: PageRef,
-): Promise<KbPage> {
-  const { body, canonical } = await bodyForms(storedBody)
+): KbPage {
   return {
     path,
     title,
@@ -414,8 +384,8 @@ async function project(
     // Whoever reads here reads source — a model over MCP, a person on the
     // `.md` address — so the body carries characters, not entities a stored
     // body may hold (ADR 0014). Frontmatter values are never markdown.
-    markdown: projectMarkdown(specs, values, decodePageEntities(body)),
-    versions: blockVersions(canonical),
+    markdown: projectMarkdown(specs, values, decodePageEntities(storedBody)),
+    versions: blockVersions(storedBody),
     ...(status ? { status } : {}),
     ...(comments ? { comments } : {}),
     ...(parent ? { parent } : {}),

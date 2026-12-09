@@ -7,10 +7,9 @@ import { requireSidecarSecret } from '../../utils/sidecar-secret'
 const MAX_BODY_BYTES = 8 * 1024 * 1024
 
 /**
- * @todo Remove after 1.0: one-time conversion of pre-comark bodies.
- *
- * Re-spells a stored page body for Drupal's `\Drupal\openkb_workflow\BodyRespelling`,
- * its only caller.
+ * Re-spells a page body as comark writes it, for Drupal's
+ * `\Drupal\openkb_workflow\BodyRenderer`: every body Drupal stores outside a
+ * collab checkpoint, and the re-spelling post updates.
  *
  *   POST /api/comark/render   { "markdown": "…" }
  *

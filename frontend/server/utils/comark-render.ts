@@ -1,10 +1,5 @@
 /**
- * Comark spellings of a stored body.
- *
- * - `renderStoredBody()` and its helpers: @todo Remove after 1.0: one-time
- *   conversion of pre-comark bodies. Goes with
- *   `\Drupal\openkb_workflow\BodyRespelling`.
- * - The text compare stays.
+ * Comark spellings of a stored body, and the text compare between two.
  */
 import { Node as ProseNode } from '@tiptap/pm/model'
 import { isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared'

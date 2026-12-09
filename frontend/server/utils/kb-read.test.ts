@@ -525,13 +525,13 @@ describe('getKbPage status', () => {
 })
 
 /**
- * What a read costs in parses, and what it hashes.
+ * What a read serves, and what it hashes.
  *
- * A read parses the stored body once and reads both halves off that parse: the
- * bytes it serves and the canonical form block versions hash. The versions are
- * the `expect` contract an agent's `updateBlocks` op is checked against, so
- * they may not move for a reason nobody can see — the table below is frozen,
- * and a diff in it is a change to that contract, not a test to re-bless.
+ * A read serves the stored body and hashes its stored blocks, without a
+ * parse. The versions are the `expect` contract an agent's `updateBlocks` op is
+ * checked against, so they may not move for a reason nobody can see — the
+ * table below is frozen, and a diff in it is a change to that contract, not a
+ * test to re-bless.
  */
 describe('getKbPage body projection', () => {
   /** Stored body → the body served, and the versions hashed off it. */
@@ -542,8 +542,8 @@ describe('getKbPage body projection', () => {
       versions: { 'b-1': '42a334910219' },
     },
     'no leading heading: served byte-for-byte': {
-      body: 'Plain _em_ body. {#b-1}\n\n* item one\n* item two\n',
-      markdown: 'Plain _em_ body. {#b-1}\n\n* item one\n* item two\n',
+      body: 'Plain *em* body. {#b-1}\n\n- item one\n- item two\n',
+      markdown: 'Plain *em* body. {#b-1}\n\n- item one\n- item two\n',
       versions: { 'b-1': '271b411c5fc1' },
     },
     'a real `#` heading behind the title: kept, and versioned': {
@@ -560,11 +560,6 @@ describe('getKbPage body projection', () => {
       body: '',
       markdown: '',
       versions: {},
-    },
-    'a legacy spelling: served as stored, versioned canonically': {
-      body: 'A heading {#b-2}\n---\n\nAfter. {#b-3}\n',
-      markdown: 'A heading {#b-2}\n---\n\nAfter. {#b-3}\n',
-      versions: { 'b-2': 'cd380b735a50', 'b-3': '1da40a942286' },
     },
     'a fenced block, kept whole': {
       body: '::callout{type="info" #b-9}\nBody text.\n\nSecond para.\n::\n\nAfter. {#b-1}\n',
@@ -600,56 +595,22 @@ describe('getKbPage body projection', () => {
       expect(page.versions).toEqual(expected.versions)
     })
 
-    it(`parses ${name} once`, async () => {
+    it(`reads ${name} without a parse`, async () => {
       await read(expected.body)
 
-      // Both halves come off one parse. An empty body needs none at all.
-      expect(parseMarkdown.mock.calls.length).toBeLessThanOrEqual(1)
+      expect(parseMarkdown).not.toHaveBeenCalled()
     })
   }
 
-  it('parses a body with content exactly once', async () => {
-    await read('# Getting started {#b-0}\n\nBody text. {#b-1}')
-    expect(parseMarkdown).toHaveBeenCalledTimes(1)
-  })
-
-  it('versions content, not spelling', async () => {
-    // Drupal may hold an older spelling of the same block; a session serializes
-    // it canonically. Hashing the served bytes would call that a change nobody
-    // made, so the canonical form is what gets hashed.
-    const underscores = await read('An _emphasis_ here. {#b-1}')
-    const asterisks = await read('An *emphasis* here. {#b-1}')
-    expect(underscores.versions).toEqual(asterisks.versions)
-
-    const setext = await read('A heading {#b-2}\n---\n')
-    const atx = await read('## A heading {#b-2}\n')
-    expect(setext.versions).toEqual(atx.versions)
-  })
-
-  it('serves the body as characters, and versions the canonical spelling', async () => {
+  it('serves the body as characters, and versions the stored bytes', async () => {
     // Whoever reads here reads source — a model over MCP, a person on the
     // `.md` address — so no entity reaches them. Code keeps the stored
-    // spelling. The hash is over the block as a commit would write it, not
-    // over how it is served.
+    // spelling. The hash is over the stored block, not over how it is served.
     const stored = 'Wiki &amp; AI, 5 &lt; 6, &lt;span&gt;x&lt;/span&gt; {#b-1}\n\n```\ncode &amp; fence\n```\n'
     const page = await read(stored)
 
     expect(page.markdown).toContain('Wiki & AI, 5 < 6, <span>x</span> {#b-1}')
     expect(page.markdown).toContain('code &amp; fence')
-    expect(page.versions['b-1']).toBe(blockVersion('Wiki & AI, 5 < 6, \\<span>x\\</span> {#b-1}'))
-  })
-
-  it('serves and versions a body nothing can parse as its own bytes', async () => {
-    parseMarkdown.mockImplementationOnce(() => {
-      throw new Error('no')
-    })
-
-    const page = await read('Unparseable {#b-1}\n')
-
-    // The one parse it was owed is the one that threw: nothing parses it again
-    // to hash it, and the stored bytes stand for both halves.
-    expect(parseMarkdown).toHaveBeenCalledTimes(1)
-    expect(page.markdown).toBe('Unparseable {#b-1}\n')
-    expect(page.versions).toEqual({ 'b-1': blockVersion('Unparseable {#b-1}') })
+    expect(page.versions['b-1']).toBe(blockVersion('Wiki &amp; AI, 5 &lt; 6, &lt;span&gt;x&lt;/span&gt; {#b-1}'))
   })
 })

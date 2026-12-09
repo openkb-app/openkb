@@ -15,7 +15,6 @@ import {
   type StoredRevision,
 } from './drupal'
 import { storedBody, terminated } from './title-heading'
-import { keepStoredSpellingOfUntouchedBlocks } from './block-versions'
 import { actorLabel } from '#shared/utils/attribution'
 
 /**
@@ -478,7 +477,6 @@ async function writeAgainst(
   }
 
   const extra = await extended()
-  const body = await keepStoredSpellingOfUntouchedBlocks(page.body ?? '', markdown)
   const extraHasContent
     = Object.keys(extra.attributes ?? {}).length > 0
       || Object.keys(extra.relationships ?? {}).length > 0
@@ -489,7 +487,7 @@ async function writeAgainst(
   // `based_on_changed` is the guarantee; this pass serves the adopt branch.
   const expected = Number(meta.get('drupal_changed') ?? 0)
   if (expected > 0 && page.changed !== expected) {
-    if (terminated(page.body ?? '') === terminated(body)) {
+    if (terminated(page.body ?? '') === terminated(markdown)) {
       // Drupal moved, but to exactly what this session holds — a lost `_meta`
       // write, or the user reverted onto the external revision. Adopt the
       // baseline, then write whatever this commit still owes: an extender
@@ -532,7 +530,7 @@ async function writeAgainst(
   // The title heading and the final newline belong to the stored body, not
   // to the document (server/utils/title-heading.ts). The heading is spelt
   // from the title this write leaves behind, so a rename carries it.
-  const stored = storedBody(page.titleHeading, payload.attributes?.title ?? page.title, body)
+  const stored = storedBody(page.titleHeading, payload.attributes?.title ?? page.title, markdown)
   return commitKbPageWithAuth(auth, ctx.nid, stored, payload)
 }
 

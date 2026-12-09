@@ -2,7 +2,6 @@ import { defineEventHandler, getRouterParam, getQuery, createError } from 'h3'
 import { fetchCeNode, fetchCeWorkingCopy } from '../../utils/drupal'
 import { forwardedAuthHeaders } from '../../utils/actor'
 import { blockVersions } from '../../utils/block-versions'
-import { bodyForms } from '../../utils/kb-read'
 
 /**
  * Returns a page keyed by drupal_internal__nid. `body` is the comark
@@ -20,7 +19,7 @@ import { bodyForms } from '../../utils/kb-read'
  * caller that only wants revision-independent data.
  *
  * `versions` rides along — block id => the block's version, derived off the
- * canonical body exactly as a `.md` read derives it
+ * stored body exactly as a `.md` read derives it
  * (server/utils/block-versions.ts). It is what the citation picker stores on a
  * `:citation` node, so a citation is made against a version the server computed.
  *
@@ -37,5 +36,5 @@ export default defineEventHandler(async (event) => {
   const read = getQuery(event).version === 'default'
     ? await fetchCeNode(auth, nid)
     : await fetchCeWorkingCopy(auth, nid)
-  return { ...read.page, versions: blockVersions((await bodyForms(read.page.body)).canonical) }
+  return { ...read.page, versions: blockVersions(read.page.body) }
 })

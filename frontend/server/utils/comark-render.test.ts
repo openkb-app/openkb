@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderStoredBody, textChanged } from './comark-render'
 
-// @todo Remove after 1.0: one-time conversion of pre-comark bodies.
 describe('renderStoredBody', () => {
   it('re-spells the body and keeps the title heading as stored', async () => {
     expect(await renderStoredBody('# Plan {#b-t}\n\nline one\\\nline two {#b-1}\n\n| a | b |\n|---|---|\n| 1 | 2 |\n'))

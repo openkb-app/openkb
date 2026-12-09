@@ -1,31 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blockVersions } from '../../server/utils/block-versions'
 import { citeKey, citeState, citeTarget, citeUrlTitle } from './citations'
-
-/**
- * The body both sides of the wire version identically.
- *
- * `\Drupal\Tests\openkb_workflow\Unit\BlockSegmenterTest::testVersionsAgreeWithTheEditor()`
- * asserts the same three versions for the same bytes: a citation made in the editor names
- * the version Drupal derives for that block, or the comparison staleness is
- * would answer at random.
- */
-const PARITY_BODY = [
-  '## Why the sky is blue {#b-sky}',
-  '',
-  'Rayleigh scattering sends short wavelengths in every direction. {#b-ray}',
-  '',
-  '::callout{type="info" #b-note}',
-  'Sunsets are the same effect at a longer path length.',
-  '::',
-  '',
-].join('\n')
-
-const PARITY_VERSIONS = {
-  'b-sky': 'f3abb315b802',
-  'b-ray': 'e0ff367d5ce8',
-  'b-note': '2b6cb608ee32',
-}
 
 describe('cite targets', () => {
   it('reads a page block, its version, and an external address', () => {
@@ -85,11 +59,5 @@ describe('how a citation stands', () => {
 
   it('never questions an external source', () => {
     expect(citeState(citeTarget({ url: 'https://example.org/' })!, null)).toBe('ok')
-  })
-})
-
-describe('version parity with Drupal', () => {
-  it('derives the versions BlockSegmenter derives', () => {
-    expect(blockVersions(PARITY_BODY)).toEqual(PARITY_VERSIONS)
   })
 })

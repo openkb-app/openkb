@@ -1,7 +1,6 @@
 import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
 import { drupalFetchWithAuth, jsonApiNextPath, JSONAPI_PAGE_SIZE, type JsonApiPage } from './drupal'
 import { blockVersions } from './block-versions'
-import { bodyForms } from './kb-read'
 import { splitTitleHeading } from './title-heading'
 import type { ResolvedDoc } from '#shared/utils/doc-links'
 import type { ResolvedCite } from '#shared/utils/comark-tree'
@@ -93,7 +92,7 @@ export function resolveDocNids(
  * A citation names the version of the block it was made against, so what a
  * reader needs is that block's version now: equal is a live citation, different
  * is a stale one, absent is a dangling one (#shared/utils/citations.ts). The
- * versions are derived, never stored — hashed off the page's canonical body
+ * versions are derived, never stored — hashed off the page's stored body
  * exactly as a read of that page derives them (server/utils/block-versions.ts),
  * so the two can never disagree.
  */
@@ -101,9 +100,9 @@ export function resolveCiteNids(
   auth: Record<string, string>,
   nids: number[],
 ): Promise<Record<number, ResolvedCite>> {
-  return resolvePages(auth, nids, ['field_kb_body'], async ({ title, path, body }) => ({
+  return resolvePages(auth, nids, ['field_kb_body'], ({ title, path, body }) => ({
     title,
     path,
-    versions: blockVersions((await bodyForms(splitTitleHeading(body).body)).canonical),
+    versions: blockVersions(splitTitleHeading(body).body),
   }))
 }

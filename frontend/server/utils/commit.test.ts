@@ -889,33 +889,21 @@ describe('commitDocument pipeline seams (no-op pass-through)', () => {
   })
 })
 
-describe('a block nobody edited', () => {
+describe('a block stored in another spelling', () => {
   beforeEach(() => {
     readMock.mockReset()
     commitMock.mockReset()
   })
 
-  it('is written in the bytes Drupal stores, so its version stays', async () => {
+  it('is written as the serializer writes it', async () => {
     const ydoc = seed(await parseMarkdownToJson('One, edited. {#b-1}\n\n_Two._ {#b-2}\n') as Json)
     readsPage({ titleHeading: '', id: 'uuid-1', nid: 1, changed: 100, body: '_One._ {#b-1}\n\n_Two._ {#b-2}\n' } as never)
     commitMock.mockResolvedValue({ changed: 200, review: null })
 
     const res = await commit(hp('node:1', ydoc), 'node:1', { trigger: 'manual', identity: { token: 'collab' } })
 
-    expect(commitMock.mock.lastCall![2]).toBe('One, edited. {#b-1}\n\n_Two._ {#b-2}\n')
-    // The dirty check stays on the canonical form.
+    expect(commitMock.mock.lastCall![2]).toBe('One, edited. {#b-1}\n\n*Two.* {#b-2}\n')
     expect(res.hash).toBe(contentHash('One, edited. {#b-1}\n\n*Two.* {#b-2}'))
-  })
-
-  it('is written canonically when it is an unclosed callout and a block now follows it', async () => {
-    const written = '::callout{type="info" #b-1}\n*Careful.*\n::\n\nAppended. {#b-2}'
-    const ydoc = seed(await parseMarkdownToJson(written) as Json)
-    readsPage({ titleHeading: '', id: 'uuid-1', nid: 1, changed: 100, body: '::callout{#b-1}\n_Careful._\n' } as never)
-    commitMock.mockResolvedValue({ changed: 200, review: null })
-
-    await commit(hp('node:1', ydoc), 'node:1', { trigger: 'manual', identity: { token: 'collab' } })
-
-    expect(commitMock.mock.lastCall![2]).toBe(`${written}\n`)
   })
 })
 
