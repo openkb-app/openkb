@@ -397,6 +397,7 @@ config:
         - 'access content'
         - 'access mcp server'
         - 'access user profiles'
+        - 'cancel account'
         - 'change own username'
         - 'create kb_page content'
         - 'create openkb_space'
@@ -464,6 +465,6 @@ config:
           register_no_approval_required: true
           register_pending_approval: true
         register: admin_only
-        cancel_method: user_cancel_block
+        cancel_method: user_cancel_reassign
         password_reset_timeout: 86400
         password_strength: true
