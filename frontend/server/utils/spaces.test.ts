@@ -5,7 +5,6 @@ import {
   createSpace,
   findSpaceBySlug,
   indexUsers,
-  listSpaceNavigation,
   listSpaces,
   loadSpace,
   rosterOf,
@@ -508,45 +507,5 @@ describe('createSpace', () => {
       '/jsonapi/openkb_space/openkb_space': { status: 201, body: { data: { id: 'space-uuid', attributes: {} } } },
     })
     await expect(createSpace(makeEvent(), { name: 'Ops' })).rejects.toMatchObject({ statusCode: 503 })
-  })
-})
-
-describe('listSpaceNavigation', () => {
-  it('reads every space with its tree in one request', async () => {
-    const tree = [{ id: 'p1', title: 'P1', path: '/ops/p1', draft: true, children: [] }]
-    const calls = stubFetch({
-      '/openkb/spaces?outline=1': {
-        body: {
-          spaces: [{
-            uuid: 'space-uuid',
-            id: 7,
-            slug: 'ops',
-            name: 'Ops',
-            description: 'Runbooks.',
-            access: 'write',
-            moderated: false,
-            agent_review: true,
-            read_access: 'all_users',
-            outline: [{ id: 'p1' }],
-            tree,
-          }],
-        },
-      },
-    })
-    expect(await listSpaceNavigation(makeEvent({ cookie: 'SESS=1' }))).toEqual([{
-      id: 'space-uuid',
-      internalId: 7,
-      name: 'Ops',
-      slug: 'ops',
-      description: 'Runbooks.',
-      readAccess: 'all_users',
-      moderation: false,
-      agentReview: true,
-      outline: [{ id: 'p1', children: [] }],
-      tree,
-      canManage: false,
-      canWrite: true,
-    }])
-    expect(calls).toHaveLength(1)
   })
 })

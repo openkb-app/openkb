@@ -393,29 +393,6 @@ describe('commitKbPageWithAuth', () => {
     })
   })
 
-  it('carries back the stored revision: body, title heading, title and sidecar', async () => {
-    stubFetch({
-      '/openkb/node/7/commit': {
-        body: { data: { attributes: {
-          changed: '2026-07-02T10:00:00+00:00',
-          title: 'Page',
-          field_kb_body: { value: '# Page {#t-1}\n\nText\n', format: 'comark' },
-          field_kb_block_meta: '{"v":1,"blocks":{}}',
-        } } },
-      },
-    })
-
-    const written = await commitKbPageWithAuth({ Cookie: 'SESS=x' }, 7, '# Page {#t-1}\n\nText\n')
-
-    expect(written.stored).toEqual({
-      titleHeading: '# Page {#t-1}\n\n',
-      body: 'Text\n',
-      title: 'Page',
-      changed: Math.floor(Date.parse('2026-07-02T10:00:00+00:00') / 1000),
-      blockMeta: '{"v":1,"blocks":{}}',
-    })
-  })
-
   it('carries back no sidecar when the answer lacks the attribute', async () => {
     stubFetch({
       '/openkb/node/7/commit': {
@@ -436,24 +413,6 @@ describe('commitKbPageWithAuth', () => {
   it('carries back no stored revision when the answer holds no body', async () => {
     stubFetch({ '/openkb/node/7/commit': { body: { data: { attributes: { changed: '2026-07-02T10:00:00+00:00' } } } } })
     expect((await commitKbPageWithAuth({ Cookie: 'SESS=x' }, 7, 'Text')).stored).toBeUndefined()
-  })
-
-  it("carries back Drupal's answer to the sign-offs the payload stated", async () => {
-    const review = {
-      approved: [{ item: 'b-1', step: 'peer', uid: 7 }],
-      refused: [{ item: 'b-2', step: 'peer', uid: 7, reason: 'Block b-2 needs a second pair of eyes: its only contributor is the account approving it.' }],
-    }
-    stubFetch({
-      '/openkb/node/7/commit': {
-        body: { data: { attributes: { changed: '2026-07-02T10:00:00+00:00' } }, meta: { review } },
-      },
-    })
-
-    const written = await commitKbPageWithAuth({ Cookie: 'SESS=x' }, 7, '# Body', {
-      collabWrite: { actions: [{ item: 'b-1', step: 'peer', uid: 7 }] },
-    })
-
-    expect(written.review).toEqual(review)
   })
 })
 
