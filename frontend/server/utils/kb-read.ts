@@ -24,7 +24,7 @@ import { fetchModerationStatus } from './moderation'
 import {
   blockByline,
   contributorsSince,
-  parseBlockMeta,
+  NO_ACTOR_NAMES,
   TITLE_REVIEW_KEY,
   type ActorNames,
   type PageBlock,
@@ -211,7 +211,7 @@ export async function getKbPage(
       page.title,
       page.body,
       mapCeFieldValues(specs, props),
-      await pageStatus(event, options, found, page),
+      await pageStatus(event, options, found),
       undefined,
       parent,
     )
@@ -234,7 +234,7 @@ export async function getKbPage(
     draft.page.title,
     live?.body ?? draft.page.body,
     live ? { ...values, ...live.fields } : values,
-    await pageStatus(event, options, found, draft.page, draft.page, live),
+    await pageStatus(event, options, found, live, draft.page.blockMetaNames),
     await pageComments(options, page.nid),
     parent,
   )
@@ -291,9 +291,9 @@ async function pageComments(
  * which is exactly what `canEdit` reports, so a reader who may not edit is
  * never sent into a 403.
  *
- * `blocks_pending` and `pending` are the editor's own count
- * ({@link awaitingReview}), on the **working copy** whichever revision this
- * read projects: that is the revision a publish transitions.
+ * `blocks_pending` and `pending` are Drupal's `reviewBlockers`, on the
+ * **working copy** whichever revision this read projects: that is the revision
+ * a publish transitions.
  *
  * `can_publish` is the strict question: publishing now puts the page live.
  * The editor's toolbar asks a looser one — where a sign-off is what publishes,
@@ -301,7 +301,9 @@ async function pageComments(
  * blockers to {@link canPublishNow}.
  *
  * A read served from a live session answers for the session: its uncommitted
- * edits are a draft, and the flags they owe come off the session's sidecar.
+ * edits are a draft, and the flags they owe are estimated off the session's
+ * sidecar ({@link awaitingReview}). Items the session holds no entry for keep
+ * Drupal's answer.
  *
  * A status that cannot be established leaves the field off rather than failing
  * the page: the content is what was asked for, the standing is the extra.
@@ -310,34 +312,27 @@ async function pageStatus(
   event: H3Event,
   options: KbPageOptions,
   read: CePageRead,
-  sidecar: PageSidecar,
-  /** The working copy's sidecar, where the caller already read it. */
-  workingCopySidecar?: PageSidecar,
   /** The live session the read was served from. */
   live?: LiveContent | null,
+  /** The names the session's sidecar refers to. */
+  names: ActorNames = NO_ACTOR_NAMES,
 ): Promise<PageStatus | undefined> {
-  const nid = read.page.nid
   if (!options.withStatus || !read.canEdit) return undefined
 
-  const auth = forwardedAuthHeaders(event)
   let moderation: ModerationStatus
-  let workingCopy = workingCopySidecar ?? sidecar
   try {
-    moderation = await fetchModerationStatus(auth, nid)
-    // Without a forward draft the working copy IS the revision just read.
-    if (workingCopySidecar === undefined && moderation.hasUnpublishedChanges) {
-      workingCopy = (await fetchCeWorkingCopy(auth, nid, read)).page
-    }
+    moderation = await fetchModerationStatus(forwardedAuthHeaders(event), read.page.nid)
   }
   catch {
     return undefined
   }
 
-  const meta = live ? live.blockMeta : parseBlockMeta(workingCopy.blockMeta)
+  const meta = live?.blockMeta ?? {}
   const uncommitted = live?.uncommitted ?? false
   const owed = awaitingReview(meta, moderation)
-  const pending = Object.entries(owed).flatMap(([id, steps]) =>
-    steps.map(step => pendingItem(id, meta[id], step, workingCopy.blockMetaNames)))
+  const pending = Object.entries(owed).flatMap(([id, steps]) => steps.map(step => meta[id] === undefined
+    ? drupalItem(moderation, id, step)
+    : pendingItem(id, meta[id], step, names)))
 
   return {
     // A never-published page keeps Drupal's answer, as the tool schema states.
@@ -348,16 +343,16 @@ async function pageStatus(
   }
 }
 
-/** A page's stored sidecar and the current names it refers to. */
-interface PageSidecar {
-  blockMeta: string
-  blockMetaNames: ActorNames
+/** One owed step as Drupal's `reviewBlockers` names it. */
+function drupalItem(moderation: ModerationStatus, id: string, step: ReviewStep): PendingItem {
+  const blocker = moderation.reviewBlockers.find(b => b.item === id && b.step === step)
+  return { block: id, change: blocker?.kind ?? 'changed', by: blocker?.by ?? [], step }
 }
 
 /**
- * One owed step, with the writers it waits on named from the contributors.
- * The agent step waits on what was written through an agent, so it names only
- * those contributions.
+ * The session's estimate of one owed step, with the writers it waits on named
+ * from the contributors. The agent step waits on what was written through an
+ * agent, so it names only those contributions.
  */
 function pendingItem(id: string, block: PageBlock | undefined, step: ReviewStep, names: ActorNames): PendingItem {
   const change = id === TITLE_REVIEW_KEY

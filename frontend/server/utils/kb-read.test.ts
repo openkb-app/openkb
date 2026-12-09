@@ -5,6 +5,7 @@ import { getKbPage } from './kb-read'
 import { makeEvent } from '../test-support/h3'
 import { blockVersion } from './block-versions'
 import { splitTitleHeading } from './title-heading'
+import type { ModerationStatus, ReviewBlocker } from '#shared/utils/moderation'
 
 /**
  * Which requests a read costs, and where its values come from.
@@ -332,17 +333,27 @@ describe('getKbPage', () => {
 /**
  * The editorial standing an agent otherwise had to infer from prose (OKB-173).
  * One source — Drupal's moderation read, under the caller's own carrier — plus
- * the sidecar of the revision being projected.
+ * the sidecar of a live session the read was served from.
  */
 describe('getKbPage status', () => {
-  const MODERATED = {
+  /** Drupal's answer: b-1 owes both steps, the title owes peer. */
+  const BLOCKERS: ReviewBlocker[] = [
+    { item: 'b-1', kind: 'removed', step: 'agent', by: [{ uid: 3, name: 'editor1', via: 'Claude' }] },
+    { item: 'b-1', kind: 'removed', step: 'peer', by: [{ uid: 3, name: 'editor1' }] },
+    { item: 'field:title', kind: 'renamed', step: 'peer', by: [] },
+  ]
+
+  const MODERATED: ModerationStatus = {
     nid: 7,
     moderated: true,
     state: 'draft',
     hasPublishedRevision: true,
     hasUnpublishedChanges: true,
     canPublish: true,
-    reviewSteps: ['peer'],
+    mayModerate: false,
+    reviewSteps: ['agent', 'peer'],
+    reviewBlockers: BLOCKERS,
+    publishBlockedReason: '2 change(s) are waiting for review: …',
   }
 
   /** Two blocks awaiting a peer sign-off, one already signed off. */
@@ -354,7 +365,7 @@ describe('getKbPage status', () => {
 
   beforeEach(() => {
     fetchCePage.mockReset().mockResolvedValue({ ...CE_PAGE, canEdit: true })
-    fetchCeWorkingCopy.mockReset()
+    fetchCeWorkingCopy.mockReset().mockResolvedValue(workingCopy({ blockMeta: '{}' }))
     fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
     liveContent.mockReset().mockReturnValue(null)
     fetchModerationStatus.mockReset()
@@ -365,7 +376,8 @@ describe('getKbPage status', () => {
       ...MODERATED,
       state: 'published',
       hasUnpublishedChanges: false,
-      canPublish: true,
+      reviewBlockers: [],
+      publishBlockedReason: null,
     })
 
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', { withStatus: true })
@@ -374,9 +386,7 @@ describe('getKbPage status', () => {
     expect(fetchModerationStatus).toHaveBeenCalledWith({}, 7)
   })
 
-  it('counts the items of the working copy that still owe an enforced step', async () => {
-    fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({ blockMeta: PENDING_META }))
+  it('lists Drupal\'s blockers one to one, under the tool\'s keys', async () => {
     fetchModerationStatus.mockResolvedValue(MODERATED)
 
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
@@ -384,123 +394,37 @@ describe('getKbPage status', () => {
       withStatus: true,
     })
 
-    // Only the steps the space enforces count: the agent step is not one here.
-    // And a block still owing one is what the publish gate refuses on, so the
-    // account holding the transition still may not publish.
     expect(page!.status).toEqual({
       draft_exists: true,
       blocks_pending: 2,
       pending: [
-        { block: 'b-1', change: 'changed', by: [{ uid: 3 }], step: 'peer' },
-        { block: 'b-2', change: 'changed', by: [{ uid: 3 }], step: 'peer' },
+        { block: 'b-1', change: 'removed', by: [{ uid: 3, name: 'editor1', via: 'Claude' }], step: 'agent' },
+        { block: 'b-1', change: 'removed', by: [{ uid: 3, name: 'editor1' }], step: 'peer' },
+        { block: 'field:title', change: 'renamed', by: [], step: 'peer' },
       ],
       can_publish: false,
     })
   })
 
-  it('lists a change no writer was witnessed for, whatever steps the space enforces', async () => {
-    // What Drupal's gate refuses on in every space, and what the editor marks.
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({
-      blockMeta: storedSidecar({ 'b-1': { 'pending:peer': { by: [], ok: [] } } }),
-    }))
-    fetchModerationStatus.mockResolvedValue({ ...MODERATED, reviewSteps: ['agent'] })
-
-    const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
-      version: 'working-copy',
-      withStatus: true,
-    })
-
-    expect(page!.status).toEqual({
-      draft_exists: true,
-      blocks_pending: 1,
-      pending: [{ block: 'b-1', change: 'changed', by: [], step: 'peer' }],
-      can_publish: false,
-    })
-  })
-
-  it('names an added block as added', async () => {
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({
-      blockMeta: storedSidecar({ 'b-1': { 'added': true, 'pending:peer': { by: [3], ok: [] } } }),
-    }))
-    fetchModerationStatus.mockResolvedValue(MODERATED)
-
-    const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
-      version: 'working-copy',
-      withStatus: true,
-    })
-
-    expect(page!.status!.pending).toEqual([{ block: 'b-1', change: 'added', by: [{ uid: 3 }], step: 'peer' }])
-  })
-
-  it('names each writer a step waits on, and what kind of change it is', async () => {
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({
-      blockMeta: storedSidecar({
-        'b-1': {
-          'contributors': [
-            { uid: 3, agent: null, lastEdit: 1 },
-            { uid: 3, agent: 'c1a0de00-0000-4000-8000-000000000001', lastEdit: 2 },
-          ],
-          'deleted': true,
-          'pending:agent': { by: [3], ok: [] },
-        },
-        'field:title': { 'pending:peer': { by: [4], ok: [] } },
-      }),
-      blockMetaNames: { users: { 3: 'editor1' }, agents: { ['c1a0de00-0000-4000-8000-000000000001']: 'Claude' } },
-    }))
-    fetchModerationStatus.mockResolvedValue(MODERATED)
-
-    const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
-      version: 'working-copy',
-      withStatus: true,
-    })
-
-    expect(page!.status!.pending).toEqual([
-      { block: 'field:title', change: 'renamed', by: [{ uid: 4 }], step: 'peer' },
-    ])
-    fetchModerationStatus.mockResolvedValue({ ...MODERATED, reviewSteps: ['agent', 'peer'] })
-    const both = await getKbPage(EVENT, 'team-wiki/getting-started', {
-      version: 'working-copy',
-      withStatus: true,
-    })
-    expect(both!.status!.pending).toEqual([
-      {
-        block: 'b-1',
-        change: 'removed',
-        by: [{ uid: 3, name: 'editor1', via: 'Claude' }],
-        step: 'agent',
-      },
-      { block: 'field:title', change: 'renamed', by: [{ uid: 4 }], step: 'peer' },
-    ])
-  })
-
-  it('counts the working copy on a published read', async () => {
-    // What is live owes nothing; the draft above it owes two. A publish
-    // transitions the draft, so both answers are the draft's.
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({ blockMeta: PENDING_META }))
+  it('answers a published read from the status alone, without reading the working copy', async () => {
     fetchModerationStatus.mockResolvedValue(MODERATED)
 
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', { withStatus: true })
 
-    expect(page!.status).toEqual({
-      draft_exists: true,
-      blocks_pending: 2,
-      pending: [
-        { block: 'b-1', change: 'changed', by: [{ uid: 3 }], step: 'peer' },
-        { block: 'b-2', change: 'changed', by: [{ uid: 3 }], step: 'peer' },
-      ],
-      can_publish: false,
-    })
-    expect(fetchCeWorkingCopy).toHaveBeenCalledWith({}, 7, { ...CE_PAGE, canEdit: true })
+    expect(page!.status!.blocks_pending).toBe(2)
+    expect(fetchCeWorkingCopy).not.toHaveBeenCalled()
   })
 
   it('answers for the live session a read was served from', async () => {
     // A published page owing nothing, and an agent's write the session holds
     // but no checkpoint has written yet.
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({ blockMeta: '{}' }))
     fetchModerationStatus.mockResolvedValue({
       ...MODERATED,
       state: 'published',
       hasUnpublishedChanges: false,
+      reviewSteps: ['peer'],
+      reviewBlockers: [],
+      publishBlockedReason: null,
     })
     liveContent.mockResolvedValue({
       body: 'Live body.',
@@ -514,11 +438,39 @@ describe('getKbPage status', () => {
       withStatus: true,
     })
 
-    expect(page!.status).toMatchObject({ draft_exists: true, blocks_pending: 2, can_publish: false })
+    expect(page!.status).toEqual({
+      draft_exists: true,
+      blocks_pending: 2,
+      pending: [
+        { block: 'b-1', change: 'changed', by: [{ uid: 3 }], step: 'peer' },
+        { block: 'b-2', change: 'changed', by: [{ uid: 3 }], step: 'peer' },
+      ],
+      can_publish: false,
+    })
+  })
+
+  it('keeps Drupal\'s entry for an item the live session holds nothing about', async () => {
+    fetchModerationStatus.mockResolvedValue(MODERATED)
+    liveContent.mockResolvedValue({
+      body: 'Live body.',
+      fields: {},
+      uncommitted: false,
+      blockMeta: { 'b-1': { 'review:peer': { uid: 4, at: 1782000000 } } },
+    })
+
+    const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
+      version: 'working-copy',
+      withStatus: true,
+    })
+
+    // The session signed b-1 off ahead of the checkpoint; the title it has no
+    // entry for still owes what Drupal says.
+    expect(page!.status!.pending).toEqual([
+      { block: 'field:title', change: 'renamed', by: [], step: 'peer' },
+    ])
   })
 
   it('keeps Drupal\'s answer for a never-published page a session edits', async () => {
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({ blockMeta: '{}' }))
     fetchModerationStatus.mockResolvedValue({
       ...MODERATED,
       state: 'draft',
@@ -535,23 +487,8 @@ describe('getKbPage status', () => {
     expect(page!.status!.draft_exists).toBe(false)
   })
 
-  it('reads no working copy where there is no draft to read', async () => {
-    fetchModerationStatus.mockResolvedValue({
-      ...MODERATED,
-      state: 'published',
-      hasUnpublishedChanges: false,
-    })
-
-    await getKbPage(EVENT, 'team-wiki/getting-started', { withStatus: true })
-
-    expect(fetchCeWorkingCopy).not.toHaveBeenCalled()
-  })
-
-  it('reports a draft whose blocks are all signed off as ready to publish', async () => {
-    fetchCeWorkingCopy.mockResolvedValue(workingCopy({
-      blockMeta: storedSidecar({ 'b-1': { 'review:peer': { uid: 4, at: 1782000000 } } }),
-    }))
-    fetchModerationStatus.mockResolvedValue(MODERATED)
+  it('reports a draft nothing holds up as ready to publish', async () => {
+    fetchModerationStatus.mockResolvedValue({ ...MODERATED, reviewBlockers: [], publishBlockedReason: null })
 
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
       version: 'working-copy',

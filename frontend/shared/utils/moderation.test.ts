@@ -8,8 +8,9 @@ import {
   enforcedSteps,
   moderationBadges,
   type ModerationStatus,
+  type ReviewBlocker,
 } from './moderation'
-import type { PageBlock, BlockMetaMap } from '#shared/page-blocks'
+import type { PageBlock, BlockMetaMap, ReviewStep } from '#shared/page-blocks'
 
 /**
  * Pins what the chrome renders per moderation standing (OKB-84).
@@ -29,10 +30,16 @@ function status(overrides: Partial<ModerationStatus> = {}): ModerationStatus {
     hasUnpublishedChanges: false,
     canPublish: true,
     reviewSteps: ['peer', 'agent'],
-    reviewBlockers: {},
+    reviewBlockers: [],
     publishBlockedReason: null,
     ...overrides,
   }
+}
+
+/** Drupal's blocker list for item → the steps it owes. */
+function listed(owed: Record<string, readonly ReviewStep[]>): ReviewBlocker[] {
+  return Object.entries(owed).flatMap(([item, steps]) =>
+    steps.map(step => ({ item, kind: 'changed' as const, step, by: [] })))
 }
 
 /** A block owing the given steps, as Drupal stamps them. */
@@ -244,7 +251,7 @@ describe('awaitingReview', () => {
   const named = { 'b-1': ['peer'], 'b-2': ['agent'], 'b-3': ['agent', 'peer'] } as const
 
   it('names every block owing an enforced step, and the steps it owes', () => {
-    expect(awaitingReview(meta, status({ reviewBlockers: { ...named } }))).toEqual({
+    expect(awaitingReview(meta, status({ reviewBlockers: listed(named) }))).toEqual({
       'b-1': ['peer'],
       'b-2': ['agent'],
       'b-3': ['agent', 'peer'],
@@ -257,7 +264,7 @@ describe('awaitingReview', () => {
     const wiki = status({
       moderated: false,
       reviewSteps: ['agent'],
-      reviewBlockers: { 'b-2': ['agent'], 'b-3': ['agent'] },
+      reviewBlockers: listed({ 'b-2': ['agent'], 'b-3': ['agent'] }),
     })
     expect(awaitingReview(meta, wiki)).toEqual({
       'b-2': ['agent'],
@@ -269,7 +276,7 @@ describe('awaitingReview', () => {
     const wiki = status({
       moderated: false,
       reviewSteps: ['agent'],
-      reviewBlockers: { 'b-2': ['agent'] },
+      reviewBlockers: listed({ 'b-2': ['agent'] }),
     })
     expect(Object.keys(awaitingReview({ 'b-2': owing('agent') }, wiki))).toEqual(['b-2'])
   })
@@ -279,7 +286,7 @@ describe('awaitingReview', () => {
     const wiki = status({
       moderated: false,
       reviewSteps: ['agent'],
-      reviewBlockers: { 'b-6': ['peer'] },
+      reviewBlockers: listed({ 'b-6': ['peer'] }),
     })
     const unaccounted = { 'b-6': { 'pending:peer': { by: [], ok: [] } } }
     expect(awaitingReview(unaccounted, wiki)).toEqual({ 'b-6': ['peer'] })
@@ -294,13 +301,13 @@ describe('awaitingReview', () => {
     // An edit before any checkpoint: the mirror is the only witness of it, and
     // publishing would checkpoint it and then be refused on it.
     const typedIn = { ...meta, 'b-5': owing('peer') }
-    expect(Object.keys(awaitingReview(typedIn, status({ reviewBlockers: { ...named } }))))
+    expect(Object.keys(awaitingReview(typedIn, status({ reviewBlockers: listed(named) }))))
       .toEqual(['b-1', 'b-2', 'b-3', 'b-5'])
   })
 
   it('takes a block off the list once the sidecar reports it signed off', () => {
     const signedOff = { ...meta, 'b-1': { contributors: [] } }
-    expect(awaitingReview(signedOff, status({ reviewBlockers: { ...named } }))).toEqual({
+    expect(awaitingReview(signedOff, status({ reviewBlockers: listed(named) }))).toEqual({
       'b-2': ['agent'],
       'b-3': ['agent', 'peer'],
     })
@@ -309,7 +316,7 @@ describe('awaitingReview', () => {
   it('keeps Drupal\'s word on a block the sidecar says nothing about yet', () => {
     // Before the collaboration document syncs there is no sidecar to read, and
     // reading that as "nothing is waiting" would paint the control live.
-    expect(awaitingReview({}, status({ reviewBlockers: { ...named } }))).toEqual({
+    expect(awaitingReview({}, status({ reviewBlockers: listed(named) }))).toEqual({
       'b-1': ['peer'],
       'b-2': ['agent'],
       'b-3': ['agent', 'peer'],

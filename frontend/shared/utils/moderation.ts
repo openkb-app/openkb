@@ -47,15 +47,25 @@ export interface ModerationStatus {
    */
   reviewSteps: ReviewStep[]
   /**
-   * The blocks holding a publish back, as block id => the steps they owe.
-   * Empty when nothing does.
+   * The review items holding a publish back, one entry per owed step
+   * (\Drupal\openkb_workflow\BlockReview::blockerList). Empty when nothing does.
    */
-  reviewBlockers: Record<string, ReviewStep[]>
+  reviewBlockers: ReviewBlocker[]
   /**
    * Why a publish is refused right now, in Drupal's own words — what the
    * greyed Publish control says. NULL when nothing holds it.
    */
   publishBlockedReason: string | null
+}
+
+/** One review step an item of the working copy still owes, as Drupal names it. */
+export interface ReviewBlocker {
+  /** The sidecar key: a block id, a removed block's id, or `field:title`. */
+  item: string
+  kind: 'added' | 'changed' | 'moved' | 'removed' | 'renamed'
+  step: ReviewStep
+  /** Who the step is waiting on; empty when no writer was witnessed. */
+  by: Array<{ uid: number, name?: string, via?: string }>
 }
 
 /**
@@ -249,7 +259,10 @@ export function awaitingReview(
   status: ModerationStatus | null,
 ): Record<string, ReviewStep[]> {
   const steps = enforcedSteps(status)
-  const named = status?.reviewBlockers ?? {}
+  const named: Record<string, ReviewStep[]> = {}
+  for (const blocker of status?.reviewBlockers ?? []) {
+    (named[blocker.item] ??= []).push(blocker.step)
+  }
   const out: Record<string, ReviewStep[]> = {}
   for (const id of [...new Set([...Object.keys(meta), ...Object.keys(named)])].sort()) {
     const witnessed = meta[id]
