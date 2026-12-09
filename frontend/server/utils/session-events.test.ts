@@ -105,7 +105,7 @@ const BROWSER = { source: 'connection', connection: { context: { user: { uid: 9 
 
 /**
  * Stamps every peer and agent write to the comments map, as the collab server
- * does (`server/plugins/hocuspocus.ts`). Observes before any watcher, as there.
+ * does (`server/collab/attribution.ts`). Observes before any watcher, as there.
  */
 function stampCommentsLikeTheServer(doc: AwareDoc): void {
   commentsRoot(doc).observe((event, transaction) => {

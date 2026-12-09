@@ -24,7 +24,7 @@ import { actorLabel } from '#shared/utils/attribution'
  *
  *   - manual RPC  (POST /api/node/:id/commit)
  *   - last-peer-disconnect and quiet/max-dirty auto-checkpoints
- *     (server/plugins/hocuspocus.ts)
+ *     (server/collab/checkpoints.ts)
  *   - agent session end (server/utils/session-router.ts)
  *
  * All go out under this server's own Bearer token and name the account acting

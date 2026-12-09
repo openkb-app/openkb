@@ -16,7 +16,7 @@ import type { CommitHooks, ProseMirrorJSON } from './commit'
  * as a side effect of saving your own.
  *
  * The checkpoint writes the same names into the live document before it
- * commits (`settleSharedIds` in server/plugins/hocuspocus.ts); this pass covers
+ * commits (`settleSharedIds` in server/collab/attribution.ts); this pass covers
  * a duplicate that lands in between. The id stays on
  * the occurrence `keepers` names, the block every comment, contributor and
  * sign-off already points at (see {@link sharedIdKeepers} in
