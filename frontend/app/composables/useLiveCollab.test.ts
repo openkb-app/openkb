@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createApp, defineComponent, h, onBeforeUnmount, onMounted, ref, toValue } from 'vue'
+import { createApp, defineComponent, h, isProxy, onBeforeUnmount, onMounted, ref, shallowRef, toValue } from 'vue'
 import * as Y from 'yjs'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
 import { editorAcceptsInput, useLiveCollab } from './useLiveCollab'
@@ -73,6 +73,7 @@ function confirmsUnload(): boolean {
 function stubAutoImports() {
   providers.length = 0
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('onMounted', onMounted)
   vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
   vi.stubGlobal('toValue', toValue)
@@ -85,6 +86,14 @@ function stubAutoImports() {
 describe('useLiveCollab disposal', () => {
   beforeEach(stubAutoImports)
   afterEach(() => { vi.unstubAllGlobals() })
+
+  it('hands out the provider raw: a reactive awareness loops the caret plugin', async () => {
+    const unmount = mounted(new Y.Doc())
+
+    await vi.waitFor(() => expect(unmount.session.provider.value).toBe(providers[0]))
+    expect(isProxy(unmount.session.provider.value)).toBe(false)
+    unmount()
+  })
 
   it('destroys the provider on unmount and leaves the doc to its owner', () => {
     const ydoc = new Y.Doc()

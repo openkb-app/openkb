@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createApp, defineComponent, h, onBeforeUnmount, onMounted, ref, toValue } from 'vue'
+import { createApp, defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, toValue } from 'vue'
 import * as Y from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
@@ -113,6 +113,7 @@ describe('useLiveCollab offline mirror', () => {
   beforeEach(() => {
     providers.length = 0
     vi.stubGlobal('ref', ref)
+    vi.stubGlobal('shallowRef', shallowRef)
     vi.stubGlobal('onMounted', onMounted)
     vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
     vi.stubGlobal('toValue', toValue)

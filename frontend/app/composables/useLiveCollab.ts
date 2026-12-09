@@ -78,7 +78,9 @@ export interface LiveCollabOptions {
  * live in this tab alone: leaving the page then asks to confirm.
  */
 export function useLiveCollab(options: LiveCollabOptions) {
-  const provider = ref<HocuspocusProvider | null>(null)
+  // Shallow: y-tiptap's caret plugin compares awareness state by identity, and
+  // a reactive proxy never matches.
+  const provider = shallowRef<HocuspocusProvider | null>(null)
   const persistence = ref<IndexeddbPersistence | null>(null)
   const liveStatus = ref<LiveStatus>('connecting')
   const peers = ref(1)

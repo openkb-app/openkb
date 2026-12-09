@@ -23,9 +23,12 @@ body > :not(#__nuxt) {
 }
 
 /* Keep only the path down to the page's `<main>`; every box on it lets the
-   content flow over pages instead of scrolling inside a fixed viewport. */
-#__nuxt :has(#main-content) {
-  @variant print {
+   content flow over pages instead of scrolling inside a fixed viewport.
+   - `@media print` only: a class-scoped `:has()` rule is live on screen and
+     re-checks every ancestor on each edit.
+   - The exported file has no chrome around `<main>`, so it needs none. */
+@media print {
+  #__nuxt :has(#main-content) {
     display: block !important;
     position: static !important;
     overflow: visible !important;
@@ -36,10 +39,8 @@ body > :not(#__nuxt) {
     margin: 0 !important;
     border: 0 !important;
   }
-}
-#__nuxt :has(#main-content) > :not(:has(#main-content), #main-content),
-#main-content:has(article) > :not(:has(article)) {
-  @variant print {
+  #__nuxt :has(#main-content) > :not(:has(#main-content), #main-content),
+  #main-content:has(article) > :not(:has(article)) {
     display: none !important;
   }
 }
