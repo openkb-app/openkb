@@ -355,6 +355,51 @@ export const tableBubbleItems = tableOpItems.map(({ kind, icon, label }) => ({
   tooltip: { text: label },
 }))
 
+/**
+ * Undo and redo: the Y.js UndoManager's, so they undo only this user's own
+ * changes. StarterKit's history is off, so no second history competes.
+ */
+export const historyItems = [
+  [
+    { kind: 'undo', icon: 'i-lucide-undo-2', 'aria-label': 'Undo', tooltip: { text: 'Undo' } },
+    { kind: 'redo', icon: 'i-lucide-redo-2', 'aria-label': 'Redo', tooltip: { text: 'Redo' } },
+  ],
+]
+
+/** The toolbar marks that survive the tightest collapse (B · I · ＋). */
+export const toolbarMarkItems = [
+  { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': 'Bold', tooltip: { text: 'Bold' } },
+  { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': 'Italic', tooltip: { text: 'Italic' } },
+]
+
+/** The toolbar half that yields first: headings, lists, quote, image, table. */
+export const toolbarExtendedItems = [
+  [
+    { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': 'Heading 2', tooltip: { text: 'Heading 2' } },
+    { kind: 'bulletList', icon: 'i-lucide-list', 'aria-label': 'Bullet list', tooltip: { text: 'Bullet list' } },
+    { kind: 'blockquote', icon: 'i-lucide-quote', 'aria-label': 'Quote', tooltip: { text: 'Quote' } },
+  ],
+  [
+    { kind: 'image', icon: 'i-lucide-image', 'aria-label': 'Insert image', tooltip: { text: 'Insert image' } },
+    { kind: 'attachment', icon: 'i-lucide-paperclip', 'aria-label': 'Insert file', tooltip: { text: 'Insert file' } },
+  ],
+  [tableToolbarItem],
+]
+
+/**
+ * The extended set as one dropdown, for a row too short to lay it out. Table
+ * actions are spread in flat, so every command is one click deep.
+ */
+export const toolbarOverflowItems = [
+  [{
+    icon: 'i-lucide-ellipsis',
+    'aria-label': 'More formatting',
+    tooltip: { text: 'More formatting' },
+    items: toolbarExtendedItems.flat().flatMap(item =>
+      ('items' in item ? item.items : [{ ...item, label: item['aria-label'] }])),
+  }],
+]
+
 /** The image bubble's width presets: percent of the column, `null` = natural size. */
 export const IMAGE_SIZES: { label: string, width: number | null }[] = [
   { label: 'Original size', width: null },
