@@ -90,6 +90,8 @@ beforeEach(() => {
   vi.stubGlobal('useState', (key: string, init: () => unknown) => states.get(key) ?? states.set(key, ref(init())).get(key))
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
   vi.stubGlobal('$fetch', async () => 'csrf-1')
+  vi.stubGlobal('useNuxtData', () => ({ data: ref({}) }))
+  vi.stubGlobal('refreshNuxtData', async () => {})
   toasts.clear()
   let toastId = 0
   vi.stubGlobal('useToast', () => ({
@@ -276,13 +278,22 @@ describe('upload toasts', () => {
   })
 
   it('refuses a file over the limit Drupal publishes before sending it', async () => {
-    vi.stubGlobal('$fetch', async (url: string) => url === '/api/openkb/schema'
-      ? { files: { field_kb_images: { extensions: ['png'], maxBytes: 2 } } }
-      : 'csrf-1')
+    vi.stubGlobal('useNuxtData', () => ({ data: ref({ files: { field_kb_images: { extensions: ['png'], maxBytes: 2 } } }) }))
     await mountShared('First.')
     await uploadIntoEditor(editor, 'image', [shot()], editor.state.doc.content.size)
     expect(sent).toHaveLength(0)
     expect([...toasts.values()]).toEqual([expect.objectContaining({ title: 'shot.png was not uploaded', description: 'It is too large: the limit is 2 B.' })])
+  })
+
+  it('waits for the schema when it is not loaded yet', async () => {
+    const schema = ref<object>({})
+    vi.stubGlobal('useNuxtData', () => ({ data: schema }))
+    vi.stubGlobal('refreshNuxtData', async () => {
+      schema.value = { files: { field_kb_images: { extensions: ['png'], maxBytes: 2 } } }
+    })
+    await mountShared('First.')
+    await uploadIntoEditor(editor, 'image', [shot()], editor.state.doc.content.size)
+    expect(sent).toHaveLength(0)
   })
 
   it('replaces the progress toast with an error toast on a refusal', async () => {

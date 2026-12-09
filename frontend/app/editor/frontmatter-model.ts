@@ -152,3 +152,14 @@ export function toFormModel(schema: FrontmatterSchema | null | undefined): Front
 
   return fields
 }
+
+/** The options of the select field `key`; none when the schema has no such field. */
+export function fieldOptions(schema: FrontmatterSchema | null | undefined, key: string): FrontmatterSelectOption[] {
+  return toFormModel(schema).find(field => field.key === key)?.options ?? []
+}
+
+/** The label of `value` among the options of field `key`; the capitalised value when unlisted. */
+export function optionLabel(schema: FrontmatterSchema | null | undefined, key: string, value: string): string {
+  return fieldOptions(schema, key).find(option => option.value === value)?.label
+    ?? value.charAt(0).toUpperCase() + value.slice(1)
+}

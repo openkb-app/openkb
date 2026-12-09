@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toFormModel, type FrontmatterSchema } from './frontmatter-model'
+import { fieldOptions, optionLabel, toFormModel, type FrontmatterSchema } from './frontmatter-model'
 
 /**
  * A schema shaped exactly like `GET /openkb/schema` for the v1 field set
@@ -156,5 +156,41 @@ describe('toFormModel', () => {
     expect(toFormModel({ properties: {} })).toEqual([])
     expect(toFormModel(null)).toEqual([])
     expect(toFormModel(undefined)).toEqual([])
+  })
+})
+
+describe('fieldOptions', () => {
+  it('lists the options of a select field with their schema labels', () => {
+    expect(fieldOptions(SCHEMA, 'type')).toEqual([
+      { value: 'article', label: 'Article' },
+      { value: 'adr', label: 'ADR' },
+      { value: 'guide', label: 'Guide' },
+      { value: 'runbook', label: 'Runbook' },
+    ])
+  })
+
+  it('has none for a field that is no select, or no field at all', () => {
+    expect(fieldOptions(SCHEMA, 'summary')).toEqual([])
+    expect(fieldOptions(SCHEMA, 'missing')).toEqual([])
+    expect(fieldOptions({}, 'type')).toEqual([])
+  })
+})
+
+describe('optionLabel', () => {
+  it('labels a value from x-enum-labels', () => {
+    expect(optionLabel(SCHEMA, 'type', 'adr')).toBe('ADR')
+  })
+
+  it('a site builder\'s new value and label reach the label', () => {
+    const schema: FrontmatterSchema = {
+      properties: {
+        type: { ...SCHEMA.properties!.type!, enum: ['policy'], 'x-enum-labels': { policy: 'Company policy' } },
+      },
+    }
+    expect(optionLabel(schema, 'type', 'policy')).toBe('Company policy')
+  })
+
+  it('falls back to the capitalised value while the schema does not list it', () => {
+    expect(optionLabel({}, 'type', 'adr')).toBe('Adr')
   })
 })

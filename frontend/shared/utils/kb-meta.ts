@@ -17,24 +17,6 @@ export interface CeEntityReference {
   label?: string
 }
 
-/** Human labels for `field_kb_type`'s allowed values. */
-const DOC_TYPE_LABELS: Record<string, string> = {
-  article: 'Article',
-  adr: 'ADR',
-  guide: 'Guide',
-  runbook: 'Runbook',
-}
-
-/**
- * Label for a `field_kb_type` value. An unmapped value renders capitalised rather
- * than as a blank pill — the allowed-values list grows on the Drupal side and
- * the frontend must not need a deploy to stay honest.
- */
-export function docTypeLabel(value: string | undefined | null): string | null {
-  if (!value) return null
-  return DOC_TYPE_LABELS[value] ?? value.charAt(0).toUpperCase() + value.slice(1)
-}
-
 /**
  * Labels of a reference prop, in field order. A single-value field ships one
  * object rather than a list, and an item whose entity the session may not view

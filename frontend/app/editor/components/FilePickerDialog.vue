@@ -10,9 +10,9 @@
  * Choosing puts the file on the page; Escape leaves the page as it was.
  * An embed kind lists and accepts its file types only.
  */
-import { closeFilePicker, pageFileLimits, pickEmbedKinds, pickKey, useFilePickerStatus, type FilePickKind, type FilePickerChoice } from '~/editor/page-file-insert'
+import { closeFilePicker, pickEmbedKinds, pickKey, useFilePickerStatus, type FilePickKind, type FilePickerChoice } from '~/editor/page-file-insert'
 import { nameListbox } from '~/editor/name-listbox'
-import { embedKind, fileAccept, type MyFile, type PageFileLimits } from '#shared/utils/files'
+import { PAGE_FILE_FIELDS, embedKind, fileAccept, type MyFile, type PageFileLimits } from '#shared/utils/files'
 import type { EditorPageFiles } from '~/composables/useEditorPageFiles'
 
 const props = defineProps<{ token: number, kind: FilePickKind, multiple: boolean, files: EditorPageFiles }>()
@@ -30,10 +30,10 @@ const { data, status, error } = useFetch<{ items: MyFile[] }>('/api/files/mine',
   key: `okb-my-files-${images ? 'images' : 'all'}`,
   server: false,
 })
-const { data: fieldLimits } = useAsyncData(`okb-file-limits-${key}`, () => pageFileLimits(key), { server: false })
+const { data: schema } = useOpenkbSchema()
 /** An embed kind uploads its own extensions only: `html`, `pdf`. */
 const limits = computed<PageFileLimits | undefined>(() => {
-  const field = fieldLimits.value ?? undefined
+  const field = schema.value.files?.[PAGE_FILE_FIELDS[key]]
   if (!field || !embedKinds) return field
   return { ...field, extensions: field.extensions.filter(extension => (embedKinds as string[]).includes(extension)) }
 })

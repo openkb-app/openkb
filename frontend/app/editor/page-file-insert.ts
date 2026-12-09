@@ -3,10 +3,11 @@ import { NodeSelection, TextSelection, type EditorState, type Transaction } from
 import type * as Y from 'yjs'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { isChangeOrigin } from '@tiptap/extension-collaboration'
-import { EMBED_MIMES, PAGE_FILE_FIELDS, formatFileSize, type EmbedKind, type PageAttachment, type PageFileKey, type PageFileLimits, type PageFileLimitsByField } from '#shared/utils/files'
+import { EMBED_MIMES, PAGE_FILE_FIELDS, formatFileSize, type EmbedKind, type PageAttachment, type PageFileKey, type PageFileLimits } from '#shared/utils/files'
 import { addPageFile, cleanFileName, removePageFile, setFileHidden, setFileName } from '#shared/utils/page-files'
 import { trackRange } from '~/editor/tracked-range'
 import { csrfToken } from '~/utils/csrf'
+import { OPENKB_SCHEMA_KEY, type OpenkbSchema } from '~/composables/useOpenkbSchema'
 
 /**
  * Putting page files (ADR 0020) into the editor:
@@ -19,17 +20,13 @@ import { csrfToken } from '~/utils/csrf'
  */
 
 /**
- * The upload limits of `key`, as `GET /openkb/schema` publishes them; Drupal
- * checks again. Loaded once per app, retried after a failure.
+ * The upload limits of `key`, from the schema the editor session loads; waits
+ * for it, or fetches it again after a failure. Drupal checks again.
  */
-export function pageFileLimits(key: PageFileKey): Promise<PageFileLimits | undefined> {
-  const limits = useState<Promise<PageFileLimitsByField> | null>('okb:page-file-limits', () => null)
-  limits.value ??= $fetch<{ files?: PageFileLimitsByField }>('/api/openkb/schema')
-    .then(schema => schema.files ?? {}, () => {
-      limits.value = null
-      return {}
-    })
-  return limits.value.then(files => files[PAGE_FILE_FIELDS[key]])
+export async function pageFileLimits(key: PageFileKey): Promise<PageFileLimits | undefined> {
+  const { data } = useNuxtData<OpenkbSchema>(OPENKB_SCHEMA_KEY)
+  if (!data.value?.files) await refreshNuxtData(OPENKB_SCHEMA_KEY)
+  return data.value?.files?.[PAGE_FILE_FIELDS[key]]
 }
 
 let lastId = 0

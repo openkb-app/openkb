@@ -13,7 +13,7 @@ interface Copies { published: number, plain: [string, string][] }
  * or an icon renders.
  */
 function mount(props: {
-  docType?: string
+  typeLabel?: string
   rawHref?: string
   workingCopy?: () => Promise<string>
   editable?: boolean
@@ -55,7 +55,7 @@ afterEach(() => { vi.unstubAllGlobals() })
  */
 describe('the page meta strip', () => {
   it('offers the .md address and copies it, reading a published page', async () => {
-    const { root, copies } = mount({ docType: 'guide', rawHref: RAW_HREF })
+    const { root, copies } = mount({ typeLabel: 'Guide', rawHref: RAW_HREF })
 
     expect(root.querySelector(`a[href="${RAW_HREF}"]`)).not.toBeNull()
 
@@ -68,7 +68,7 @@ describe('the page meta strip', () => {
 
   it('copies the working copy and hides the .md link, editing', async () => {
     const { root, copies } = mount({
-      docType: 'guide',
+      typeLabel: 'Guide',
       rawHref: RAW_HREF,
       workingCopy: async () => 'The body as it stands.',
     })
@@ -83,13 +83,13 @@ describe('the page meta strip', () => {
   })
 
   it('renders the type pill at the size the row is laid out for', () => {
-    const { root } = mount({ docType: 'guide' })
+    const { root } = mount({ typeLabel: 'Guide' })
 
     expect(root.querySelector('[data-size]')?.getAttribute('data-size')).toBe('sm')
   })
 
   it('leaves the type pill inert while reading', () => {
-    const { root, edited } = mount({ docType: 'guide', rawHref: RAW_HREF })
+    const { root, edited } = mount({ typeLabel: 'Guide', rawHref: RAW_HREF })
 
     const pill = root.querySelector<HTMLElement>('[data-testid="page-type-pill"]')!
     expect(pill.tagName).toBe('SPAN')
@@ -98,7 +98,7 @@ describe('the page meta strip', () => {
   })
 
   it('makes the type pill a button that asks for its field, editing', () => {
-    const { root, edited } = mount({ docType: 'guide', editable: true })
+    const { root, edited } = mount({ typeLabel: 'Guide', editable: true })
 
     const pill = root.querySelector<HTMLButtonElement>('[data-testid="page-type-pill"]')!
     expect(pill.tagName).toBe('BUTTON')

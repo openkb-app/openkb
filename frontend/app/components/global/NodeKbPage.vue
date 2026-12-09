@@ -24,6 +24,7 @@ import { assignableOwnAgents, assigneeCandidates, defaultAssigneeForNextNewComme
 import { chatAssignee } from '~/editor/chat-comments'
 import { readFences, readFencesKey } from '~/editor/fence-renders'
 import { itemName, reviewMarkOf } from '~/editor/review-model'
+import { optionLabel } from '~/editor/frontmatter-model'
 import type { CommentAssignee } from '#shared/block-comments'
 import type { PageAttachment } from '#shared/utils/files'
 // Relative: the SFC type resolver does not read Nuxt's aliases.
@@ -234,7 +235,9 @@ function liveLabels(key: string): string[] | undefined {
     : referenceLabels(value as CeEntityReference | CeEntityReference[])
 }
 
+const { data: schema } = await useOpenkbSchema()
 const docType = computed(() => (liveField('type') as string | undefined) ?? props.type)
+const typeLabel = computed(() => docType.value ? optionLabel(schema.value, 'type', docType.value) : undefined)
 const owner = computed(() => (liveLabels('owner') ?? referenceLabels(props.owner))[0])
 const tags = computed(() => liveLabels('tags') ?? referenceLabels(props.tags))
 
@@ -541,7 +544,7 @@ useHead(() => ({
                attachments. -->
           <ViewPageMetaStrip
             class="print:hidden"
-            :doc-type="docType"
+            :type-label="typeLabel"
             :changed="shownChanged"
             :raw-href="rawHref"
             :working-copy="mode === 'edit' && session ? session.markdown : undefined"

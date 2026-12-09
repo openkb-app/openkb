@@ -1,19 +1,18 @@
 <script setup lang="ts">
 // Top meta crumb row: document-type pill · last-updated · .md link + copy.
 //
-// Every value is a real field on the node, exposed by
-// custom_elements.entity_ce_display.node.kb_page.full: `docType` is the
-// page's `type` prop (field_kb_type), `changed` is the node's own timestamp. The moderation state
+// `typeLabel` is the label of the page's type, as the schema names it;
+// `changed` is the node's own timestamp. The moderation state
 // deliberately does not appear here — the workflow badge and its transitions
 // are one control (OKB-84), not a second status pill.
 //
 // The Vue imports are explicit, not auto-imported: the component is rendered
 // by its own vitest suite outside a Nuxt app.
 import { computed } from 'vue'
-import { absoluteDate, changedToMs, docTypeLabel, lastUpdatedLabel } from '#shared/utils/kb-meta'
+import { absoluteDate, changedToMs, lastUpdatedLabel } from '#shared/utils/kb-meta'
 
 const props = defineProps<{
-  docType?: string
+  typeLabel?: string
   changed?: string | number
   rawHref?: string
   /**
@@ -34,7 +33,6 @@ const emit = defineEmits<{
   editField: [key: string]
 }>()
 
-const typeLabel = computed(() => docTypeLabel(props.docType))
 const changedMs = computed(() => changedToMs(props.changed))
 
 const now = useKbNow()

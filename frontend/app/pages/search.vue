@@ -5,7 +5,7 @@ import { backendUrl } from '#shared/utils/user'
 import type { PageSearchResponse } from '#shared/utils/kb-search'
 import { rowLink, rowExcerptParts, excerptParts, subSections, sectionLabel, sectionsLabel, UPDATED_RANGES } from '#shared/utils/kb-search'
 import type { TitleSuggestion } from '~/composables/useTitleSuggest'
-import { toFormModel, type FrontmatterReferenceTarget, type FrontmatterSchema } from '../editor/frontmatter-model'
+import { fieldOptions, optionLabel, type FrontmatterReferenceTarget } from '../editor/frontmatter-model'
 import type { EntityRef } from '~/composables/useEntityFields'
 
 const route = useRoute()
@@ -113,18 +113,8 @@ function onEnter() {
 
 // The types a page can be, from the same exposure contract the frontmatter
 // form renders from, so the chip offers what a page can actually hold.
-const { data: schema } = await useFetch<FrontmatterSchema>('/api/openkb/schema', {
-  // The editor's key: the exposure contract is one payload, whichever surface
-  // asked for it first.
-  key: 'openkb-frontmatter-schema',
-  default: (): FrontmatterSchema => ({}),
-})
-const typeOptions = computed(() => toFormModel(schema.value).find(field => field.key === 'type')?.options ?? [])
-
-/** A type's label, falling back to the machine name the row carries. */
-function typeName(type: string): string {
-  return typeOptions.value.find(option => option.value === type)?.label ?? type
-}
+const { data: schema } = await useOpenkbSchema()
+const typeOptions = computed(() => fieldOptions(schema.value, 'type'))
 
 // Every space the session may read — the chrome's own list, under its key, so
 // the chip costs no request of its own.
@@ -623,7 +613,7 @@ onMounted(() => {
                     </template>
                     <template v-if="page.type">
                       <span class="text-dimmed">·</span>
-                      <span class="shrink-0" data-testid="search-row-type">{{ typeName(page.type) }}</span>
+                      <span class="shrink-0" data-testid="search-row-type">{{ optionLabel(schema, 'type', page.type) }}</span>
                     </template>
                     <template v-if="page.tags.length">
                       <span class="text-dimmed">·</span>

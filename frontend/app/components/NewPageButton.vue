@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { addChild, nestTarget, type NestTarget } from '#shared/utils/kb-outline'
-import { toFormModel, type FrontmatterSchema } from '~/editor/frontmatter-model'
+import { fieldOptions } from '~/editor/frontmatter-model'
 
 /**
  * The "New page" CTA and its create dialog — the in-app creation surface.
@@ -54,15 +54,9 @@ const { trees } = useKbOutline()
 const { spaces, loading, failed, load, find } = useSpaceOptions()
 
 // The document types, from the same exposure contract the frontmatter form
-// renders from — read on open, so a page that never creates one pays nothing.
-// Its own key: a fetch that has not run yet would otherwise hand the
-// frontmatter form an empty schema under the shared one.
-const { data: schema, execute: loadSchema } = useFetch<FrontmatterSchema>('/api/openkb/schema', {
-  key: 'openkb-new-page-schema',
-  immediate: false,
-  default: (): FrontmatterSchema => ({}),
-})
-const typeOptions = computed(() => toFormModel(schema.value).find(field => field.key === 'type')?.options ?? [])
+// renders from — fetched when the dialog opens, not for every page showing the button.
+const { data: schema, execute: loadSchema } = useOpenkbSchema({ immediate: false })
+const typeOptions = computed(() => fieldOptions(schema.value, 'type'))
 
 /** The space this CTA was invoked from, once the listing can name it. */
 const contextSpace = computed(() => find(props.space))

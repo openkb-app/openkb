@@ -1,5 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
-import { toFormModel, type FrontmatterFormField, type FrontmatterSchema } from '~/editor/frontmatter-model'
+import { toFormModel, type FrontmatterFormField } from '~/editor/frontmatter-model'
 import type { FieldPeer } from '~/composables/useEntityFields'
 import type { FieldValue } from '~~/server/utils/entity-fields'
 
@@ -50,12 +50,7 @@ export interface FrontmatterFormApi extends EntityFieldBindings {
  * await boundary inside a nested composable.
  */
 export function useFrontmatterForm(bindings: EntityFieldBindings): FrontmatterFormApi {
-  const { data, pending, error, refresh } = useFetch<FrontmatterSchema>('/api/openkb/schema', {
-    // Shared across every editor page — key it so a second mount reuses the
-    // payload instead of refetching the exposure contract.
-    key: 'openkb-frontmatter-schema',
-    default: () => ({ properties: {} }),
-  })
+  const { data, pending, error, refresh } = useOpenkbSchema()
 
   const model = computed(() => toFormModel(data.value))
   const errorStatus = computed(
