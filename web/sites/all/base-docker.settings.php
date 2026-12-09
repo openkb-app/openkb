@@ -20,6 +20,17 @@ $databases['default']['default'] = [
 
 require __DIR__ . '/reverse-proxy.settings.php';
 
+// Cache bins and cache tag checksums on the stack's Valkey, without enabling
+// the redis module. The prefix keeps sites sharing it apart, e.g.
+// scripts/install-side-site.sh's. The container cache stays in MariaDB: the
+// bootstrap container has no Redis service.
+$settings['redis.connection']['interface'] = 'PhpRedis';
+$settings['redis.connection']['host'] = 'valkey';
+$settings['cache_prefix'] = $databases['default']['default']['database'];
+$settings['cache']['default'] = 'cache.backend.redis';
+$settings['container_yamls'][] = __DIR__ . '/../../modules/contrib/redis/redis.services.yml';
+$settings['container_yamls'][] = __DIR__ . '/redis.services.yml';
+
 // Drupal and the frontend are two hosts, and the frontend hands Drupal's
 // session cookie to the browser. SESSION_COOKIE_DOMAIN scopes it to their
 // common parent domain; services_env_parameter applies it to the container.

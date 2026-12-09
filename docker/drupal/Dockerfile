@@ -3,7 +3,7 @@
 
 FROM dunglas/frankenphp:1.14.1-php8.4-alpine@sha256:ea2f9583764127c80e7d1889cacc8ac88a7b112fd237d71cb1270ede51b285c4 AS base
 
-RUN install-php-extensions apcu gd intl opcache pdo_mysql zip \
+RUN install-php-extensions apcu gd intl opcache pdo_mysql redis-6.3.0 zip \
  && apk --no-cache upgrade \
  && apk add --no-cache bash curl git mariadb-client netcat-openbsd openssl patch supercronic
 

@@ -24,7 +24,7 @@ The `drupal` container installs the site on its first boot — a few minutes, wi
 - **Agents as first-class users**: an [MCP](https://modelcontextprotocol.io) endpoint with search, read and write tools. An agent acts through an OAuth client with its own, narrower permissions, never more than the person who granted them.
 - **Search that understands the question**: hybrid keyword + semantic search over the whole base, filtered by space, type, tags and freshness, respecting every reader's access. The chat and the agents use the same search.
 - **Vendor-agnostic AI**: built on the [Drupal AI](https://www.drupal.org/project/ai) framework. Chat and embeddings run on the provider you choose and can be switched without touching the product.
-- **Self-hostable**: one compose stack of five services, `drupal`, `cron` and `frontend` (our two images) plus MariaDB and OpenSearch, behind your reverse proxy.
+- **Self-hostable**: one compose stack of six services, `drupal`, `cron` and `frontend` (our two images) plus MariaDB, OpenSearch and Valkey, behind your reverse proxy.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ The `drupal` container installs the site on its first boot — a few minutes, wi
 | Containers | any OCI runtime with Compose-compatible tooling; Docker Engine with the Compose v2 plugin is what we test, other engines such as Podman may work; amd64 or arm64 | same |
 | CPU | 2 cores | 4 cores, more for many concurrent readers |
 | RAM | 4 GB free for the stack | same |
-| Disk | 5 GB: the four images are ~4.6 GB (OpenSearch 2.8 GB, `openkb-drupal` 1.0 GB, MariaDB 0.5 GB, `openkb-frontend` 0.3 GB) | 20 GB plus what your pages, files and database grow to |
+| Disk | 5 GB: the five images are ~4.7 GB (OpenSearch 2.8 GB, `openkb-drupal` 1.0 GB, MariaDB 0.5 GB, `openkb-frontend` 0.3 GB, Valkey 0.1 GB) | 20 GB plus what your pages, files and database grow to |
 | Kernel | none | Linux with `vm.max_map_count=262144` for OpenSearch |
 | Network | localhost | two hostnames under one domain, a reverse proxy that terminates TLS |
 

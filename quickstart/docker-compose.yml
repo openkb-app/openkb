@@ -47,6 +47,8 @@ services:
         condition: service_healthy
       opensearch:
         condition: service_healthy
+      valkey:
+        condition: service_healthy
     # Every variable of an optional .env, so a secret such as an `*_API_KEY`
     # needs no entry here. `environment:` wins over it.
     env_file:
@@ -97,6 +99,8 @@ services:
     depends_on:
       drupal:
         condition: service_started
+      valkey:
+        condition: service_healthy
     command: ["supercronic", "/etc/crontabs/openkb"]
     ports: !reset []
     healthcheck:
@@ -172,6 +176,28 @@ services:
       start_period: 60s
     volumes:
       - opensearch-data:/usr/share/opensearch/data
+
+  # Drupal's cache bins: capped, evicting, never written to disk.
+  valkey:
+    image: ${OPENKB_VALKEY_IMAGE:-valkey/valkey:9.2.1-alpine}
+    << : *container-defaults
+    command:
+      - valkey-server
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - volatile-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+      start_interval: 1s
 
 volumes:
   drupal-files:

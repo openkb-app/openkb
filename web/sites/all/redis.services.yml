@@ -1,0 +1,7 @@
+# Cache tag checksums on Redis, next to the cache bins (base-docker.settings.php).
+services:
+  cache_tags.invalidator.checksum:
+    class: Drupal\redis\Cache\RedisCacheTagsChecksum
+    arguments: ['@redis.factory']
+    tags:
+      - { name: cache_tags_invalidator }

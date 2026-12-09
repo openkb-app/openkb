@@ -1,6 +1,6 @@
 # Self-hosting
 
-The stack ships as two images — `openkb-drupal` (Drupal on FrankenPHP, with drush; the `cron` service runs the same image with supercronic, `drush cron` every five minutes) and `openkb-frontend` (the built Nuxt server with the embedded collaboration server) — next to the official `mariadb:11.4` and `opensearchproject/opensearch:3` images. `docker-compose.yml` is that stack; every setting is an environment variable, listed in [`.env.example`](../.env.example). The `drupal` and `cron` containers get every variable of `.env` (`env_file`), so a provider key or other secret added there reaches Drupal without a compose entry; the `environment:` entries in `docker-compose.yml` set defaults and derived values on top. That includes the compose-only variables (`OPENKB_TAG`, ports, `MARIADB_ROOT_PASSWORD`): keep `.env` to what the stack's containers may see.
+The stack ships as two images — `openkb-drupal` (Drupal on FrankenPHP, with drush; the `cron` service runs the same image with supercronic, `drush cron` every five minutes) and `openkb-frontend` (the built Nuxt server with the embedded collaboration server) — next to the official `mariadb:11.4`, `opensearchproject/opensearch:3` and `valkey/valkey:9` images. `docker-compose.yml` is that stack; every setting is an environment variable, listed in [`.env.example`](../.env.example). The `drupal` and `cron` containers get every variable of `.env` (`env_file`), so a provider key or other secret added there reaches Drupal without a compose entry; the `environment:` entries in `docker-compose.yml` set defaults and derived values on top. That includes the compose-only variables (`OPENKB_TAG`, ports, `MARIADB_ROOT_PASSWORD`): keep `.env` to what the stack's containers may see.
 
 Both images are published to GHCR per release. `.env.example` sets `OPENKB_TAG=latest`, the newest release; [`release.md`](release.md) covers the other tags and pinning a version.
 
@@ -38,7 +38,7 @@ docker compose pull && docker compose up -d
 
 With `OPENKB_TAG=latest` this brings the newest release; a pinned version stays where it is until `OPENKB_TAG` names another.
 
-MariaDB and OpenSearch run at the versions `docker-compose.yml` names, which each release updates. `OPENKB_MARIADB_IMAGE` and `OPENKB_OPENSEARCH_IMAGE` run another image, e.g. a newer patch release before OpenKB ships it.
+MariaDB, OpenSearch and Valkey run at the versions `docker-compose.yml` names, which each release updates. `OPENKB_MARIADB_IMAGE`, `OPENKB_OPENSEARCH_IMAGE` and `OPENKB_VALKEY_IMAGE` run another image, e.g. a newer patch release before OpenKB ships it. A release can add a service, as with `valkey`: take the release's `docker-compose.yml` before `docker compose pull && docker compose up -d`; the new images do not run without it.
 
 A newer OpenSearch upgrades the index in `opensearch-data` in place, and an older OpenSearch refuses to start on it, which keeps the whole site down. To go back to an older release, delete that volume and rebuild the index (see [Volumes and backup](#volumes-and-backup)); rebuilding calls the embeddings provider again.
 
@@ -178,6 +178,8 @@ ingress:
 | `collab-store` | the collaboration server's snapshot store: edits not yet saved to Drupal |
 | `opensearch-data` | the search index — rebuildable: `drush search-api:reset-tracker kb_chunks && drush search-api:index kb_chunks` |
 
+`valkey` has no volume: it holds caches only, and a restart starts it empty.
+
 Back up the database, `drupal-files` and `collab-store` together, and restore them together: the snapshot store is coupled to the database. `docker compose down && docker compose up -d` keeps all four; `docker compose down -v` deletes them.
 
 A backup, from the checkout that holds the stack's `.env`. The frontend is stopped while its store is copied, so no edit lands in between:
@@ -233,7 +235,16 @@ Every upload passes core's file validation (`FileValidationEvent`), and the cont
 
 Host sizing and image sizes are in the [README](../README.md#requirements): 4 GB of RAM free for the stack. `OPENSEARCH_JAVA_OPTS` sets the OpenSearch heap; the default, 512 MB, fits in it.
 
-All services log to stdout: `docker compose logs -f drupal` (Caddy's access and error log as JSON lines, PHP errors among them), `frontend`, `cron` (supercronic's start and result line per run, plus whatever drush printed), `mariadb`, `opensearch`. Drupal's own log is at `/admin/reports/dblog`.
+### Valkey
+
+Drupal's cache bins and cache tag checksums live in the `valkey` service, through the [redis](https://www.drupal.org/project/redis) module's backend; MariaDB holds no cache but Drupal's container cache.
+
+- Capped at 128 MB (`maxmemory`); a site uses a few tens of MB. When full, it evicts the least recently used cache items (`volatile-lru`) and keeps the cache tag counters.
+- No persistence: a restart starts with empty caches, which refill on the next requests.
+- Keys carry the site's database name as prefix, so several sites can share one instance.
+- No fallback: while `valkey` is down, Drupal answers every request with an error, and the frontend with it; drush and cron fail too. Once it is back, the site recovers on its own; nothing to run. `drupal` and `cron` start only once `valkey` is healthy.
+
+All services log to stdout: `docker compose logs -f drupal` (Caddy's access and error log as JSON lines, PHP errors among them), `frontend`, `cron` (supercronic's start and result line per run, plus whatever drush printed), `mariadb`, `opensearch`, `valkey`. Drupal's own log is at `/admin/reports/dblog`.
 
 The cron job reads `/app/files/.openkb-installed`, which `openkb-install` and `openkb-update` write. Without the marker it exits quietly, so the service can run before the site exists. With it, a site that does not bootstrap fails the run and supercronic logs it — a broken site is visible in `docker compose logs cron` rather than passing as a successful tick.
 

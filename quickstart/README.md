@@ -9,10 +9,11 @@ curl -fsSLO https://github.com/openkb-app/openkb/releases/latest/download/docker
 docker compose up -d
 ```
 
-`up` pulls the two images (~1.3 GB), starts them next to MariaDB and OpenSearch,
-and the `drupal` container installs the site on its first boot. Together that
-takes a few minutes; until it is done both URLs answer with a "setting up" page
-that reloads itself, and `docker compose logs -f drupal` shows the install.
+`up` pulls the two images (~1.3 GB), starts them next to MariaDB, OpenSearch
+and Valkey, and the `drupal` container installs the site on its first boot.
+Together that takes a few minutes; until it is done both URLs answer with a
+"setting up" page that reloads itself, and `docker compose logs -f drupal`
+shows the install.
 
 Open **<http://localhost:8642>** and sign in as **`admin`** with the password
 **`admin`** — the default `ADMIN_PASSWORD`. The same session opens Drupal's own
@@ -98,10 +99,11 @@ loopback address.
 - `sha-1a2b3c4`: one build of the branch, pinned.
 
 Updating is one command, `docker compose pull && docker compose up -d`: it
-fetches what `OPENKB_TAG` names now. Run the `curl` line above before it
-to also move MariaDB and OpenSearch to the versions the newest release was
-tested with. A newer OpenSearch cannot be undone without rebuilding the
-search index. Database updates run at <http://localhost:8643/update.php>, as
+fetches what `OPENKB_TAG` names now. Run the `curl` line above before it:
+it moves MariaDB, OpenSearch and Valkey to the versions the newest release
+was tested with, and adds a service a release needs, such as Valkey. A newer
+OpenSearch cannot be undone without rebuilding the search index. Database
+updates run at <http://localhost:8643/update.php>, as
 [`docs/self-hosting.md`](https://github.com/openkb-app/openkb/blob/1.x/docs/self-hosting.md#updating)
 describes.
 

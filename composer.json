@@ -44,6 +44,7 @@
         "drupal/ohdear_integration": "^3.0.0",
         "drupal/openkb": "1.x-dev",
         "drupal/redirect": "^1.13.0",
+        "drupal/redis": "1.11.0",
         "drupal/rest_menu_items": "^3.1.0",
         "drupal/search_api_opensearch": "2.5.0 as 2.x-dev",
         "drupal/services_env_parameter": "^1.4.0",
