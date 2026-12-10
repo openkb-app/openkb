@@ -32,6 +32,7 @@ function stubNuxt() {
   vi.stubGlobal('navigateTo', navigateTo)
   vi.stubGlobal('onNuxtReady', () => {})
   vi.stubGlobal('refreshNuxtData', async () => {})
+  vi.stubGlobal('refreshSpaceNavigation', async () => {})
 }
 
 function mounted(refresh = async () => {}) {

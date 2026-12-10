@@ -174,12 +174,11 @@ const items = computed<DropdownMenuItem[][]>(() => {
 })
 
 /**
- * Every listing (sidebar, space landing, home) renders from the space and
- * recent-page payloads fetched with the page, so a move only shows up once
- * those are re-fetched.
+ * Re-reads the page payloads and the space tree: the listings (sidebar, space
+ * landing, home) show a move only once those are fetched again.
  */
 async function onMoved() {
-  await refreshNuxtData()
+  await Promise.all([refreshNuxtData(), refreshSpaceNavigation()])
 }
 
 function confirmRevert() {

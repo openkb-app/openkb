@@ -219,16 +219,6 @@ export function descriptionText(value: string): string {
     .trim()
 }
 
-/** Page count per space UUID, for the space cards on the home page. */
-export function pageCountsBySpace(pages: KbPageListItem[]): Map<string, number> {
-  const counts = new Map<string, number>()
-  for (const page of pages) {
-    if (!page.space) continue
-    counts.set(page.space.id, (counts.get(page.space.id) ?? 0) + 1)
-  }
-  return counts
-}
-
 /**
  * The two characters a space's square avatar shows: the initials of a
  * multi-word name ("Product & Design" is PD — a word starting with neither a

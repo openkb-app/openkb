@@ -1,6 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
 import { parseMarkdownToJson } from '~/comark/markdown-engine'
-import { useKbPages } from '~/composables/useOkbChromeData'
 import { blockIdOf } from '#shared/page-blocks'
 
 /**
@@ -11,8 +10,8 @@ import { blockIdOf } from '#shared/page-blocks'
  * `Handbook` asks for pages, `Handbook#roll` for one block of the best-matching
  * page, matched and labelled by each block's opening words. Block ids are
  * parsed from `/api/node/<nid>` with the editor's own engine, so they are the
- * ids the read page renders. Names come from the page list the chrome holds
- * (`useKbPages`), not from the hit, whose title the index stores tokenized.
+ * ids the read page renders. A picked page is named by that read, the title
+ * of the revision a reader gets.
  */
 
 /** One row of the picker. `block` null means the row links the whole page. */
@@ -76,9 +75,6 @@ export async function docBlocks(markdown: string): Promise<Array<{ id: string, l
 
 export function useDocLinkSearch() {
   const docItems = ref<DocLinkItem[]>([])
-  const { pages } = useKbPages()
-  const titleByPath = computed(() =>
-    Object.fromEntries(pages.value.map(item => [item.path, item.title])))
 
   let abort: AbortController | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -109,9 +105,6 @@ export function useDocLinkSearch() {
   /** The title to store for one pick. */
   async function docLabel(item: DocLinkItem): Promise<string> {
     if (item.block) return item.label
-    // Only a page the chrome's list has not seen yet needs a read.
-    const known = titleByPath.value[item.path]
-    if (known) return known
     return (await fetchPage(item.nid))?.title || item.label
   }
 
@@ -120,7 +113,7 @@ export function useDocLinkSearch() {
     const page = await fetchPage(nid)
     if (!page) return null
     return {
-      title: titleByPath.value[page.path] ?? page.title,
+      title: page.title,
       path: page.path,
       blockLabel: block ? (await docBlocks(page.body)).find(item => item.id === block)?.label ?? null : null,
       versions: page.versions,
@@ -151,7 +144,7 @@ export function useDocLinkSearch() {
         if (signal.aborted) return
         if (blockQuery === null) {
           docItems.value = hits.map(hit => ({
-            label: titleByPath.value[hit.path] ?? hit.title,
+            label: hit.title,
             description: hit.path,
             icon: 'i-lucide-file-text',
             nid: hit.nid,
@@ -169,7 +162,7 @@ export function useDocLinkSearch() {
           .filter(block => block.label.toLowerCase().includes(blockQuery))
           .map(block => ({
             label: block.label,
-            description: titleByPath.value[page.path] ?? page.title,
+            description: page.title,
             icon: 'i-lucide-pilcrow',
             nid: page.nid,
             path: page.path,

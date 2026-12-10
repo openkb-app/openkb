@@ -1,15 +1,20 @@
-import { defineEventHandler } from 'h3'
-import { listSpaceNavigation } from '../../utils/spaces'
+import { defineEventHandler, getQuery } from 'h3'
+import { listSpaceNavigation, spaceNavigation } from '../../utils/spaces'
 
 /**
- * Lists the KB spaces the session may read, each with its page tree.
+ * Lists the KB spaces the session may read.
  *
- *   GET /api/spaces  →  [ { id, internalId, name, slug, description,
- *                           outline, tree, canManage, canWrite }, … ]
+ *   GET /api/spaces                  →  [ { id, internalId, name, slug, description,
+ *                                           pageCount, canManage, canWrite }, … ]
+ *   GET /api/spaces?outline=<path>   →  [ { …, outline, tree } ]
  *
- * `outline` is the space's stored page tree, what an outline write sends as
- * its `expect`. `tree` holds every page the session may read, with title, path
- * and draft state. `canManage` and `canWrite` are the access answers the
- * chrome decides its controls from.
+ * `outline` narrows the list to the space the path belongs to — its own path or
+ * one of its pages' — and adds that space's page tree: `outline` is the tree
+ * as stored, what an outline write sends as its `expect`; `tree` holds every
+ * page the session may read, with title, path and draft state. A path of no
+ * readable space answers an empty list.
  */
-export default defineEventHandler(event => listSpaceNavigation(event))
+export default defineEventHandler((event) => {
+  const { outline } = getQuery(event)
+  return typeof outline === 'string' ? spaceNavigation(event, outline) : listSpaceNavigation(event)
+})

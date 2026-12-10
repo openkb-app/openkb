@@ -123,13 +123,6 @@ export function buildTree(outline: Outline, pages: Map<string, KbPageListItem>, 
   return built
 }
 
-/** Every page of the trees, depth-first. */
-export function treePages(trees: KbSpaceTree[]): KbPageListItem[] {
-  const walk = (nodes: KbTreeNode[]): KbPageListItem[] =>
-    nodes.flatMap(node => [node.page, ...walk(node.children)])
-  return trees.flatMap(group => walk(group.tree))
-}
-
 /**
  * The ancestor chain of a page, root first, the page itself last.
  *
@@ -237,16 +230,22 @@ export function moveNode(outline: Outline, id: string, drop: OutlineDrop): Outli
   return walk(rest)
 }
 
-/** A space as `GET /api/spaces` lists it — tree and access included. */
+/** A space as `GET /api/spaces` lists it — page count and access included. */
 export interface KbSpaceListItem extends KbSpaceSummary {
-  /** The tree as the field holds it. */
-  outline: Outline
-  /** The pages the session may read, as a tree. */
-  tree: KbNavNode[]
+  /** How many pages the session may read in it. */
+  pageCount: number
   /** Whether the session administers the space — its roster and settings. */
   canManage?: boolean
   /** Whether the session may write in this space — create and edit its pages. */
   canWrite?: boolean
+}
+
+/** A space with its page tree, as `GET /api/spaces?outline=<path>` answers it. */
+export interface KbSpaceNavigation extends KbSpaceListItem {
+  /** The tree as the field holds it. */
+  outline: Outline
+  /** The pages the session may read, as a tree. */
+  tree: KbNavNode[]
 }
 
 /**
@@ -277,13 +276,13 @@ export interface KbSpaceTree {
 }
 
 /**
- * The whole navigation: every space the session can see, with its tree.
+ * The navigation of the spaces given, each with its tree.
  *
  * `overrides` holds the outline of a drag, keyed by space UUID: what the field
  * holds once its write lands. It rearranges the pages Drupal answered and adds
  * none.
  */
-export function spaceTrees(spaces: KbSpaceListItem[], overrides: Record<string, Outline> = {}): KbSpaceTree[] {
+export function spaceTrees(spaces: KbSpaceNavigation[], overrides: Record<string, Outline> = {}): KbSpaceTree[] {
   return spaces.map((space) => {
     const group = { id: space.id, name: space.name }
     const outline = overrides[space.id] ?? navOutline(space.tree ?? [])

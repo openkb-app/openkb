@@ -11,9 +11,9 @@ import {
   spaceTrees,
   trailToPath,
   treeOfPath,
-  treePages,
   type KbNavNode,
   type KbSpaceListItem,
+  type KbSpaceNavigation,
   type Outline,
 } from './kb-outline'
 import type { KbPageListItem } from './kb-spaces'
@@ -48,15 +48,16 @@ function nav(outline: Outline): KbNavNode[] {
   }))
 }
 
-/** One space as `/api/spaces` lists it — tree and access included. */
+/** One space as `/api/spaces?outline=` answers it — tree and access included. */
 function space(
   base: { id: string, name: string },
   tree: Outline,
   access: { canManage?: boolean, canWrite?: boolean, moderation?: boolean, stored?: Outline } = {},
-): KbSpaceListItem {
+): KbSpaceNavigation {
   return {
     ...base,
     internalId: 1,
+    pageCount: 0,
     slug: base.name.toLowerCase(),
     description: '',
     readAccess: 'members_only',
@@ -246,11 +247,6 @@ describe('spaceTrees', () => {
     const trees = spaceTrees([space(eng, [{ id: 'e1' }]), space(product, [{ id: 'p1' }])])
     expect(treeOfPath(trees, '/p1')?.space.id).toBe(product.id)
     expect(treeOfPath(trees, '/nowhere')).toBeNull()
-  })
-
-  it('lists every page of every tree', () => {
-    const trees = spaceTrees([space(eng, [{ id: 'e1', children: [{ id: 'e2' }] }]), space(product, [{ id: 'p1' }])])
-    expect(treePages(trees).map(item => item.id)).toEqual(['e1', 'e2', 'p1'])
   })
 })
 

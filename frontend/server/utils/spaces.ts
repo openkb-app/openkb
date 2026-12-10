@@ -6,7 +6,7 @@ import { UPSTREAM_UNAVAILABLE } from './upstream'
 import { forwardedAuthHeaders } from './actor'
 import { atLeast, spaceAccessBySlug } from './space-access'
 import { SPACE_TYPE, SPACE_CREATE_PERMISSION, USER_INVITE_PERMISSION, spaceSlug, type KbSpaceDetail, type KbSpaceMember, type KbSpaceSummary, type KbSpaceReadAccess } from '#shared/utils/kb-spaces'
-import { parseOutline, sanitiseOutline, type KbNavNode, type KbSpaceListItem, type Outline } from '#shared/utils/kb-outline'
+import { parseOutline, sanitiseOutline, type KbNavNode, type KbSpaceListItem, type KbSpaceNavigation, type Outline } from '#shared/utils/kb-outline'
 
 /**
  * Spaces as the frontend reads and writes them.
@@ -150,7 +150,7 @@ export async function listSpaces(event: H3Event): Promise<SpaceSummary[]> {
   return resources.map(toSummary)
 }
 
-/** A space of `GET /openkb/spaces?outline=1`. */
+/** A space of `GET /openkb/spaces?navigation=1`; `?outline=` adds the tree. */
 interface NavigationSpace {
   uuid: string
   id: number
@@ -161,20 +161,14 @@ interface NavigationSpace {
   moderated: boolean
   agent_review: boolean
   read_access: KbSpaceReadAccess
-  outline: unknown[]
-  tree: KbNavNode[]
+  pageCount: number
+  outline?: unknown[]
+  tree?: KbNavNode[]
 }
 
-/**
- * Every space the session may read, with its page tree, as Drupal answers it.
- *
- * One request: Drupal builds each tree, drafts only for the space's editors.
- */
-export async function listSpaceNavigation(event: H3Event): Promise<KbSpaceListItem[]> {
-  const json = await drupalFetch<{ spaces?: NavigationSpace[] }>(event, '/openkb/spaces?outline=1', {
-    headers: { Accept: 'application/json' },
-  })
-  return (json.spaces ?? []).map(space => ({
+/** A space of Drupal's answer, as the chrome reads it. */
+function toListItem(space: NavigationSpace): KbSpaceListItem {
+  return {
     id: space.uuid,
     internalId: space.id,
     name: space.name,
@@ -183,10 +177,38 @@ export async function listSpaceNavigation(event: H3Event): Promise<KbSpaceListIt
     readAccess: space.read_access,
     moderation: space.moderated,
     agentReview: space.agent_review,
-    outline: sanitiseOutline(space.outline ?? []),
-    tree: space.tree ?? [],
+    pageCount: space.pageCount ?? 0,
     canManage: holds(space.access, 'manage'),
     canWrite: holds(space.access, 'write'),
+  }
+}
+
+/** Reads `GET /openkb/spaces` with the given query. */
+async function readNavigation(event: H3Event, query: string): Promise<NavigationSpace[]> {
+  const json = await drupalFetch<{ spaces?: NavigationSpace[] }>(event, `/openkb/spaces?${query}`, {
+    headers: { Accept: 'application/json' },
+  })
+  return json.spaces ?? []
+}
+
+/** Every space the session may read, with its page count; no trees. */
+export async function listSpaceNavigation(event: H3Event): Promise<KbSpaceListItem[]> {
+  return (await readNavigation(event, 'navigation=1')).map(toListItem)
+}
+
+/**
+ * The space a path belongs to, with its page tree: none for a path of no
+ * space the session may read.
+ *
+ * Drupal resolves the path, a space's own or one of its pages', and builds the
+ * tree, drafts only for the space's editors.
+ */
+export async function spaceNavigation(event: H3Event, path: string): Promise<KbSpaceNavigation[]> {
+  const spaces = await readNavigation(event, `outline=${encodeURIComponent(path)}`)
+  return spaces.map(space => ({
+    ...toListItem(space),
+    outline: sanitiseOutline(space.outline ?? []),
+    tree: space.tree ?? [],
   }))
 }
 

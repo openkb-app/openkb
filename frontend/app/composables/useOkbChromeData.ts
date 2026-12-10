@@ -1,6 +1,6 @@
 import { ANONYMOUS_USER, userAvatar, type OkbUser } from '#shared/utils/user'
 import { renderableAccountItems, type AccountMenuItem } from '#shared/utils/account-menu'
-import { spaceTrees, treePages, type KbSpaceListItem } from '#shared/utils/kb-outline'
+import type { KbSpaceListItem } from '#shared/utils/kb-outline'
 import { canCreatePageIn, type KbRecentPage, type KbSpaceDetail } from '#shared/utils/kb-spaces'
 
 /**
@@ -108,9 +108,8 @@ export async function useAccountMenu() {
 /**
  * Every space the session may see, name-sorted (as `/api/spaces` returns).
  *
- * Carries the page tree and `canManage` as well as the summary fields, because
- * this is the only read of `/api/spaces` a render makes — `useKbOutline` builds
- * its trees from this same value rather than asking again.
+ * Carries the page count and access answers as well as the summary fields; the
+ * page tree is the space in context's own read (`useSpaceNavigation`).
  */
 export function useSpaces() {
   const { data: spaces, refresh: refreshSpaces } = useFetch<KbSpaceListItem[]>('/api/spaces', {
@@ -132,13 +131,6 @@ export function useSpaceDetail(slug: MaybeRefOrGetter<string | null | undefined>
     enabled: () => !!toValue(slug),
     default: () => null,
   })
-}
-
-/** Every page the session may read, off the spaces' trees. */
-export function useKbPages() {
-  const { spaces, refreshSpaces } = useSpaces()
-  const pages = computed(() => treePages(spaceTrees(spaces.value ?? [])))
-  return { pages, refreshPages: refreshSpaces }
 }
 
 /**

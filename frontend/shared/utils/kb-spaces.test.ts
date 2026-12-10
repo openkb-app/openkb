@@ -3,20 +3,11 @@ import { luminanceOf } from './presence'
 import {
   canCreatePageIn,
   descriptionText,
-  pageCountsBySpace,
   spaceColor,
   spaceInitials,
   spaceReviewSteps,
-  type KbPageListItem,
   type KbSpaceCeProp,
 } from './kb-spaces'
-
-const eng = { id: 'uuid-eng', name: 'Engineering' }
-const product = { id: 'uuid-prod', name: 'Product & Design' }
-
-function page(title: string, space: KbPageListItem['space']): KbPageListItem {
-  return { id: `uuid-${title}`, title, path: `/${title}`, space }
-}
 
 /**
  * Hues no brand ramp carries, as `OFF_RAMP` in `brand-theme.spec.ts` sweeps
@@ -49,20 +40,6 @@ describe('spaceColor', () => {
     for (let id = 0; id < 24; id++) {
       expect(RETIRED_ACCENTS).not.toContain(spaceColor(id))
     }
-  })
-})
-
-describe('pageCountsBySpace', () => {
-  it('counts pages per space and ignores the unassigned ones', () => {
-    const counts = pageCountsBySpace([
-      page('a', eng),
-      page('b', eng),
-      page('c', product),
-      page('d', null),
-    ])
-    expect(counts.get(eng.id)).toBe(2)
-    expect(counts.get(product.id)).toBe(1)
-    expect(counts.size).toBe(2)
   })
 })
 
