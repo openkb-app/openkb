@@ -14,10 +14,13 @@ import { canCreatePageIn, type KbRecentPage } from '#shared/utils/kb-spaces'
  * renders.
  */
 
+/** The key the session user is read under. */
+export const CURRENT_USER_KEY = 'okb-current-user'
+
 /** The signed-in account, plus the bits the avatar needs. */
 export function useCurrentUser() {
   const { data: user } = useFetch<OkbUser>('/api/me', {
-    key: 'okb-current-user',
+    key: CURRENT_USER_KEY,
     ...SHARED_READ,
     default: () => ANONYMOUS_USER,
   })
@@ -91,8 +94,8 @@ export function useCanCreatePage(slug: MaybeRefOrGetter<string | null>) {
  * from the payload afterwards, so this is one request per page load however
  * many chrome components ask.
  *
- * `dedupe` as in {@link SHARED_READ}: on the server the chrome-reads middleware
- * and the components join one read; on the client a refresh cancels a stale one.
+ * `dedupe` as in {@link SHARED_READ}: on the server the components join one
+ * read; on the client a refresh cancels a stale one.
  *
  * The response is per-session: the login/logout link switches on who is
  * asking, and the logout URL carries that session's CSRF token. So the fetch
@@ -117,12 +120,28 @@ export async function useAccountMenu() {
  * page tree and roster are the space's own read (`useSpaceDetail`).
  */
 export function useSpaces() {
-  const { data: spaces, refresh: refreshSpaces } = useFetch<KbSpaceListItem[]>('/api/spaces', {
+  const { data: spaces, refresh: refreshSpaces } = fetchSpaces()
+  return { spaces, refreshSpaces }
+}
+
+/**
+ * Resolves once the space list is in.
+ *
+ * The space a route is in is checked against the list (`spaceSlugOf`), so a
+ * component that reads the route's space awaits it first. Else a server render
+ * reads a space for a first path segment that names none.
+ */
+export async function useSpacesListed(): Promise<void> {
+  await fetchSpaces()
+}
+
+/** The keyed read of the space list. */
+function fetchSpaces() {
+  return useFetch<KbSpaceListItem[]>('/api/spaces', {
     key: 'okb-spaces',
     ...SHARED_READ,
     default: () => [],
   })
-  return { spaces, refreshSpaces }
 }
 
 /**

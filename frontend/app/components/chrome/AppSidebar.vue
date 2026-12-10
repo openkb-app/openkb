@@ -5,6 +5,7 @@ import type { KbSpaceTree } from '#shared/utils/kb-outline'
 
 const route = useRoute()
 const { canCreateSpace } = useCurrentUser()
+await useSpacesListed()
 
 // The page trees, from the shared outline — the same value the breadcrumbs
 // read, so a drag here moves both. A tree is the navigation *within* a space;

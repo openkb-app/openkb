@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { OkbUser } from '#shared/utils/user'
 import { VIEWER_UID } from '~/composables/useAccountNames'
 
 /**
@@ -12,9 +13,10 @@ import { VIEWER_UID } from '~/composables/useAccountNames'
  */
 useAppShortcuts()
 
-// Mention chips read the viewer's uid. Only the shell provides it: the sign-in
-// pages (`bare`) must not read the session, or it eats their status message.
-provide(VIEWER_UID, useCurrentUser().uid)
+// Mention chips read the viewer's uid from the sidebar's session read. The
+// layout does not wait for that read; a chip needs the uid only after mount.
+const { data: viewer } = useNuxtData<OkbUser>(CURRENT_USER_KEY)
+provide(VIEWER_UID, computed(() => viewer.value?.uid ?? null))
 
 // The shell arms the flag every `wide` reads, so the pane and the controls that
 // follow it arrive in one render rather than twelve.

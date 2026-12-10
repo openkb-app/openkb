@@ -13,6 +13,7 @@ import { DRUPAL_URL, drupalLogin } from './test-support/drupal-session'
  * - No page type sends more than its budget.
  * - One space read (`/openkb/spaces?outline=`) per render in a space, none
  *   where the first path segment names no space.
+ * - A sign-in page sends its own page read alone: no shell read.
  *
  * Runs a second copy of the built server (`.output`) with a preload that logs
  * every request to Drupal. Counts requests, never milliseconds.
@@ -31,6 +32,10 @@ const RESPONSE_FINISHED_LINE = 'okb-response-finished'
 // The preload logs only requests to this origin, so the server talks to it alone.
 const DRUPAL_BASE_URL = process.env.DRUPAL_BASE_URL ?? DRUPAL_URL
 
+// A session cookie Drupal no longer knows. A shell read of `/api/me` asks
+// Drupal for its identity (`/openkb/agent/identity`); with no cookie it does not.
+const STALE_SESSION_COOKIE = 'SSESSstale=x'
+
 // Every render reads the session's permissions.
 const SITE_INFO_REQUEST = 'GET /api/site-info?_format=json'
 
@@ -46,6 +51,15 @@ const PAGES = [
   ['space home', '/lupus-decoupled-docs', 9, 1],
   ['knowledge-base page', '/lupus-decoupled/get-started/first-steps', 9, 0],
   ['page under its own space slug', '/openkb-user-guide/your-first-page', 10, 1],
+] as const
+
+/**
+ * Pages without the shell, and the only Drupal requests their render sends
+ * for a visitor whose session expired.
+ */
+const SHELL_FREE_PAGES = [
+  ['sign-in page', '/user/login', ['GET /ce-api/user/login']],
+  ['access denied', '/access-denied', []],
 ] as const
 
 let server: ChildProcess
@@ -152,5 +166,11 @@ describe('Drupal requests of a server render', () => {
     expect(repeated(requests), requestList).toEqual([])
     expect(requests.length, requestList).toBeLessThanOrEqual(budget)
     expect(requests.filter(request => request.includes('/openkb/spaces?outline=')).length, requestList).toBe(spaceReads)
+  })
+
+  it.each(SHELL_FREE_PAGES)('%s (%s) sends no shell read', async (_, path, expected) => {
+    // The first render warms the server's own caches.
+    await renderRequests(path, STALE_SESSION_COOKIE)
+    expect(await renderRequests(path, STALE_SESSION_COOKIE)).toEqual(expected)
   })
 })

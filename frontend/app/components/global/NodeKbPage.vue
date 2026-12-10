@@ -99,6 +99,7 @@ function copyBlockLink(event: MouseEvent): void {
   if (link) copyText(location.href.split('#')[0] + link.hash, 'Link')
 }
 
+await useSpacesListed()
 const editSession = useKbNodeEditSession(env, {
   nid: computed(() => props.nid),
   refreshModeration,
