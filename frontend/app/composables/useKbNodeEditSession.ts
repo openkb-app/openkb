@@ -32,7 +32,7 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
   const route = useRoute()
   const router = useRouter()
   const toast = useToast()
-  const { trailFor } = useKbOutline()
+  const { trailFor, refresh: refreshSpaceTree } = useKbOutline()
 
   const mode = ref<Mode>('read')
   const session = shallowRef<EditorSession | null>(null)
@@ -184,7 +184,7 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
    * tree, not from this page's payload.
    */
   async function refreshPage() {
-    await Promise.all([env.refresh(), refreshNuxtData('okb-spaces'), refreshSpaceNavigation()])
+    await Promise.all([env.refresh(), refreshNuxtData('okb-spaces'), refreshSpaceTree()])
   }
 
   // Save and Close exit identically: fresh read payload (via the catch-all's
@@ -233,7 +233,7 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
     mode.value = 'read'
     await navigateTo(deletedPageExit())
     // The sidebar tree still lists the deleted page until the tree is re-read.
-    await Promise.all([refreshNuxtData('okb-spaces'), refreshSpaceNavigation()])
+    await Promise.all([refreshNuxtData('okb-spaces'), refreshSpaceTree()])
   }
 
   function onDeleted() {

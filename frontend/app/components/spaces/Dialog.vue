@@ -10,7 +10,7 @@ import type { KbSpaceDetail, KbSpaceReadAccess } from '#shared/utils/kb-spaces'
 import { READ_ACCESS_OPTIONS, MODERATION_FLAG, AGENT_REVIEW_FLAG } from '~/utils/space-policy'
 
 /** The space being edited; absent is the create mode. */
-const props = defineProps<{ space?: KbSpaceDetail | null }>()
+const props = defineProps<{ space?: KbSpaceDetail | null, canManage?: boolean }>()
 const emit = defineEmits<{ updated: [KbSpaceDetail] }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -247,7 +247,7 @@ function describeFailure(e: unknown) {
 
         <!-- Its own form, outside this one: the roster saves per change, on the
              space that already exists. -->
-        <SpaceMembers v-if="space" :space="space" @updated="value => emit('updated', value)" />
+        <SpaceMembers v-if="space" :space="space" :can-manage="canManage" @updated="value => emit('updated', value)" />
 
         <UAlert
           v-if="error"

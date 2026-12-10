@@ -1,13 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   canCreateSpace,
-  canManageSpace,
   createSpace,
-  findSpaceBySlug,
-  indexUsers,
-  listSpaces,
-  loadSpace,
-  rosterOf,
+  readSpace,
   spacePatchBody,
   writeOutline,
   writeSpace,
@@ -16,38 +11,11 @@ import { SPACE_CREATE_PERMISSION } from '#shared/utils/kb-spaces'
 import { makeEvent, stubFetch } from '../test-support/h3'
 
 /**
- * Pins the space/roster contract the members UI depends on: rosters resolve
- * from the JSON:API `included` block, a reference to a user the session may
- * not see disappears instead of rendering blank, `canManage` is Drupal's own
- * answer off the space access map, and a roster write replaces both fields
- * wholesale.
+ * Pins the space contract the members UI and the sidebar depend on: one space
+ * is one Drupal read (detail, roster, tree), and a roster write replaces the
+ * roster fields wholesale.
  */
 
-function spaceDoc(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 'space-uuid',
-    attributes: {
-      label: 'Product & Design',
-      path: { alias: '/product-design' },
-      drupal_internal__id: 7,
-      description: 'Docs.',
-      read_access: 'all_users',
-    },
-    relationships: {
-      managers: { data: [{ type: 'user--user', id: 'user-b' }] },
-      members: { data: [{ type: 'user--user', id: 'user-a' }] },
-      viewers: { data: [] },
-    },
-    ...overrides,
-  }
-}
-
-const INCLUDED = [
-  { type: 'user--user', id: 'user-a', attributes: { name: 'ada', drupal_internal__uid: 4 } },
-  { type: 'user--user', id: 'user-b', attributes: { name: 'bob', display_name: 'Bob B.', drupal_internal__uid: 5 } },
-]
-
-/** One answer a stubbed path gives. `offline` rejects, as a dead socket does. */
 beforeEach(() => {
   vi.stubGlobal('useRuntimeConfig', () => ({ drupalBaseUrl: 'http://drupal.test/' }))
 })
@@ -56,139 +24,71 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('roster resolution', () => {
-  it('resolves each roster field, preferring the display name', () => {
-    const users = indexUsers(INCLUDED)
-    expect(rosterOf(spaceDoc(), 'members', users)).toEqual([{ id: 'user-a', uid: 4, name: 'ada' }])
-    expect(rosterOf(spaceDoc(), 'managers', users)).toEqual([{ id: 'user-b', uid: 5, name: 'Bob B.' }])
-  })
+/** Drupal's answer for one space: `GET /openkb/spaces?outline=/<slug>`. */
+function spaceAnswer(overrides: Record<string, unknown> = {}) {
+  return {
+    body: {
+      spaces: [{
+        uuid: 'space-uuid',
+        id: 7,
+        slug: 'product-design',
+        name: 'Product & Design',
+        description: 'Docs.',
+        access: 'write',
+        moderated: false,
+        agent_review: true,
+        read_access: 'all_users',
+        pageCount: 1,
+        outline: [{ id: 'page-a' }],
+        tree: [{ id: 'page-a', title: 'A', path: '/product-design/a', draft: false, children: [] }],
+        managers: [{ id: 'user-b', uid: 5, name: 'Bob B.' }],
+        members: [],
+        viewers: [],
+        ...overrides,
+      }],
+    },
+  }
+}
 
-  it('drops references whose user the session may not view', () => {
-    // Drupal omits inaccessible references from `included`; a blank row would
-    // leak that someone is on the roster without saying who.
-    const users = indexUsers([INCLUDED[0]!])
-    expect(rosterOf(spaceDoc(), 'managers', users)).toEqual([])
-  })
-
-  it('treats a roster field with no references as empty', () => {
-    const users = indexUsers(INCLUDED)
-    expect(rosterOf(spaceDoc({ relationships: {} }), 'members', users)).toEqual([])
-  })
-})
-
-describe('loadSpace', () => {
-  it('carries the slug Drupal computed and answers the full roster', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': { body: { data: spaceDoc(), included: INCLUDED } },
-      '/openkb/spaces': { body: { spaces: [{ slug: 'product-design', name: 'Product & Design', description: '', access: 'read', moderated: true }] } },
-    })
-    const space = await loadSpace(makeEvent(), 'space-uuid')
-    expect(space).toMatchObject({
+describe('readSpace', () => {
+  it('reads the space, its roster and its tree in one request', async () => {
+    const calls = stubFetch({ '/openkb/spaces?outline=%2Fproduct-design': spaceAnswer() })
+    expect(await readSpace(makeEvent(), 'product-design')).toEqual({
       id: 'space-uuid',
       internalId: 7,
       name: 'Product & Design',
       slug: 'product-design',
       description: 'Docs.',
       readAccess: 'all_users',
-      canManage: false,
+      moderation: false,
+      agentReview: true,
+      pageCount: 1,
+      outline: [{ id: 'page-a', children: [] }],
+      tree: [{ id: 'page-a', title: 'A', path: '/product-design/a', draft: false, children: [] }],
+      managers: [{ id: 'user-b', uid: 5, name: 'Bob B.' }],
+      members: [],
+      viewers: [],
     })
-    expect(space.managers.map(m => m.name)).toEqual(['Bob B.'])
-    expect(space.members.map(m => m.name)).toEqual(['ada'])
-    expect(space.viewers).toEqual([])
-  })
-
-})
-
-describe('canManageSpace', () => {
-  /** The access map Drupal answers, for a caller holding `level` on `slug`. */
-  function map(entries: Array<{ slug: string, access: string }>) {
-    return {
-      body: {
-        spaces: entries.map(({ slug, access }) => ({
-          slug,
-          name: slug,
-          description: '',
-          access,
-          moderated: true,
-        })),
-      },
-    }
-  }
-
-  it('reads the level off the access map rather than probing a term form', async () => {
-    const calls = stubFetch({ '/openkb/spaces': map([{ slug: 'product-design', access: 'manage' }]) })
-    expect(await canManageSpace(makeEvent(), 'product-design')).toBe(true)
     expect(calls).toHaveLength(1)
-    expect(calls[0]!.url).toBe('http://drupal.test/openkb/spaces')
   })
 
-  it('is false where the caller may only write', async () => {
-    // The scale is ordered — write is not manage, and a roster PATCH is a
-    // manage action.
-    stubFetch({ '/openkb/spaces': map([{ slug: 'product-design', access: 'write' }]) })
-    expect(await canManageSpace(makeEvent(), 'product-design')).toBe(false)
-  })
-
-  it('is false for a space the map does not list', async () => {
-    stubFetch({ '/openkb/spaces': map([{ slug: 'other', access: 'manage' }]) })
-    expect(await canManageSpace(makeEvent(), 'product-design')).toBe(false)
-  })
-
-  it('never asks for an anonymous request', async () => {
-    const calls = stubFetch()
-    expect(await canManageSpace(makeEvent({}), 'product-design')).toBe(false)
-    expect(calls).toEqual([])
-  })
-
-  it('fails closed when Drupal will not answer the map', async () => {
-    stubFetch({ '/openkb/spaces': { offline: true } })
-    expect(await canManageSpace(makeEvent(), 'product-design')).toBe(false)
+  it('answers null for a slug of no readable space', async () => {
+    stubFetch({ '/openkb/spaces?outline=': { body: { spaces: [] } } })
+    expect(await readSpace(makeEvent(), 'nope')).toBeNull()
   })
 })
 
-describe('listSpaces paging', () => {
-  it('follows next to the end, so a space past the page limit still lists', async () => {
-    // JSON:API clamps page[limit] to 50. A space dropped here is one the
-    // chrome cannot put in context: no roster nav, no create CTA.
-    const page = (start: number, count: number) => Array.from({ length: count }, (_, i) => spaceDoc({
-      id: `t${start + i}`,
-      attributes: { label: `Space ${start + i}`, path: { alias: `/space-${start + i}` }, drupal_internal__id: start + i },
-    }))
+describe('writeSpace', () => {
+  it('PATCHes the space and re-reads it by slug', async () => {
     const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': [
-        { body: { data: page(0, 50), links: { next: { href: 'http://drupal.test/jsonapi/openkb_space/openkb_space?page%5Boffset%5D=50' } } } },
-        { body: { data: page(50, 1) } },
-      ],
+      '/jsonapi/openkb_space/openkb_space/space-uuid': { body: {} },
+      '/openkb/spaces?outline=%2Fproduct-design': spaceAnswer(),
     })
-
-    const listed = await listSpaces(makeEvent())
-    expect(listed).toHaveLength(51)
-    expect(listed.at(-1)).toMatchObject({ id: 't50', name: 'Space 50' })
-    expect(calls).toHaveLength(2)
-  })
-
-  it('stops on an empty page instead of following next forever', async () => {
-    // Drupal answers `next` on the last full page too, so the empty one after
-    // it is the only end marker.
-    const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': [
-        { body: { data: [spaceDoc()], links: { next: { href: 'http://drupal.test/jsonapi/openkb_space/openkb_space?page%5Boffset%5D=50' } } } },
-        { body: { data: [], links: { next: { href: 'http://drupal.test/jsonapi/openkb_space/openkb_space?page%5Boffset%5D=100' } } } },
-      ],
-    })
-
-    expect(await listSpaces(makeEvent())).toHaveLength(1)
-    expect(calls).toHaveLength(2)
-  })
-})
-
-describe('findSpaceBySlug', () => {
-  it('matches the slug Drupal computed, which is the space alias', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': { body: { data: [spaceDoc()] } },
-    })
-    expect(await findSpaceBySlug(makeEvent(), 'product-design')).toMatchObject({ id: 'space-uuid' })
-    expect(await findSpaceBySlug(makeEvent(), 'engineering')).toBeNull()
+    const settings = { managers: ['user-b'], members: ['user-a'], viewers: [] }
+    const space = await writeSpace(makeEvent(), { id: 'space-uuid', slug: 'product-design' }, settings)
+    const patch = calls.find(c => c.init.method === 'PATCH')!
+    expect(JSON.parse(String(patch.init.body))).toEqual(spacePatchBody('space-uuid', settings))
+    expect(space?.managers).toEqual([{ id: 'user-b', uid: 5, name: 'Bob B.' }])
   })
 })
 
@@ -267,116 +167,8 @@ describe('spacePatchBody', () => {
   })
 })
 
-describe('writeSpace', () => {
-  it('PATCHes the term and re-reads it', async () => {
-    const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': { body: { data: spaceDoc(), included: INCLUDED } },
-      '/openkb/spaces': { body: { spaces: [{ slug: 'product-design', name: 'Product & Design', description: '', access: 'manage', moderated: true }] } },
-    })
-    const settings = { managers: ['user-b'], members: ['user-a'], viewers: [] }
-    const space = await writeSpace(makeEvent(), 'space-uuid', settings)
-    const patch = calls.find(c => c.init.method === 'PATCH')!
-    expect(JSON.parse(String(patch.init.body))).toEqual(spacePatchBody('space-uuid', settings))
-    expect(space.canManage).toBe(true)
-  })
-})
-
-describe('read access', () => {
-  it('reads a space with no read-access value as members-only', async () => {
-    // The strict default: an unset field is never treated as readable by
-    // everyone, the same way Drupal reads it.
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': {
-        body: {
-          data: spaceDoc({ attributes: { label: 'Unset', drupal_internal__id: 7 } }),
-          included: INCLUDED,
-        },
-      },
-    })
-    expect((await loadSpace(makeEvent(), 'space-uuid')).readAccess).toBe('members_only')
-  })
-})
-
-describe('moderation', () => {
-  it('reads a space with no moderation value as moderated', async () => {
-    // Same strict default as read access, and for the same reason: a space
-    // whose flag was never written must not silently skip the review.
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': {
-        body: {
-          data: spaceDoc({ attributes: { label: 'Unset', drupal_internal__id: 7 } }),
-          included: INCLUDED,
-        },
-      },
-    })
-    expect((await loadSpace(makeEvent(), 'space-uuid')).moderation).toBe(true)
-  })
-
-  it('reads an explicit false as unmoderated', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': {
-        body: {
-          data: spaceDoc({ attributes: { label: 'Wiki', drupal_internal__id: 7, field_kb_moderation: false } }),
-          included: INCLUDED,
-        },
-      },
-    })
-    expect((await loadSpace(makeEvent(), 'space-uuid')).moderation).toBe(false)
-  })
-})
-
-describe('agent review', () => {
-  it('reads a space with no agent-review value as asking for the sign-off', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': {
-        body: {
-          data: spaceDoc({ attributes: { label: 'Unset', drupal_internal__id: 7 } }),
-          included: INCLUDED,
-        },
-      },
-    })
-    expect((await loadSpace(makeEvent(), 'space-uuid')).agentReview).toBe(true)
-  })
-
-  it('reads an explicit false as asking for nothing extra', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space/space-uuid': {
-        body: {
-          data: spaceDoc({ attributes: { label: 'Open', drupal_internal__id: 7, field_kb_agent_review: false } }),
-          included: INCLUDED,
-        },
-      },
-    })
-    expect((await loadSpace(makeEvent(), 'space-uuid')).agentReview).toBe(false)
-  })
-})
-
 describe('the space outline', () => {
   const OUTLINE = [{ id: 'page-a', children: [{ id: 'page-b', children: [] }] }]
-
-  it('parses the stored tree off the space', async () => {
-    stubFetch({
-      '/jsonapi/openkb_space/openkb_space?': {
-        body: {
-          data: [spaceDoc({
-            attributes: {
-              label: 'Product & Design',
-              drupal_internal__id: 7,
-              outline: '[{"id":"page-a","children":[{"id":"page-b"}]}]',
-            },
-          })],
-        },
-      },
-    })
-    const [listed] = await listSpaces(makeEvent())
-    expect(listed!.outline).toEqual(OUTLINE)
-  })
-
-  it('reads a space with no tree yet as no structure, not as an error', async () => {
-    stubFetch({ '/jsonapi/openkb_space/openkb_space?': { body: { data: [spaceDoc()] } } })
-    const [space] = await listSpaces(makeEvent())
-    expect(space!.outline).toEqual([])
-  })
 
   it('writes the tree through the outline route, naming the tree it replaces', async () => {
     const calls = stubFetch({
@@ -439,10 +231,13 @@ describe('canCreateSpace', () => {
   })
 })
 
+/** A space as JSON:API answers its create. */
+const CREATED = { id: 'space-uuid', attributes: { label: 'Product & Design', path: { alias: '/product-design' } } }
+
 describe('createSpace', () => {
   it('POSTs the space and answers with the id and the saved slug, no re-fetch', async () => {
     const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space': { status: 201, body: { data: spaceDoc() } },
+      '/jsonapi/openkb_space/openkb_space': { status: 201, body: { data: CREATED } },
     })
     const created = await createSpace(makeEvent(), {
       name: 'Product & Design',
@@ -474,7 +269,7 @@ describe('createSpace', () => {
 
   it('sends only what the surface set — the rest stays Drupal\'s defaults', async () => {
     const calls = stubFetch({
-      '/jsonapi/openkb_space/openkb_space': { status: 201, body: { data: spaceDoc() } },
+      '/jsonapi/openkb_space/openkb_space': { status: 201, body: { data: CREATED } },
     })
     await createSpace(makeEvent(), { name: 'Ops' })
     const post = calls.find(c => c.init.method === 'POST')!

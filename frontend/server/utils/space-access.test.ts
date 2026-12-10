@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { atLeast, spaceAccessBySlug, spaceAccessMap } from './space-access'
+import { atLeast, spaceAccessMap } from './space-access'
 import { makeEvent, stubFetch, type Reply } from '../test-support/h3'
 
 /**
@@ -76,20 +76,6 @@ describe('spaceAccessMap', () => {
       },
     })
     expect((await spaceAccessMap(makeEvent())).map(space => space.slug)).toEqual(['team-wiki'])
-  })
-})
-
-describe('spaceAccessBySlug', () => {
-  it('keys the map by slug', async () => {
-    reply()
-    const access = await spaceAccessBySlug(makeEvent())
-    expect(access.get('team-wiki')?.access).toBe('manage')
-    expect(access.get('general')?.access).toBe('read')
-  })
-
-  it('answers nothing rather than raising, so a control is hidden not broken', async () => {
-    reply({ offline: true })
-    expect(await spaceAccessBySlug(makeEvent())).toEqual(new Map())
   })
 })
 

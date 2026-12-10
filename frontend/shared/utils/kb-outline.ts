@@ -8,7 +8,7 @@
  * invalidation, no search re-tracking, and nothing that a moderation state
  * could hold back.
  */
-import type { KbPageListItem, KbSpace, KbSpaceSummary } from './kb-spaces'
+import type { KbPageListItem, KbSpace, KbSpaceDetail, KbSpaceSummary } from './kb-spaces'
 
 /** One entry of the stored tree. `children` is omitted when there are none. */
 export interface OutlineNode {
@@ -240,13 +240,8 @@ export interface KbSpaceListItem extends KbSpaceSummary {
   canWrite?: boolean
 }
 
-/** A space with its page tree, as `GET /api/spaces?outline=<path>` answers it. */
-export interface KbSpaceNavigation extends KbSpaceListItem {
-  /** The tree as the field holds it. */
-  outline: Outline
-  /** The pages the session may read, as a tree. */
-  tree: KbNavNode[]
-}
+/** A space with its page tree and the session's access to it. */
+export interface KbSpaceNavigation extends KbSpaceListItem, Pick<KbSpaceDetail, 'outline' | 'tree'> {}
 
 /**
  * Whether a session may restructure a space, from what the space payload says.

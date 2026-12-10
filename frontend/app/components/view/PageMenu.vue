@@ -54,6 +54,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'deleted'): void, (e: 'revert'): void }>()
 
 const toast = useToast()
+const { refresh: refreshSpaceTree } = useKbOutline()
 const moveOpen = ref(false)
 const confirmOpen = ref(false)
 const revertOpen = ref(false)
@@ -174,11 +175,12 @@ const items = computed<DropdownMenuItem[][]>(() => {
 })
 
 /**
- * Re-reads the page payloads and the space tree: the listings (sidebar, space
- * landing, home) show a move only once those are fetched again.
+ * Re-reads every keyed read: the listings (sidebar, space landing, home) show a
+ * move only once those are fetched again. The space tree re-reads on its own,
+ * as a shared read would join one started before the move.
  */
 async function onMoved() {
-  await Promise.all([refreshNuxtData(), refreshSpaceNavigation()])
+  await Promise.all([refreshNuxtData(), refreshSpaceTree()])
 }
 
 function confirmRevert() {

@@ -11,6 +11,8 @@ import { DRUPAL_URL, drupalLogin } from './test-support/drupal-session'
  *
  * - No request is sent twice in one render: shared reads are fetched once.
  * - No page type sends more than its budget.
+ * - One space read (`/openkb/spaces?outline=`) per render in a space, none
+ *   where the first path segment names no space.
  *
  * Runs a second copy of the built server (`.output`) with a preload that logs
  * every request to Drupal. Counts requests, never milliseconds.
@@ -32,11 +34,18 @@ const DRUPAL_BASE_URL = process.env.DRUPAL_BASE_URL ?? DRUPAL_URL
 // Every render reads the session's permissions.
 const SITE_INFO_REQUEST = 'GET /api/site-info?_format=json'
 
-/** Page type, path of a demo page of that type, and its request budget. */
+/**
+ * Page type, path of a demo page of that type, its request budget and its
+ * space reads.
+ *
+ * The Lupus Docs pages are aliased under `/lupus-decoupled/`, which is no
+ * space slug. The user guide page also reads a file and doc-link titles.
+ */
 const PAGES = [
-  ['home', '/', 7],
-  ['space home', '/lupus-decoupled-docs', 12],
-  ['knowledge-base page', '/lupus-decoupled/get-started/first-steps', 9],
+  ['home', '/', 7, 0],
+  ['space home', '/lupus-decoupled-docs', 9, 1],
+  ['knowledge-base page', '/lupus-decoupled/get-started/first-steps', 9, 0],
+  ['page under its own space slug', '/openkb-user-guide/your-first-page', 10, 1],
 ] as const
 
 let server: ChildProcess
@@ -134,7 +143,7 @@ describe('Drupal requests of a server render', () => {
     }
   })
 
-  it.each(PAGES)('%s (%s) sends each request once, at most %i', async (_, path, budget) => {
+  it.each(PAGES)('%s (%s) sends each request once, at most %i', async (_, path, budget, spaceReads) => {
     // The first render warms the server's own caches.
     await renderRequests(path, cookie)
     const requests = await renderRequests(path, cookie)
@@ -142,5 +151,6 @@ describe('Drupal requests of a server render', () => {
     expect(requests, requestList).toContain(SITE_INFO_REQUEST)
     expect(repeated(requests), requestList).toEqual([])
     expect(requests.length, requestList).toBeLessThanOrEqual(budget)
+    expect(requests.filter(request => request.includes('/openkb/spaces?outline=')).length, requestList).toBe(spaceReads)
   })
 })

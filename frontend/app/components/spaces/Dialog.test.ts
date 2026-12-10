@@ -27,7 +27,9 @@ const SPACE: KbSpaceDetail = {
   managers: [],
   members: [],
   viewers: [],
-  canManage: true,
+  pageCount: 0,
+  outline: [],
+  tree: [],
 }
 
 const fetchMock = vi.fn()
@@ -57,6 +59,7 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
     render: () => h(SpaceDialog, {
       'open': open.value,
       'space': space,
+      'canManage': true,
       'onUpdate:open': (value: boolean) => {
         effects.push(value ? 'open' : 'close')
         open.value = value

@@ -1,4 +1,5 @@
 import { REVIEW_STEPS, type ReviewStep } from '#shared/page-blocks'
+import type { KbNavNode, KbSpaceListItem, Outline } from './kb-outline'
 
 /**
  * KB spaces: the client-side shape of the `field_kb_space` target.
@@ -180,16 +181,18 @@ export function canCreatePageIn(
   return spaces.find(space => space.slug === slug)?.canWrite === true
 }
 
-/** One space with its roster, as `GET /api/spaces/<slug>` answers it. */
-export interface KbSpaceDetail extends KbSpaceSummary {
+/**
+ * One space with its roster and page tree, as `GET /api/spaces/<slug>`
+ * answers it.
+ */
+export interface KbSpaceDetail extends KbSpaceSummary, Pick<KbSpaceListItem, 'pageCount'> {
   managers: KbSpaceMember[]
   members: KbSpaceMember[]
   viewers: KbSpaceMember[]
-  /**
-   * Whether the acting session may manage the space — write its roster and its
-   * settings. Held by a space's managers, not its members.
-   */
-  canManage: boolean
+  /** The tree as the field holds it — what an outline write sends as its `expect`. */
+  outline: Outline
+  /** The pages the session may read, as a tree. */
+  tree: KbNavNode[]
 }
 
 /**

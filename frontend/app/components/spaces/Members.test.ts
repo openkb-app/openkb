@@ -27,7 +27,9 @@ const SPACE: KbSpaceDetail = {
   managers: [{ id: 'user-m', uid: 2, name: 'mia' }],
   members: [{ id: 'user-a', uid: 3, name: 'ada' }],
   viewers: [],
-  canManage: true,
+  pageCount: 0,
+  outline: [],
+  tree: [],
 }
 
 const fetchMock = vi.fn()
@@ -40,7 +42,7 @@ function element(tag: string) {
 function mount() {
   const root = document.createElement('div')
   document.body.appendChild(root)
-  const app = createApp({ render: () => h(SpaceMembers, { space: SPACE }) })
+  const app = createApp({ render: () => h(SpaceMembers, { space: SPACE, canManage: true }) })
   for (const name of ['UIcon', 'UAlert', 'UBadge', 'UInputMenu', 'USelect']) {
     app.component(name, element('span'))
   }
@@ -144,6 +146,23 @@ describe('SpaceMembers — invites', () => {
       method: 'PATCH',
       body: { managers: ['user-m'], members: ['user-g'], viewers: [] },
     }))
+  })
+
+  it('goes home when the roster write took the session\'s own read access', async () => {
+    const navigateTo = vi.fn()
+    const refreshNuxtData = vi.fn()
+    vi.stubGlobal('navigateTo', navigateTo)
+    vi.stubGlobal('refreshNuxtData', refreshNuxtData)
+    fetchMock.mockImplementation(async (url: string) => (url === '/api/spaces/engineering' ? SPACE : { data: [] }))
+    csrfFetchMock.mockResolvedValue(null)
+    mount()
+    await flush()
+    byTestId('space-member-remove-ada')!.click()
+    await flush()
+    await flush()
+    expect(refreshNuxtData).toHaveBeenCalledWith('okb-spaces')
+    expect(navigateTo).toHaveBeenCalledWith('/')
+    expect(byTestId('space-members-error')).toBeNull()
   })
 
   it('shows Drupal\'s sentence for a refused invite, without JSON:API\'s property path', async () => {

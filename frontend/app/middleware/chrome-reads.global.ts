@@ -1,8 +1,7 @@
 /**
  * Starts the shell's shared reads together at the start of a server render.
  *
- * - They run beside the space navigation; the render, and with it the page
- *   read, waits for them.
+ * - The render, and with it the page read, waits for them.
  * - The components that ask for the same keys later join the read in flight.
  * - Not on pages without the shell:
  *   - the sign-in pages (`bare` layout): a session read there eats their status

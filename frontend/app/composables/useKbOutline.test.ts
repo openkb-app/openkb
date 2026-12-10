@@ -1,21 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { computed, ref, reactive, nextTick, type Ref } from 'vue'
-import type {
-  KbNavNode,
-  KbSpaceNavigation,
-  KbSpaceTree,
-  Outline,
-} from '#shared/utils/kb-outline'
+import { computed, ref, reactive, nextTick, toValue, watch, type Ref } from 'vue'
+import type { KbSpaceDetail } from '#shared/utils/kb-spaces'
+import type { KbNavNode, KbSpaceTree, Outline } from '#shared/utils/kb-outline'
 import {
-  loadSpaceNavigation,
-  refreshSpaceNavigation,
+  spaceInContext,
+  spaceSlugOf,
   useKbOutline,
+  useSpaceDetail,
   useSpaceNavigation,
-  type LoadedNavigation,
 } from './useKbOutline'
 
 /**
- * The write side of the navigation composable.
+ * The space in context and the write side of the navigation composable.
  *
  * Every move replaces the whole tree and names the tree it replaces, so two of
  * them in flight at once would have the second refused against a tree the first
@@ -34,14 +30,14 @@ function nav(outline: Outline): KbNavNode[] {
   return outline.map(node => ({
     id: node.id,
     title: node.id,
-    path: `/kb/${node.id}`,
+    path: `/general/${node.id}`,
     draft: false,
     children: nav(node.children ?? []),
   }))
 }
 
-/** A space holding one page, `/kb/a`. */
-const general: KbSpaceNavigation = {
+/** A space holding one page, `/general/a`. */
+const general: KbSpaceDetail = {
   id: SPACE_ID,
   name: 'General',
   internalId: 7,
@@ -53,103 +49,76 @@ const general: KbSpaceNavigation = {
   pageCount: 1,
   outline: [{ id: 'a' }],
   tree: nav([{ id: 'a' }]),
+  managers: [],
+  members: [],
+  viewers: [],
 }
 
 /**
- * Stubs the Nuxt globals over one space.
+ * Stubs the Nuxt globals over the space reads.
+ *
+ * @param route The route the reader is on: the router's and the page's.
+ * @param answers The space read per slug; any other slug answers an error.
+ */
+function stubNavigation(
+  route: { name: string, path: string },
+  answers: Record<string, KbSpaceDetail> = {},
+) {
+  const states = new Map<string, Ref<unknown>>()
+  const fetched: string[] = []
+  const refreshed: string[] = []
+  const current = reactive({ ...route })
+  const routerRoute = reactive({ ...route })
+
+  vi.stubGlobal('computed', computed)
+  vi.stubGlobal('toValue', toValue)
+  vi.stubGlobal('watch', watch)
+  vi.stubGlobal('useRoute', () => current)
+  vi.stubGlobal('useRouter', () => ({ currentRoute: computed(() => routerRoute) }))
+  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
+    if (!states.has(key)) states.set(key, ref(init()))
+    return states.get(key)!
+  })
+  vi.stubGlobal('SHARED_READ', {})
+  vi.stubGlobal('useRequestFetch', () => (url: string) => {
+    fetched.push(url)
+    const answer = answers[decodeURIComponent(url.replace('/api/spaces/', ''))]
+    return answer ? Promise.resolve(answer) : Promise.reject(Object.assign(new Error('404'), { statusCode: 404 }))
+  })
+  vi.stubGlobal('useAsyncData', (key: () => string, _handler: unknown, options: { enabled: () => boolean }) => {
+    const slug = computed(() => key().replace('okb-space-', ''))
+    const data = computed(() => {
+      if (!options.enabled()) return null
+      fetched.push(`/api/spaces/${slug.value}`)
+      return answers[slug.value] ?? null
+    })
+    const status = computed(() => (options.enabled() ? 'success' : 'idle'))
+    return { data, status, refresh: async (opts: { dedupe?: string }) => { refreshed.push(`${key()} ${opts.dedupe}`) } }
+  })
+  vi.stubGlobal('useSpaces', () => ({ spaces: ref([{ ...general, canManage: true, canWrite: true }]) }))
+  vi.stubGlobal('useToast', () => ({ add: () => {} }))
+  return {
+    fetched,
+    refreshed,
+    route: current,
+    routerRoute,
+    pageSpace: (value: { path: string, slug: string | null }) => {
+      states.set('okb-page-space', ref(value))
+    },
+  }
+}
+
+/**
+ * Stubs the Nuxt globals over one space of the given tree.
  *
  * @param outline The tree the field holds.
  * @param rendered The tree Drupal answers, every page placed.
  */
 function stubNuxt(outline: Outline, rendered: Outline = outline) {
-  const space: KbSpaceNavigation = {
-    id: SPACE_ID,
-    name: 'General',
-    internalId: 7,
-    slug: 'general',
-    description: '',
-    readAccess: 'members_only',
-    moderation: true,
-    agentReview: true,
-    pageCount: 0,
-    outline,
-    tree: nav(rendered),
-    canManage: true,
-    canWrite: true,
-  }
   return stubNavigation(
     { name: 'slug', path: '/general' },
-    { path: '/general', space },
-    { '/general': space },
+    { general: { ...general, pageCount: 0, outline, tree: nav(rendered) } },
   )
-}
-
-/**
- * Stubs the Nuxt globals the space navigation reads.
- *
- * @param route The route the reader is on: the router's and the page's.
- * @param loaded The tree already loaded, and the path it was asked for.
- * @param answers Drupal's space per asked path; any other path answers none.
- */
-function stubNavigation(
-  route: { name: string, path: string },
-  loaded: LoadedNavigation | null,
-  answers: Record<string, KbSpaceNavigation> = {},
-) {
-  const states = new Map<string, Ref<unknown>>()
-  const questions: string[] = []
-  const current = reactive({ ...route })
-  const routerRoute = reactive({ ...route })
-  states.set('okb-space-outline', ref(loaded))
-
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('useRoute', () => current)
-  vi.stubGlobal('useRouter', () => ({ currentRoute: { value: routerRoute } }))
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)!
-  })
-  vi.stubGlobal('useRequestFetch', () => (_url: string, init: { query: { outline: string } }) => {
-    questions.push(init.query.outline)
-    const answer = answers[init.query.outline]
-    return Promise.resolve(answer ? [answer] : [])
-  })
-  vi.stubGlobal('useToast', () => ({ add: () => {} }))
-  return {
-    questions,
-    route: current,
-    routerRoute,
-    loaded: () => states.get('okb-space-outline')!.value as LoadedNavigation | null,
-    pending: (path: string | null) => setPending(states, path),
-  }
-}
-
-/**
- * Sets the question in flight.
- *
- * @param states The stubbed `useState` store.
- * @param path The asked path, or null for none.
- */
-function setPending(states: Map<string, Ref<unknown>>, path: string | null): void {
-  const pending = states.get('okb-space-outline-pending') ?? ref(null)
-  pending.value = path
-  states.set('okb-space-outline-pending', pending)
-}
-
-/**
- * A `useRequestFetch` that answers each question only when the test says so.
- *
- * @param answers Drupal's space per asked path; any other path answers none.
- */
-function deferredSpaceFetch(answers: Record<string, KbSpaceNavigation>) {
-  const resolvers = new Map<string, () => void>()
-  vi.stubGlobal('useRequestFetch', () => (_url: string, init: { query: { outline: string } }) =>
-    new Promise((resolve) => {
-      const question = init.query.outline
-      const answer = answers[question]
-      resolvers.set(question, () => resolve(answer ? [answer] : []))
-    }))
-  return resolvers
 }
 
 /** A `csrfFetch` that answers writes only when the test says so. */
@@ -224,7 +193,7 @@ describe('useKbOutline moves', () => {
   it('puts the tree back and re-reads the tree when a write is refused', async () => {
     // A refused drag may have lost a race, so the pre-drag tree is itself out
     // of date: the optimistic paint goes and Drupal's answer is fetched.
-    const { questions } = stubNuxt([{ id: 'a' }, { id: 'b' }])
+    const { refreshed } = stubNuxt([{ id: 'a' }, { id: 'b' }])
     vi.stubGlobal('csrfFetch', () => Promise.reject(new Error('403')))
     const { trees, move } = useKbOutline()
 
@@ -233,7 +202,7 @@ describe('useKbOutline moves', () => {
     expect((trees.value[0] as KbSpaceTree).outline).toEqual([
       { id: 'a', children: [] }, { id: 'b', children: [] },
     ])
-    expect(questions).toEqual(['/general'])
+    expect(refreshed).toEqual(['okb-space-general cancel'])
   })
 
   it('names the tree the field holds, not the one Drupal drew', async () => {
@@ -253,190 +222,118 @@ describe('useKbOutline moves', () => {
   })
 })
 
-describe('the space in context', () => {
-  afterEach(() => vi.unstubAllGlobals())
-
-  it('has no space in context for a page the loaded tree does not hold', () => {
-    stubNavigation(
-      { name: 'slug', path: '/other/page' },
-      { path: '/general', space: general },
-    )
-    const { space } = useSpaceNavigation()
-    expect(space.value).toBeNull()
+describe('the space of a route', () => {
+  it('is the first path segment', () => {
+    expect(spaceSlugOf({ name: 'slug', path: '/general/a/b' }, null)).toBe('general')
+    expect(spaceSlugOf({ name: 'slug', path: '/general' }, null)).toBe('general')
   })
 
-  it('keeps the loaded space while the next one loads', () => {
-    const { pending } = stubNavigation(
-      { name: 'slug', path: '/other/page' },
-      { path: '/general', space: general },
-    )
-    pending('/other/page')
-    const { space } = useSpaceNavigation()
-    expect(space.value?.slug).toBe('general')
+  it('is the space the page named for this path', () => {
+    const named = { path: '/hand-set', slug: 'general' }
+    expect(spaceSlugOf({ name: 'slug', path: '/hand-set' }, named)).toBe('general')
+    expect(spaceSlugOf({ name: 'slug', path: '/hand-set' }, { path: '/hand-set', slug: null })).toBeNull()
   })
 
-  it('has the loaded space in context on its pages', async () => {
-    const { route } = stubNavigation(
-      { name: 'slug', path: '/general' },
-      { path: '/general', space: general },
-    )
-    const { space } = useSpaceNavigation()
-    expect(space.value?.slug).toBe('general')
-
-    route.path = '/kb/a'
-    await nextTick()
-    expect(space.value?.slug).toBe('general')
+  it('ignores what a page named for another path', () => {
+    expect(spaceSlugOf({ name: 'slug', path: '/other/b' }, { path: '/hand-set', slug: 'general' })).toBe('other')
   })
 
-  it('has no space in context off the page route, and keeps the tree', () => {
-    stubNavigation({ name: 'index', path: '/' }, { path: '/general', space: general })
-    const { space, loaded } = useSpaceNavigation()
-    expect(space.value).toBeNull()
-    expect(loaded.value?.space?.slug).toBe('general')
+  it('is none for a first segment no listed space has', () => {
+    expect(spaceSlugOf({ name: 'slug', path: '/user/2' }, null, [{ slug: 'general' }])).toBeNull()
+    expect(spaceSlugOf({ name: 'slug', path: '/general/a' }, null, [{ slug: 'general' }])).toBe('general')
   })
 
-  it('re-reads by the space path after a top-level delete', async () => {
-    // Deleting the page the reader entered on drops its alias. The page's own
-    // route stays on the deleted path; the router is on the parent.
-    const { questions, routerRoute, loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/kb/a', space: general },
-      { '/general': { ...general, tree: [] } },
-    )
-    routerRoute.path = '/general'
-    await refreshSpaceNavigation()
-    expect(questions).toEqual(['/general'])
-    expect(loaded()?.space?.slug).toBe('general')
-    expect(loaded()?.path).toBe('/general')
-  })
-
-  it('keeps the tree after a delete, the router on a parent page', async () => {
-    const tree = nav([{ id: 'p', children: [{ id: 'c' }] }])
-    const { questions, routerRoute, loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/c' },
-      { path: '/kb/c', space: { ...general, tree } },
-      { '/general': { ...general, tree: nav([{ id: 'p' }]) } },
-    )
-    routerRoute.path = '/kb/p'
-    await refreshSpaceNavigation()
-    expect(questions).toEqual(['/general'])
-    expect(loaded()?.space?.tree.map(node => node.path)).toEqual(['/kb/p'])
-  })
-
-  it('keeps the tree when a renamed page answers no space', async () => {
-    // The router stays on the old alias until the reseat lands; the old alias
-    // answers no space.
-    const { questions, routerRoute, loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-      { '/general': { ...general, tree: [] } },
-    )
-    routerRoute.path = '/kb/a'
-    await refreshSpaceNavigation()
-    expect(questions).toEqual(['/general', '/kb/a'])
-    expect(loaded()?.space?.slug).toBe('general')
-  })
-
-  it('loads the space of the route when the page left the loaded space', async () => {
-    const other = { ...general, id: 'other-uuid', slug: 'other', tree: nav([{ id: 'a' }]) }
-    const { questions, loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-      { '/general': { ...general, tree: [] }, '/kb/a': other },
-    )
-    await refreshSpaceNavigation()
-    expect(questions).toEqual(['/general', '/kb/a'])
-    expect(loaded()?.space?.slug).toBe('other')
-  })
-
-  it('keeps only the newest answer', async () => {
-    const other = { ...general, slug: 'other' }
-    const { loaded } = stubNavigation({ name: 'slug', path: '/x' }, null)
-    const resolvers = deferredSpaceFetch({ '/general': general, '/other': other })
-    const first = loadSpaceNavigation('/general')
-    const second = loadSpaceNavigation('/other')
-    resolvers.get('/other')!()
-    await second
-    resolvers.get('/general')!()
-    await first
-    expect(loaded()?.space?.slug).toBe('other')
-  })
-
-  it('drops a switch in flight on a return to the loaded space', async () => {
-    // A→B→A before B answers: B's late answer must not replace A.
-    const other = { ...general, slug: 'other', tree: nav([{ id: 'b' }]) }
-    const { loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-    )
-    const resolvers = deferredSpaceFetch({ '/other': other })
-    const toOther = loadSpaceNavigation('/other')
-    await loadSpaceNavigation('/kb/a')
-    resolvers.get('/other')!()
-    await toOther
-    expect(loaded()?.space?.slug).toBe('general')
-  })
-
-  it('keeps a re-read in flight across a page change inside the space', async () => {
-    const updated = { ...general, tree: nav([{ id: 'a' }, { id: 'b' }]) }
-    const { loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-    )
-    const resolvers = deferredSpaceFetch({ '/general': updated })
-    const reRead = refreshSpaceNavigation()
-    await loadSpaceNavigation('/kb/a')
-    resolvers.get('/general')!()
-    await reRead
-    expect(loaded()?.space?.tree.map(node => node.path)).toEqual(['/kb/a', '/kb/b'])
-  })
-
-  it('drops the tree when the space path answers no space', async () => {
-    const { questions, routerRoute, loaded } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-    )
-    routerRoute.path = '/'
-    routerRoute.name = 'index'
-    await refreshSpaceNavigation()
-    expect(questions).toEqual(['/general'])
-    expect(loaded()?.space).toBeNull()
+  it('is none off the page route', () => {
+    expect(spaceSlugOf({ name: 'index', path: '/' }, null)).toBeNull()
+    expect(spaceSlugOf({ name: 'search', path: '/search' }, null)).toBeNull()
   })
 })
 
-describe('the space-navigation middleware', () => {
+describe('the space in context', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  /** The middleware, with `defineNuxtRouteMiddleware` stubbed. */
-  async function importMiddleware() {
-    vi.stubGlobal('defineNuxtRouteMiddleware', (handler: unknown) => handler)
-    vi.resetModules()
-    const module = await import('../middleware/space-navigation.global')
-    return module.default as unknown as (to: { name: string, path: string }) => Promise<void>
+  it('is the space read of the route', () => {
+    expect(spaceInContext('general', general, 'success', null)).toBe(general)
+  })
+
+  it('keeps the space shown last while the next one loads', () => {
+    expect(spaceInContext('other', null, 'pending', general)).toBe(general)
+  })
+
+  it('is none for a path of no readable space', () => {
+    expect(spaceInContext('nope', null, 'success', general)).toBeNull()
+    expect(spaceInContext('nope', null, 'error', general)).toBeNull()
+  })
+
+  it('is none off the page route', () => {
+    expect(spaceInContext(null, null, 'idle', general)).toBeNull()
+  })
+
+  it('reads the space of a page route by its slug, and nothing off it', async () => {
+    const { fetched, routerRoute: route } = stubNavigation({ name: 'slug', path: '/general/a' }, { general })
+    const { space } = useSpaceNavigation()
+    expect(space.value?.slug).toBe('general')
+    expect(fetched).toEqual(['/api/spaces/general'])
+
+    route.name = 'index'
+    route.path = '/'
+    await nextTick()
+    expect(space.value).toBeNull()
+    expect(fetched).toEqual(['/api/spaces/general'])
+  })
+
+  it('reads the space a page named, not its first segment', () => {
+    const { fetched, pageSpace } = stubNavigation({ name: 'slug', path: '/hand-set' }, { general })
+    pageSpace({ path: '/hand-set', slug: 'general' })
+    const { space } = useSpaceNavigation()
+    expect(space.value?.slug).toBe('general')
+    expect(fetched).toEqual(['/api/spaces/general'])
+  })
+
+  it('takes the drag access from the space list', () => {
+    stubNavigation({ name: 'slug', path: '/general' }, { general })
+    const { trees } = useKbOutline()
+    expect(trees.value[0]!.canRestructure).toBe(true)
+  })
+})
+
+describe('useSpaceDetail fetcher', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  /**
+   * Runs the space read's handler against a fetch with the given outcome.
+   *
+   * @param outcome The space answered, or the status code the fetch fails with.
+   */
+  function fetchSpace(outcome: KbSpaceDetail | number): Promise<KbSpaceDetail | null> {
+    let handler: () => Promise<KbSpaceDetail | null> = () => Promise.reject(new Error('no handler'))
+    vi.stubGlobal('toValue', toValue)
+    vi.stubGlobal('SHARED_READ', {})
+    vi.stubGlobal('useRequestFetch', () => (url: string) => {
+      expect(url).toBe('/api/spaces/general')
+      return typeof outcome === 'number'
+        ? Promise.reject(Object.assign(new Error(String(outcome)), { statusCode: outcome }))
+        : Promise.resolve(outcome)
+    })
+    vi.stubGlobal('useAsyncData', (_key: unknown, fetcher: typeof handler) => {
+      handler = fetcher
+      return {}
+    })
+    useSpaceDetail('general')
+    return handler()
   }
 
-  it('does not load a path the loaded space covers', async () => {
-    const { questions } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-    )
-    await (await importMiddleware())({ name: 'slug', path: '/kb/a' })
-    expect(questions).toEqual([])
+  it('answers the space read', async () => {
+    await expect(fetchSpace(general)).resolves.toEqual(general)
   })
 
-  it('loads a path the loaded space does not cover, once', async () => {
-    const { questions } = stubNavigation(
-      { name: 'slug', path: '/kb/a' },
-      { path: '/general', space: general },
-    )
-    const run = await importMiddleware()
-    await run({ name: 'slug', path: '/other/b' })
-    expect(questions).toEqual(['/other/b'])
+  it('answers no space for a 404', async () => {
+    await expect(fetchSpace(404)).resolves.toBeNull()
   })
 
-  it('does not load off the page route', async () => {
-    const { questions } = stubNavigation({ name: 'index', path: '/' }, null)
-    await (await importMiddleware())({ name: 'index', path: '/' })
-    expect(questions).toEqual([])
+  it('rethrows a 500', async () => {
+    await expect(fetchSpace(500)).rejects.toMatchObject({ statusCode: 500 })
   })
 })

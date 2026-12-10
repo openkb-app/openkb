@@ -48,7 +48,7 @@ function nav(outline: Outline): KbNavNode[] {
   }))
 }
 
-/** One space as `/api/spaces?outline=` answers it — tree and access included. */
+/** One space as `/api/spaces/<slug>` answers it, with the access of the space list. */
 function space(
   base: { id: string, name: string },
   tree: Outline,

@@ -13,6 +13,7 @@ const MD_HREF = '/api/kb/general/getting-started.md'
 async function mountMenu(props: { edit?: boolean, dirty?: boolean, markdownHref?: string }): Promise<DropdownMenuItem[][]> {
   let items: DropdownMenuItem[][] = []
   vi.stubGlobal('useToast', () => ({ add: () => {} }))
+  vi.stubGlobal('useKbOutline', () => ({ refresh: async () => {} }))
 
   const app = createApp({
     render: () => h(PageMenu, { nid: 1, title: 'Getting started', historyHref: '/node/1/revisions', ...props }),

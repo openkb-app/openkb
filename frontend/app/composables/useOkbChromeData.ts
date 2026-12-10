@@ -1,11 +1,11 @@
 import { ANONYMOUS_USER, userAvatar, type OkbUser } from '#shared/utils/user'
 import { renderableAccountItems, type AccountMenuItem } from '#shared/utils/account-menu'
 import type { KbSpaceListItem } from '#shared/utils/kb-outline'
-import { canCreatePageIn, type KbRecentPage, type KbSpaceDetail } from '#shared/utils/kb-spaces'
+import { canCreatePageIn, type KbRecentPage } from '#shared/utils/kb-spaces'
 
 /**
- * The keyed reads the app is built from — session user, spaces, pages, and one
- * space in full.
+ * The keyed reads the app is built from — session user, spaces, pages. One
+ * space in full is `useSpaceDetail` (useKbOutline.ts).
  *
  * Each is fetched under a fixed `useAsyncData` key, so the navbar, the sidebar
  * and whatever page is mounted share one request per payload instead of one
@@ -114,7 +114,7 @@ export async function useAccountMenu() {
  * Every space the session may see, name-sorted (as `/api/spaces` returns).
  *
  * Carries the page count and access answers as well as the summary fields; the
- * page tree is the space in context's own read (`useSpaceNavigation`).
+ * page tree and roster are the space's own read (`useSpaceDetail`).
  */
 export function useSpaces() {
   const { data: spaces, refresh: refreshSpaces } = useFetch<KbSpaceListItem[]>('/api/spaces', {
@@ -123,20 +123,6 @@ export function useSpaces() {
     default: () => [],
   })
   return { spaces, refreshSpaces }
-}
-
-/**
- * One space in full — roster, read access, moderation — keyed per slug, so
- * concurrent readers share one request. An empty slug fetches nothing. Handed
- * back as Nuxt's `AsyncData`, because the space page awaits it to 404 before
- * it renders.
- */
-export function useSpaceDetail(slug: MaybeRefOrGetter<string | null | undefined>) {
-  return useFetch<KbSpaceDetail>(() => `/api/spaces/${toValue(slug)}`, {
-    key: () => `okb-space-${toValue(slug) ?? ''}`,
-    enabled: () => !!toValue(slug),
-    default: () => null,
-  })
 }
 
 /**

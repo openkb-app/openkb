@@ -28,11 +28,10 @@ function stubNuxt() {
   vi.stubGlobal('useRoute', () => route)
   vi.stubGlobal('useRouter', () => ({ currentRoute: { get value() { return current } } }))
   vi.stubGlobal('useToast', () => ({ add: () => {} }))
-  vi.stubGlobal('useKbOutline', () => ({ trailFor: () => ({ space: null, nodes: [] }) }))
+  vi.stubGlobal('useKbOutline', () => ({ trailFor: () => ({ space: null, nodes: [] }), refresh: async () => {} }))
   vi.stubGlobal('navigateTo', navigateTo)
   vi.stubGlobal('onNuxtReady', () => {})
   vi.stubGlobal('refreshNuxtData', async () => {})
-  vi.stubGlobal('refreshSpaceNavigation', async () => {})
 }
 
 function mounted(refresh = async () => {}) {

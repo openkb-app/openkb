@@ -1,20 +1,20 @@
 import type { H3Event } from 'h3'
 import { createError } from 'h3'
 import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
-import { drupalFetch, jsonApiNextPath, sitePermissions, JSONAPI_PAGE_SIZE, type JsonApiPage } from './drupal'
+import { drupalFetch, sitePermissions, JSONAPI_PAGE_SIZE } from './drupal'
 import { UPSTREAM_UNAVAILABLE } from './upstream'
 import { forwardedAuthHeaders } from './actor'
-import { atLeast, spaceAccessBySlug } from './space-access'
+import { atLeast } from './space-access'
 import {
   SPACE_TYPE,
   SPACE_CREATE_PERMISSION,
   spaceSlug,
   type KbSpaceDetail,
   type KbSpaceMember,
-  type KbSpaceSummary,
   type KbSpaceReadAccess,
+  type KbSpaceSummary,
 } from '#shared/utils/kb-spaces'
-import { parseOutline, sanitiseOutline, type KbNavNode, type KbSpaceListItem, type KbSpaceNavigation, type Outline } from '#shared/utils/kb-outline'
+import { sanitiseOutline, type KbNavNode, type KbSpaceListItem, type Outline } from '#shared/utils/kb-outline'
 
 /**
  * Spaces as the frontend reads and writes them.
@@ -29,136 +29,17 @@ import { parseOutline, sanitiseOutline, type KbNavNode, type KbSpaceListItem, ty
  * slug every read here is keyed by is that alias without its leading slash.
  *
  * Every call forwards the caller's auth carrier, so Drupal decides what is
- * readable and writable. Two consequences the callers rely on:
- *   - a session that may not view user entities gets empty rosters, not an
- *     error — the space itself still renders,
- *   - roster writes are gated by space update access, surfaced ahead of time
- *     as {@link KbSpaceDetail.canManage} so the UI can hide controls that
- *     would 403. That answer comes from the space access map
- *     (server/utils/space-access.ts) — one read for every space at once,
- *     shared with search.
+ * readable and writable. One space is one read (`GET /openkb/spaces?outline=`):
+ * detail, roster and page tree, shared by every caller of the same level in
+ * the space. Whether the caller manages a space is on the space list
+ * (`canManage`), not on that read.
  *
  * The page tree is the one write that is not a space PATCH: it has a Drupal
  * route of its own (`PUT /openkb/space/<id>/outline`) answering to whether the
  * caller may restructure the space rather than to whether it may administer it.
  */
 
-interface SpaceResource {
-  id: string
-  attributes: {
-    label: string
-    description?: string | null
-    drupal_internal__id: number
-    path?: { alias?: string | null } | null
-    read_access?: string | null
-    field_kb_moderation?: boolean | null
-    field_kb_agent_review?: boolean | null
-    outline?: string | null
-  }
-  relationships?: Record<string, { data?: Array<{ id: string, type: string }> | null }>
-}
-
-interface SpacePage extends JsonApiPage {
-  data?: SpaceResource[]
-}
-
-interface UserResource {
-  type: string
-  id: string
-  attributes: { name?: string, display_name?: string, drupal_internal__uid?: number }
-}
-
-/** A space reduced to what the frontend needs, minus the roster. */
-export interface SpaceSummary extends KbSpaceSummary {
-  /** The space's page tree (OKB-87), as stored — un-swept. */
-  outline: Outline
-}
-
-function toSummary(space: SpaceResource): SpaceSummary {
-  return {
-    id: space.id,
-    internalId: space.attributes.drupal_internal__id,
-    name: space.attributes.label,
-    slug: spaceSlug(space.attributes.path?.alias ?? ''),
-    description: space.attributes.description ?? '',
-    // Anything but the explicit all-users value reads as members-only, the same
-    // strict default Drupal applies.
-    readAccess: space.attributes.read_access === 'all_users' ? 'all_users' : 'members_only',
-    // Unset reads as moderated, the same strict default Drupal applies: a
-    // space whose flag was never written keeps review rather than silently
-    // going live-on-save.
-    moderation: space.attributes.field_kb_moderation ?? true,
-    // Unset reads as on, the same strict default Drupal applies.
-    agentReview: space.attributes.field_kb_agent_review ?? true,
-    outline: parseOutline(space.attributes.outline),
-  }
-}
-
-/** Maps the `included` user resources of a space document by UUID. */
-export function indexUsers(included: UserResource[] | undefined): Map<string, KbSpaceMember> {
-  const users = new Map<string, KbSpaceMember>()
-  for (const resource of included ?? []) {
-    if (resource.type !== 'user--user') continue
-    users.set(resource.id, {
-      id: resource.id,
-      uid: resource.attributes.drupal_internal__uid ?? 0,
-      // Same precedence as the @-mention search and /api/me.
-      name: resource.attributes.display_name ?? resource.attributes.name ?? '',
-    })
-  }
-  return users
-}
-
-/**
- * Resolves one roster field of a space document. References whose user the
- * session may not view are dropped rather than rendered as blanks — Drupal
- * omits them from `included`.
- */
-export function rosterOf(
-  space: SpaceResource,
-  field: 'managers' | 'members' | 'viewers',
-  users: Map<string, KbSpaceMember>,
-): KbSpaceMember[] {
-  const refs = space.relationships?.[field]?.data ?? []
-  return refs
-    .map(ref => users.get(ref.id))
-    .filter((user): user is KbSpaceMember => !!user)
-}
-
-const SPACE_FIELDS = ['label', 'path', 'description', 'drupal_internal__id', 'read_access', 'field_kb_moderation', 'field_kb_agent_review', 'managers', 'members', 'viewers', 'outline']
-const USER_FIELDS = ['name', 'display_name', 'drupal_internal__uid']
-
-/**
- * Lists every space the session may see, sorted by name.
- *
- * Follows JSON:API's `next` to exhaustion; core clamps `page[limit]` to
- * `JSONAPI_PAGE_SIZE`. A space missing here is a space the chrome cannot put
- * in context — the switcher reads "All spaces", the sidebar renders no page
- * roster, and `useCanCreatePage` refuses the CTA.
- */
-export async function listSpaces(event: H3Event): Promise<SpaceSummary[]> {
-  const params = new DrupalJsonApiParams()
-    .addFields(SPACE_TYPE, SPACE_FIELDS)
-    // Names are not unique, and two that compare equal under the sort
-    // collation are an unordered tie: paging one repeats a row on a page and
-    // skips another. The entity id breaks it.
-    .addSort('label', 'ASC')
-    .addSort('drupal_internal__id', 'ASC')
-    .addPageLimit(JSONAPI_PAGE_SIZE)
-
-  const resources: SpaceResource[] = []
-  let path: string | null
-    = `/jsonapi/openkb_space/openkb_space?${params.getQueryString({ encodeValuesOnly: true })}`
-  while (path) {
-    const page: SpacePage = await drupalFetch<SpacePage>(event, path)
-    resources.push(...(page.data ?? []))
-    path = page.data?.length ? jsonApiNextPath(page) : null
-  }
-
-  return resources.map(toSummary)
-}
-
-/** A space of `GET /openkb/spaces?navigation=1`; `?outline=` adds the tree. */
+/** A space of `GET /openkb/spaces?navigation=1`; `?outline=` adds tree and roster. */
 interface NavigationSpace {
   uuid: string
   id: number
@@ -172,10 +53,13 @@ interface NavigationSpace {
   pageCount: number
   outline?: unknown[]
   tree?: KbNavNode[]
+  managers?: KbSpaceMember[]
+  members?: KbSpaceMember[]
+  viewers?: KbSpaceMember[]
 }
 
-/** A space of Drupal's answer, as the chrome reads it. */
-function toListItem(space: NavigationSpace): KbSpaceListItem {
+/** The summary fields of a space of Drupal's answer. */
+function toSummary(space: NavigationSpace): KbSpaceSummary & { pageCount: number } {
   return {
     id: space.uuid,
     internalId: space.id,
@@ -186,6 +70,13 @@ function toListItem(space: NavigationSpace): KbSpaceListItem {
     moderation: space.moderated,
     agentReview: space.agent_review,
     pageCount: space.pageCount ?? 0,
+  }
+}
+
+/** A space of Drupal's answer, as the chrome reads it. */
+function toListItem(space: NavigationSpace): KbSpaceListItem {
+  return {
+    ...toSummary(space),
     canManage: holds(space.access, 'manage'),
     canWrite: holds(space.access, 'write'),
   }
@@ -205,38 +96,29 @@ export async function listSpaceNavigation(event: H3Event): Promise<KbSpaceListIt
 }
 
 /**
- * The space a path belongs to, with its page tree: none for a path of no
+ * One space by its slug, with roster and page tree: null for a slug of no
  * space the session may read.
  *
- * Drupal resolves the path, a space's own or one of its pages', and builds the
- * tree, drafts only for the space's editors.
+ * The tree holds drafts for the space's writers only.
  */
-export async function spaceNavigation(event: H3Event, path: string): Promise<KbSpaceNavigation[]> {
-  const spaces = await readNavigation(event, `outline=${encodeURIComponent(path)}`)
-  return spaces.map(space => ({
-    ...toListItem(space),
+export async function readSpace(event: H3Event, slug: string): Promise<KbSpaceDetail | null> {
+  const [space] = await readNavigation(event, `outline=${encodeURIComponent(`/${slug}`)}`)
+  if (!space) {
+    return null
+  }
+  return {
+    ...toSummary(space),
     outline: sanitiseOutline(space.outline ?? []),
     tree: space.tree ?? [],
-  }))
+    managers: space.managers ?? [],
+    members: space.members ?? [],
+    viewers: space.viewers ?? [],
+  }
 }
 
 /** Whether an access level from the map reaches `minimum`. Absent reads as "no". */
 function holds(access: string | undefined, minimum: 'write' | 'manage'): boolean {
   return access !== undefined && atLeast(access as 'read' | 'write' | 'manage', minimum)
-}
-
-/**
- * Whether the session may administer this space.
- *
- * Read off the access map, which is Drupal's own answer to the question the
- * JSON:API PATCH will re-ask — computed from the same access policy that
- * extends management to a space's managers. A map that did not arrive answers
- * "no" for every space: never a page error, and never a drag handle on a tree
- * Drupal would refuse to save.
- */
-export async function canManageSpace(event: H3Event, slug: string): Promise<boolean> {
-  const access = await spaceAccessBySlug(event)
-  return holds(access.get(slug)?.access, 'manage')
 }
 
 /**
@@ -280,7 +162,7 @@ export async function createSpace(event: H3Event, space: NewSpace): Promise<{ id
   if (space.moderation !== undefined) attributes.field_kb_moderation = space.moderation
   if (space.agentReview !== undefined) attributes.field_kb_agent_review = space.agentReview
 
-  const json = await drupalFetch<{ data?: SpaceResource }>(event, '/jsonapi/openkb_space/openkb_space', {
+  const json = await drupalFetch<{ data?: { id: string, attributes?: { path?: { alias?: string | null } | null } } }>(event, '/jsonapi/openkb_space/openkb_space', {
     method: 'POST',
     body: JSON.stringify({ data: { type: SPACE_TYPE, attributes } }),
   })
@@ -291,34 +173,6 @@ export async function createSpace(event: H3Event, space: NewSpace): Promise<{ id
     throw createError({ statusCode: 503, statusMessage: UPSTREAM_UNAVAILABLE })
   }
   return { id: uuid, slug }
-}
-
-/** Loads one space by UUID, roster included. */
-export async function loadSpace(event: H3Event, uuid: string): Promise<KbSpaceDetail> {
-  const params = new DrupalJsonApiParams()
-    .addFields(SPACE_TYPE, SPACE_FIELDS)
-    .addFields('user--user', USER_FIELDS)
-    .addInclude(['managers', 'members', 'viewers'])
-  const json = await drupalFetch<{ data: SpaceResource, included?: UserResource[] }>(
-    event,
-    `/jsonapi/openkb_space/openkb_space/${uuid}?${params.getQueryString({ encodeValuesOnly: true })}`,
-  )
-  const users = indexUsers(json.included)
-  const summary = toSummary(json.data)
-  const canManage = await canManageSpace(event, summary.slug)
-  return {
-    ...summary,
-    managers: rosterOf(json.data, 'managers', users),
-    members: rosterOf(json.data, 'members', users),
-    viewers: rosterOf(json.data, 'viewers', users),
-    canManage,
-  }
-}
-
-/** Resolves a space's URL slug to its space, or null. */
-export async function findSpaceBySlug(event: H3Event, slug: string): Promise<SpaceSummary | null> {
-  const spaces = await listSpaces(event)
-  return spaces.find(space => space.slug === slug) ?? null
 }
 
 /** What a space settings write may change — roster, description, policies. */
@@ -343,7 +197,7 @@ export interface SpaceSettings {
  */
 export async function resolveSpaceId(event: H3Event, space: string): Promise<string> {
   if (UUID.test(space)) return space
-  const found = await findSpaceBySlug(event, space)
+  const found = await readSpace(event, space)
   if (!found) throw createError({ statusCode: 404, statusMessage: 'Space not found' })
   return found.id
 }
@@ -440,15 +294,15 @@ export async function userUuids(event: H3Event, uids: number[]): Promise<Map<num
   return uuids
 }
 
-/** Writes a space's settings and returns the space as it now stands. */
+/** Writes a space's settings and returns the space as it now stands; null once unreadable. */
 export async function writeSpace(
   event: H3Event,
-  uuid: string,
+  space: { id: string, slug: string },
   settings: SpaceSettings,
-): Promise<KbSpaceDetail> {
-  await drupalFetch(event, `/jsonapi/openkb_space/openkb_space/${uuid}`, {
+): Promise<KbSpaceDetail | null> {
+  await drupalFetch(event, `/jsonapi/openkb_space/openkb_space/${space.id}`, {
     method: 'PATCH',
-    body: JSON.stringify(spacePatchBody(uuid, settings)),
+    body: JSON.stringify(spacePatchBody(space.id, settings)),
   })
-  return loadSpace(event, uuid)
+  return readSpace(event, space.slug)
 }

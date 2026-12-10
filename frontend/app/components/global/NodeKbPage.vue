@@ -275,6 +275,20 @@ const pageSpace = computed(() => {
   return space?.name ? { name: space.name, slug: spaceSlug(space.path ?? '') } : undefined
 })
 
+// Names this page's space for the sidebar, which reads the space of a route
+// off its first path segment until a page says otherwise. Once mounted, so the
+// hydration renders the sidebar the server rendered.
+const namedSpace = usePageSpace()
+onMounted(() => {
+  watch(
+    () => [route.path, pageSpace.value?.slug ?? null] as const,
+    ([path, slug]) => {
+      namedSpace.value = { path, slug }
+    },
+    { immediate: true },
+  )
+})
+
 // Who a comment can be handed to: the session's own peers, plus this space's
 // other editors. The roster is read only in the editor, where threads are
 // assigned; a space the session may not read leaves the peers in the room.

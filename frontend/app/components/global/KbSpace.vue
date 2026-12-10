@@ -8,9 +8,10 @@
  * behind the Settings dialog, which only a manager is offered.
  *
  * The space the dialog writes comes from `/api/spaces/<slug>`, which is what it
- * writes back to, so an edit there refreshes without a page load.
+ * writes back to, so an edit there refreshes without a page load. Whether the
+ * session manages the space comes from the space list.
  */
-import { descriptionText, spaceSlug } from '#shared/utils/kb-spaces'
+import { descriptionText, spaceSlug, type KbSpaceDetail } from '#shared/utils/kb-spaces'
 
 // Flat props off the CE display.
 const props = defineProps<{
@@ -22,9 +23,8 @@ const props = defineProps<{
 
 const slug = computed(() => spaceSlug(props.path ?? ''))
 
-// The space the settings dialog edits. An unknown — or invisible — space 404s
-// here: the fetch reports that as `error` instead of throwing, so the page
-// raises it.
+// The space the settings dialog edits. An unknown — or invisible — space reads
+// as none, and the page raises its 404.
 const { data: space, error: spaceError } = await useSpaceDetail(slug)
 
 if (spaceError.value || !space.value) {
@@ -32,6 +32,8 @@ if (spaceError.value || !space.value) {
 }
 
 const canCreatePage = useCanCreatePage(slug)
+const { spaces } = useSpaces()
+const canManage = computed(() => spaces.value.find(listed => listed.slug === slug.value)?.canManage === true)
 const { pages: recent } = useKbRecentPages(() => space.value?.id)
 const { openChat } = useSidePane()
 
@@ -47,6 +49,15 @@ onBeforeMount(() => {
   const typed = (document.getElementById(queryInputId) as HTMLInputElement | null)?.value
   if (typed) query.value = typed
 })
+
+/**
+ * Shows a saved space; re-reads the space list, as a roster write can change
+ * whether the session manages the space.
+ */
+function onUpdated(value: KbSpaceDetail) {
+  space.value = value
+  void refreshNuxtData('okb-spaces')
+}
 
 function search() {
   void navigateTo({ path: '/search', query: { q: query.value.trim(), space: slug.value } })
@@ -73,7 +84,7 @@ function search() {
         </h1>
         <div class="ml-auto flex items-center gap-2">
           <UButton
-            v-if="space?.canManage"
+            v-if="canManage"
             color="neutral"
             variant="outline"
             size="sm"
@@ -145,10 +156,11 @@ function search() {
       </p>
 
       <SpaceDialog
-        v-if="space?.canManage"
+        v-if="canManage"
         v-model:open="settingsOpen"
         :space="space"
-        @updated="value => (space = value)"
+        :can-manage="canManage"
+        @updated="onUpdated"
       />
     </main>
   </ChromePageBody>

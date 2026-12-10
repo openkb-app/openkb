@@ -102,22 +102,3 @@ function toSpaceAccess(entry: unknown): SpaceAccess | null {
 export function atLeast(access: SpaceAccess['access'], minimum: SpaceAccess['access']): boolean {
   return RANKS.indexOf(access) >= RANKS.indexOf(minimum)
 }
-
-/**
- * The caller's access map keyed by slug, or an empty map when it cannot be
- * read.
- *
- * For the surfaces that answer "may I?" about a control rather than about a
- * result: a map that did not arrive answers "no" for every space, so the
- * control is not drawn and Drupal still decides the write. Search does not use
- * this — an unanswerable map there is an error, not an empty result.
- */
-export async function spaceAccessBySlug(event: H3Event): Promise<Map<string, SpaceAccess>> {
-  try {
-    const spaces = await spaceAccessMap(event)
-    return new Map(spaces.map(space => [space.slug, space]))
-  }
-  catch {
-    return new Map()
-  }
-}

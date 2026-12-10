@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
-import { findSpaceBySlug, writeOutline } from '../../../utils/spaces'
+import { readSpace, writeOutline } from '../../../utils/spaces'
 import { type Outline } from '#shared/utils/kb-outline'
 
 /**
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
   const outline = assertOutline(body?.outline, 'outline')
   const expect = assertOutline(body?.expect, 'expect')
 
-  const space = await findSpaceBySlug(event, slug)
+  const space = await readSpace(event, slug)
   if (!space) throw createError({ statusCode: 404, statusMessage: 'Space not found' })
 
   return { outline: await writeOutline(event, space.internalId, outline, expect) }

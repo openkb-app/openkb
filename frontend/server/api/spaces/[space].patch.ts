@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
 import type { H3Event } from 'h3'
 import { ACCOUNT_LOOKUP_LIMIT, isAccountUid } from '#shared/utils/account-lookup'
-import { findSpaceBySlug, userUuids, writeSpace, type SpaceSettings } from '../../utils/spaces'
+import { readSpace, userUuids, writeSpace, type SpaceSettings } from '../../utils/spaces'
 import type { KbSpaceReadAccess } from '#shared/utils/kb-spaces'
 
 /**
@@ -11,7 +11,8 @@ import type { KbSpaceReadAccess } from '#shared/utils/kb-spaces'
  *                               viewers?: [user, …], description?: string,
  *                               readAccess?: 'members_only' | 'all_users',
  *                               moderation?: boolean, agentReview?: boolean }
- *      →  the space as it now stands (same shape as the GET)
+ *      →  the space as it now stands (same shape as the GET), or null when
+ *         the write took the session's own read access
  *
  * A roster `user` is a UUID, or a uid for an account picked from the user
  * lookup, which answers no UUID. The roster lists are sent whole — the members
@@ -130,10 +131,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Nothing to change' })
   }
 
-  const space = await findSpaceBySlug(event, slug)
+  const space = await readSpace(event, slug)
   if (!space) throw createError({ statusCode: 404, statusMessage: 'Space not found' })
 
   const [managers, members, viewers] = await rosterUuids(event, roster, uids)
   const settings: SpaceSettings = { managers, members, viewers, ...fields }
-  return writeSpace(event, space.id, settings)
+  return writeSpace(event, space, settings)
 })

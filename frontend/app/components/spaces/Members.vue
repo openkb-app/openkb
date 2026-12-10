@@ -12,14 +12,14 @@
  * form loaded stays.
  *
  * Controls render only for a session Drupal would let manage the space
- * (`canManage`); everyone else sees the same list, read-only. A manager who
- * may invite users (`canInvite` on `/api/me`) also invites people by email
- * (`space-invites`). The invitee joins the roster only by accepting; until
- * then the invite is listed as pending, loaded when the form mounts and after
- * each invite or cancel; none while loading or on failure. Cancelling deletes
- * the invite. A row gone stale (accepted or expired since the form loaded)
- * cancels into a reload of both lists and a note; any other refusal keeps
- * the rows.
+ * (`canManage`, from the space list); everyone else sees the same list,
+ * read-only. A manager who may invite users (`canInvite` on `/api/me`) also
+ * invites people by email (`space-invites`). The invitee joins the roster
+ * only by accepting; until then the invite is listed as pending, loaded when
+ * the form mounts and after each invite or cancel; none while loading or on
+ * failure. Cancelling deletes the invite. A row gone stale (accepted or
+ * expired since the form loaded) cancels into a reload of both lists and a
+ * note; any other refusal keeps the rows.
  *
  * Each list has its own add row: "Add a person" under the people,
  * "Invite by email" under the pending invitations. The pending heading shows
@@ -30,11 +30,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { KB_SPACE_ROLES, type KbSpaceDetail, type KbSpaceMember, type KbSpaceRole } from '#shared/utils/kb-spaces'
 import { cancelSpaceInvite, inviteToSpaceByEmail, isSpaceInvitePending, loadSpacePendingInvites, type KbPendingInvite } from '~/utils/space-invites'
 
-const props = defineProps<{ space: KbSpaceDetail }>()
+const props = defineProps<{ space: KbSpaceDetail, canManage?: boolean }>()
 const emit = defineEmits<{ updated: [KbSpaceDetail] }>()
 
 const { canInvite: sessionMayInvite } = useCurrentUser()
-const canInvite = computed(() => props.space.canManage && sessionMayInvite.value)
+const canInvite = computed(() => props.canManage && sessionMayInvite.value)
 
 interface RosterRow extends KbSpaceMember {
   role: KbSpaceRole
@@ -83,7 +83,7 @@ async function saveRosterChange(change: (current: RosterEntry[]) => RosterEntry[
   try {
     const current = await $fetch<KbSpaceDetail>(`/api/spaces/${props.space.slug}`)
     const next = change(rosterRows(current))
-    const updated = await csrfFetch<KbSpaceDetail>(`/api/spaces/${props.space.slug}`, {
+    const updated = await csrfFetch<KbSpaceDetail | null>(`/api/spaces/${props.space.slug}`, {
       method: 'PATCH',
       body: {
         managers: next.filter(row => row.role === 'manager').map(rosterRef),
@@ -91,7 +91,13 @@ async function saveRosterChange(change: (current: RosterEntry[]) => RosterEntry[
         viewers: next.filter(row => row.role === 'viewer').map(rosterRef),
       },
     })
-    emit('updated', updated)
+    if (updated) {
+      emit('updated', updated)
+      return
+    }
+    // The session took itself off the roster: the space is gone for it.
+    await refreshNuxtData('okb-spaces')
+    await navigateTo('/')
   }
   catch (e: unknown) {
     const status = (e as { statusCode?: number })?.statusCode
@@ -327,7 +333,7 @@ async function addPickedUser() {
 
         <div class="ml-auto flex shrink-0 items-center gap-2">
           <USelect
-            v-if="space.canManage"
+            v-if="canManage"
             :model-value="row.role"
             :items="ROLE_ITEMS"
             value-key="value"
@@ -342,7 +348,7 @@ async function addPickedUser() {
           </UBadge>
 
           <UButton
-            v-if="space.canManage"
+            v-if="canManage"
             icon="i-lucide-x"
             color="neutral"
             variant="ghost"
@@ -361,7 +367,7 @@ async function addPickedUser() {
     </p>
 
     <form
-      v-if="space.canManage"
+      v-if="canManage"
       data-testid="space-members-add"
       class="mt-3 flex flex-wrap items-center gap-2 border-t border-(--ui-border) pt-3 @md/members:flex-nowrap"
       @submit.prevent="addPickedUser"
