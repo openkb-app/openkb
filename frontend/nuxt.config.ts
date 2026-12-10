@@ -174,11 +174,12 @@ export default defineNuxtConfig({
   // Documented in https://ui.nuxt.com/docs/components/editor.
   vite: {
     // Allow serving the dev server on the localdev wildcard (any *.localdev.space
-    // host) and the in-network `frontend` service name (the e2e MCP client reaches
+    // host), the in-network `frontend` service name (the e2e MCP client reaches
     // the app directly there, bypassing the review-app proxy — see
-    // tests/playwright/tests/mcp-client.spec.ts).
+    // tests/playwright/tests/mcp-client.spec.ts) and the `openkb-frontend` alias
+    // Drupal calls (DRUPAL_FRONTEND_BASE_URL_INTERNAL).
     server: {
-      allowedHosts: ['.localdev.space', 'frontend'],
+      allowedHosts: ['.localdev.space', 'frontend', 'openkb-frontend'],
     },
     optimizeDeps: {
       include: [
