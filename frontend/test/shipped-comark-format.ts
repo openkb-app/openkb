@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { AllowedHtml, AttrRule } from '~~/shared/utils/comark-tree'
 
-// A copy of recipes/openkb_recipe_core/config/filter.format.comark.yml; CI
+// A copy of openkb/openkb_schema/config/install/filter.format.comark.yml; CI
 // fails when the two differ (scripts/check-frontend-copies.sh).
 const FORMAT_PATH = fileURLToPath(new URL('./filter.format.comark.yml', import.meta.url))
 
