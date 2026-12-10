@@ -20,10 +20,10 @@ $databases['default']['default'] = [
 
 require __DIR__ . '/reverse-proxy.settings.php';
 
-// Cache bins and cache tag checksums on the stack's Valkey, without enabling
-// the redis module. The prefix keeps sites sharing it apart, e.g.
-// scripts/install-side-site.sh's. The container cache stays in MariaDB: the
-// bootstrap container has no Redis service.
+// Cache bins and cache tag checksums on the stack's Valkey. Wired here: the
+// cache is needed before any module loads. The prefix keeps sites sharing it
+// apart, e.g. scripts/install-side-site.sh's. The container cache stays in
+// MariaDB: the bootstrap container has no Redis service.
 $settings['redis.connection']['interface'] = 'PhpRedis';
 $settings['redis.connection']['host'] = 'valkey';
 $settings['cache_prefix'] = $databases['default']['default']['database'];

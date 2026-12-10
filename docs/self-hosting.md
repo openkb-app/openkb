@@ -242,6 +242,7 @@ Drupal's cache bins and cache tag checksums live in the `valkey` service, throug
 - Capped at 128 MB (`maxmemory`); a site uses a few tens of MB. When full, it evicts the least recently used cache items (`volatile-lru`) and keeps the cache tag counters.
 - No persistence: a restart starts with empty caches, which refill on the next requests.
 - Keys carry the site's database name as prefix, so several sites can share one instance.
+- Memory use and eviction policy, keys per cache bin, the most invalidated cache tags: `/admin/reports/redis`.
 - No fallback: while `valkey` is down, Drupal answers every request with an error, and the frontend with it; drush and cron fail too. Once it is back, the site recovers on its own; nothing to run. `drupal` and `cron` start only once `valkey` is healthy.
 
 All services log to stdout: `docker compose logs -f drupal` (Caddy's access and error log as JSON lines, PHP errors among them), `frontend`, `cron` (supercronic's start and result line per run, plus whatever drush printed), `mariadb`, `opensearch`, `valkey`. Drupal's own log is at `/admin/reports/dblog`.
