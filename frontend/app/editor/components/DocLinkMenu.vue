@@ -29,8 +29,8 @@ import { CITATION_TAG, citeTarget } from '#shared/utils/citations'
  *
  * Built on Nuxt UI's `useEditorMenu`, so positioning and arrow/Enter/Escape
  * handling match the editor's other menus; only what a pick inserts is our own
- * (a `docLink` node, app/editor/nodes/doc-link.ts). Items arrive ranked and
- * access-filtered from the search, hence `ignore-filter`. `allowSpaces`
+ * (a `docLink` node, shared/editor/nodes/component-node.ts). Items arrive
+ * ranked and access-filtered from the search, hence `ignore-filter`. `allowSpaces`
  * because the query is a page title; `allowedPrefixes: null` because the slash
  * menu and the toolbar insert the trigger mid-word. `resolveLabel` is a fetch,
  * so the insert position is mapped through the transactions it takes.

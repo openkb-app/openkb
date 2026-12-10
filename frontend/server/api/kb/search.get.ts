@@ -3,7 +3,7 @@ import type { H3Event } from 'h3'
 import { isUpdatedRange, UPDATED_RANGES } from '#shared/utils/kb-search'
 import { searchKbPages, searchPageSections } from '../../utils/kb-search'
 import { fetchFrontmatterSchema } from '../../utils/drupal'
-import type { FrontmatterSchema } from '../../utils/entity-fields'
+import type { FrontmatterSchema } from '#shared/entity-fields'
 
 /** The longest an author's name may be, as Drupal's user name field has it. */
 const MAX_AUTHOR_LENGTH = 60

@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { Slice } from '@tiptap/pm/model'
-import { buildCommitSchemaExtensions } from '~~/server/utils/editor-schema'
-import { parseMarkdownToJson } from '~/comark/markdown-engine'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 
 const uploadIntoEditor = vi.fn(async () => {})
 const pageFileLimits = vi.fn(async () => ({ extensions: ['png', 'gif', 'jpg', 'jpeg', 'webp'], maxBytes: 1000 }))

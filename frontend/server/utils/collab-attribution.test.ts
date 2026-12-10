@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import {
   adoptSnapshot,
   ledgerSnapshot,

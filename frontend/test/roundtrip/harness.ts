@@ -1,7 +1,7 @@
 /**
  * Round-trip harness: markdown → editor doc → markdown, through the real
  * production code paths — the shared comark engine
- * (app/comark/markdown-engine.ts) used by editor hydration and the
+ * (shared/comark/markdown-engine.ts) used by editor hydration and the
  * headless commit service alike. DOM-free.
  *
  * The harness is generic over a `RoundTripImpl` so the same corpus can
@@ -16,7 +16,7 @@ import { mergeAttributes } from '@tiptap/core'
 import type { Node as ProseNode } from '@tiptap/pm/model'
 import type { AnyExtension } from '@tiptap/core'
 import { buildEditorExtensions } from '../../app/editor/extensions'
-import { parseMarkdownToDoc, serializeDocToMarkdown } from '../../app/comark/markdown-engine'
+import { parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 export interface RoundTripImpl {
   name: string

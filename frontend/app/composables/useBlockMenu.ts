@@ -5,7 +5,7 @@ import { mapEditorItems } from '@nuxt/ui/utils/editor'
 import { blockMenuItems, NO_BLOCK_MENU, type BlockMenuNode } from '~/editor/block-menu'
 import { comarkHandlers } from '~/editor/menu-items'
 import { caretInBlock } from '~/editor/cite-insert'
-import { parseMarkdownToJson, serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import { openThreads, type CommentThread } from '#shared/block-comments'
 import { blockIdOf, type ActorNames, type BlockMetaMap, type Reviewer, type ReviewStep } from '#shared/page-blocks'
 

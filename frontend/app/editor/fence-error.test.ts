@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { EditorState } from '@tiptap/pm/state'
-import { editorSchema } from '~~/server/utils/editor-schema'
-import { parseMarkdownToDoc } from '~/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToDoc } from '#shared/comark/markdown-engine'
 import { fenceErrorKey, fenceErrorPlugin } from './fence-error'
 
 async function stateFor(markdown: string): Promise<EditorState> {

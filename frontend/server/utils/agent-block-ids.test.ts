@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { JSONContent } from '@tiptap/core'
-import { editorSchema } from './editor-schema'
-import { parseMarkdownToJson } from '../../app/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import { mintAuthoredIds } from './agent-block-ids'
 
 /** Sequential ids, so a minting assertion can name them. */

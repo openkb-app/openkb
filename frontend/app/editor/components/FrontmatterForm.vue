@@ -16,7 +16,7 @@
  */
 import type { FrontmatterFormApi } from '~/composables/useFrontmatterForm'
 import type { EntityRef, FieldValue } from '~/composables/useEntityFields'
-import { TITLE_KEY } from '~~/server/utils/entity-fields'
+import { TITLE_KEY } from '#shared/entity-fields'
 
 const { frontmatter } = defineProps<{ frontmatter: FrontmatterFormApi }>()
 

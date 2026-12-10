@@ -6,7 +6,7 @@ import { VIEWER_UID, accountName, accountUnknown, requestAccountName } from '../
 /**
  * A mention of a user, `:mention[label]{uid="N"}`, or of an agent of theirs,
  * `{uid="N" via="label"}`: the same chip markup as the editor's mention node
- * (`app/editor/nodes/mention.ts`), `data-label` included, so a chip pasted
+ * (`shared/editor/nodes/mention.ts`), `data-label` included, so a chip pasted
  * into the editor keeps its label. The tree pass sets `label` from the
  * mention's words.
  *

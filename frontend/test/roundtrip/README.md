@@ -4,11 +4,11 @@ Tests the editor conversion cycle — comark markdown → TipTap document →
 comark markdown — through the **production** code paths:
 
 - **Load** (`harness.ts` `productionImpl.load`): `parseMarkdownToDoc`
-  (`app/comark/markdown-engine.ts`) — the same call the editor makes on
+  (`shared/comark/markdown-engine.ts`) — the same call the editor makes on
   hydration — comark's parse mapped to a ProseMirror document against the
   real editor schema.
 - **Save**: `serializeDocToMarkdown` (same module) — comark's renderer with
-  the exceptions in `app/comark/render-handlers.ts`.
+  the exceptions in `shared/comark/render-handlers.ts`.
 - **Schema**: `editorExtensions()` mirrors Nuxt UI UEditor's internal
   extension assembly plus the options `pages/node/[id]/edit.vue` passes,
   and appends the real `buildEditorExtensions()` set. Collaboration
@@ -56,7 +56,7 @@ and the difference is an acceptable normalization, commit it as
 
 `fixtures-block-ids/` holds trailing-`{#b-…}` fixtures for every block
 type plus `::callout{type="…" #id}`. comark reads the marker as the
-block's `id` prop, which the mapper (`app/comark/pm-mapper.ts`) carries as
+block's `id` prop, which the mapper (`shared/comark/pm-mapper.ts`) carries as
 `attrs.id` and writes back for top-level blocks only: a trailing `{#id}` on a
 paragraph or heading, the `#id` shorthand last in a component fence's props,
 and a `::block{#id}` fence around a list, table, code block, quote or rule. A

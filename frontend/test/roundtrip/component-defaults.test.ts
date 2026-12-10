@@ -5,7 +5,7 @@
  * schema refuses is left out (F30).
  */
 import { describe, expect, test } from 'vitest'
-import { parseMarkdownToDoc, parseMarkdownToJson, serializeDocToMarkdown } from '../../app/comark/markdown-engine'
+import { parseMarkdownToDoc, parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 /** Loads `markdown` into the editor doc and writes it back. */
 async function roundTripMarkdown(markdown: string): Promise<string> {

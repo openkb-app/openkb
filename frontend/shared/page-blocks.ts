@@ -621,7 +621,7 @@ function sameValue(a: unknown, b: unknown): boolean {
  * Stable block ids (`{#b-…}`) as a structured ProseMirror attribute.
  *
  * comark reads a block's `{#id}` as that block's `id` prop, and the editor
- * engine maps it onto `attrs.id` and back (app/comark/pm-mapper.ts), so the
+ * engine maps it onto `attrs.id` and back (shared/comark/pm-mapper.ts), so the
  * id lives structurally in the ProseMirror / Y.js document while the stored
  * markdown keeps a form Drupal finds with a regex instead of a parser.
  *

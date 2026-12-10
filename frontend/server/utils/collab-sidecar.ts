@@ -3,8 +3,8 @@ import { initProseMirrorDoc } from '@tiptap/y-tiptap'
 import { blockMetaRoot, fieldKey, pendingKey, toPageBlock, type PendingStep, type ReviewStep } from '#shared/page-blocks'
 import { creditWriter, sessionWindow, type Ledger, type SessionWindow } from './collab-attribution'
 import { dirtyFieldKeys } from './commit-fields'
-import { TITLE_KEY } from './entity-fields'
-import { editorSchema } from './editor-schema'
+import { TITLE_KEY } from '#shared/entity-fields'
+import { editorSchema } from '#shared/editor/schema'
 
 /**
  * The review flags this session's open window will earn, mirrored into the

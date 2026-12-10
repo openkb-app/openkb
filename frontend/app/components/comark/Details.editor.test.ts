@@ -9,7 +9,7 @@ import { Editor, EditorContent, VueNodeViewRenderer } from '@tiptap/vue-3'
 import { createApp, h, nextTick } from 'vue'
 import type { App } from 'vue'
 import { comarkComponentDeclarations, insertedComponentMeta } from '#shared/utils/comark-components'
-import { createComponentNode } from '~/editor/nodes/component-node'
+import { createComponentNode } from '#shared/editor/nodes/component-node'
 import DetailsEditor from './Details.editor.vue'
 
 let editor: Editor | undefined

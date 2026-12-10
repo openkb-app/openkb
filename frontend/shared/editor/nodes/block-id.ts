@@ -10,10 +10,10 @@ import { TEXT_BLOCK_TYPES, WRAPPED_BLOCK_TYPES } from '#shared/page-blocks'
  *
  * ProseMirror attributes are declared per node *type*, not per position, so a
  * nested paragraph (list item, table cell) also gains the slot. Only top-level
- * ids are minted and written (app/comark/pm-mapper.ts); a nested id is inert.
+ * ids are minted and written (shared/comark/pm-mapper.ts); a nested id is inert.
  *
  * This contributes only an attribute, not a node or mark, so the commit-schema
- * drift tripwire (server/utils/editor-schema.test.ts) stays green as long as
+ * drift tripwire (app/editor/schema.test.ts) stays green as long as
  * the extension is registered on both the live editor and the commit schema.
  * Here it gives the DOM (read-page paste, NodeView HTML) an `id` attribute to
  * hang the value on.

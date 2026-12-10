@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
-import { buildCommitSchemaExtensions } from '~~/server/utils/editor-schema'
-import { parseMarkdownToJson, serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
+import { parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 let editor: Editor
 

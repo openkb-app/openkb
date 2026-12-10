@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { getSchema } from '@tiptap/core'
-import { editorSchema, buildUEditorBaseExtensions } from './editor-schema'
-import { buildEditorExtensions } from '../../app/editor/extensions'
+import { editorSchema, buildUEditorBaseExtensions } from '#shared/editor/schema'
+import { buildEditorExtensions } from './extensions'
 
 /**
  * Drift tripwire for the commit schema. The headless commit path must
@@ -17,7 +17,7 @@ import { buildEditorExtensions } from '../../app/editor/extensions'
  *
  * buildEditorExtensions() only adds Vue NodeViews on top of the shared node
  * modules, and UEditor's own StarterKit/Code/HorizontalRule/Image/Mention set
- * is mirrored in editor-schema.ts — so the two schemas are expected to be
+ * is mirrored in schema.ts — so the two schemas are expected to be
  * identical in node and mark names.
  */
 const EXPECTED_NODES = [

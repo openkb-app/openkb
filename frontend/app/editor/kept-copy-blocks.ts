@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import { blockIdOf } from '#shared/page-blocks'
-import { serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 /**
  * How a block of a kept copy differs from the page:

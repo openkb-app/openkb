@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseMarkdownToJson } from '~/comark/markdown-engine'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import { compareKeptCopy } from './kept-copy-blocks'
 
 /** Compares a copy with a page, both given as stored Markdown. */

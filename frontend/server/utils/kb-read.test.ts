@@ -1,6 +1,6 @@
 import { parseBlockMeta, type ActorNames } from '#shared/page-blocks'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fieldSpecs } from './entity-fields'
+import { fieldSpecs } from '#shared/entity-fields'
 import { getKbPage } from './kb-read'
 import { makeEvent } from '../test-support/h3'
 import { blockVersion } from './block-versions'
@@ -22,8 +22,8 @@ import type { ModerationStatus, ReviewBlocker } from '#shared/utils/moderation'
  * driven on demand. The implementation stays the real one.
  */
 const parseMarkdown = vi.hoisted(() => vi.fn())
-vi.mock('../../app/comark/markdown-engine', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../app/comark/markdown-engine')>()
+vi.mock('#shared/comark/markdown-engine', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('#shared/comark/markdown-engine')>()
   parseMarkdown.mockImplementation(actual.parseMarkdownToDoc)
   return { ...actual, parseMarkdownToDoc: (md: string) => parseMarkdown(md) }
 })

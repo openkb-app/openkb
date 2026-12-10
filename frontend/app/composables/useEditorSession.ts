@@ -17,7 +17,7 @@ import { CommentMarks } from '~/editor/comment-marks'
 import { AgentMarks, refreshAgentMarks } from '~/editor/agent-marks'
 import { readThreads, type CommentAssignee } from '#shared/block-comments'
 import { blockIdOf, type ActorNames, type ReviewStep } from '#shared/page-blocks'
-import { parseMarkdownToJson, preloadMarkdownRenderer, serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { parseMarkdownToJson, preloadMarkdownRenderer, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import {
   editorHandlers,
   historyItems,
@@ -33,7 +33,7 @@ import {
 import { useDocLinkSearch } from '~/composables/useDocLinkSearch'
 import type { WritableComputedRef } from 'vue'
 import type { FieldValidationApi } from '~/composables/useFieldValidation'
-import { TITLE_KEY, type FieldValue } from '~~/server/utils/entity-fields'
+import { TITLE_KEY, type FieldValue } from '#shared/entity-fields'
 import { FALLBACK_COLOR, FALLBACK_NAME, claimsByBlock, collabColor, presenceFromStates, readableInkOn, samePresence, type AwarenessUser, type PresencePeer } from '#shared/utils/presence'
 import { PAGE_FILE_KEYS, fileArray, fileNameMap, hiddenFileMap } from '#shared/utils/page-files'
 import { fileDownloadUrl } from '#shared/utils/files'

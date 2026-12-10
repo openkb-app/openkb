@@ -7,7 +7,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { comarkComponentDeclarations } from '#shared/utils/comark-components'
 import { createChipNode } from './component-node'
-import { parseMarkdownToDoc, parseMarkdownToJson, serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { parseMarkdownToDoc, parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 /** The node one citation parses to, from the whole editor engine, with the schema's defaults filled in. */
 async function node(markdown: string) {

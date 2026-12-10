@@ -3,11 +3,11 @@ import * as Y from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
 import { prosemirrorJSONToYDoc, yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap'
 import type { JSONContent } from '@tiptap/core'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { collectBlockIds } from '#shared/page-blocks'
 import { serializeYDoc } from './commit'
 import type { CommitResult } from './commit'
-import type { FieldSpec } from './entity-fields'
+import type { FieldSpec } from '#shared/entity-fields'
 import { CommitValidationError } from './commit'
 import {
   AGENT_WRITE_SCOPE,

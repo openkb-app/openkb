@@ -13,7 +13,7 @@ import {
   sessionRouterMock,
   joinAgentSession,
 } from '../mcp-server.test-harness'
-import { editorSchema } from '../editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { presenceCarrier, publishAwareness } from '../agent-awareness'
 import { applyComment } from '../agent-peer'
 import { stopAllWatches } from '../session-events'

@@ -4,7 +4,7 @@ import { isRemoteSource, remoteImageLinkParts } from '#shared/utils/comark-tree'
 
 /**
  * The image's editor part (`Image.editor.ts`): the node view of the
- * image node (app/editor/nodes/image.ts). Page-file images (`file`, ADR 0020) carry only the file UUID in
+ * image node (shared/editor/nodes/image.ts). Page-file images (`file`, ADR 0020) carry only the file UUID in
  * the document; the display URL is resolved through /api/files/resolve and
  * kept local — it must never enter the collab doc or the stored markdown.
  * Plain-URL images (`![alt](src)`) render their src directly; one from an

@@ -6,7 +6,7 @@ import type { FieldSource } from '../utils/drupal-fields'
 import { fetchCeWorkingCopy, fetchInlineComments, type CePageRead } from '../utils/drupal'
 import { asCollabServer, collabIdentityConfigured } from '../utils/collab-identity'
 import type { StoredConversations } from '../utils/collab-comments'
-import { mapCeFieldValues, type FieldValues } from '../utils/entity-fields'
+import { mapCeFieldValues, type FieldValues } from '#shared/entity-fields'
 import { COLLAB_DRUPAL_TIMEOUT_MS } from '../utils/collab-timing'
 import type { PageFileLists } from '#shared/utils/page-files'
 

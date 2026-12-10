@@ -1,6 +1,6 @@
 import { getCurrentScope, onScopeDispose, ref, type ComputedRef, type Ref } from 'vue'
 import type { FrontmatterFormField } from '~/editor/frontmatter-model'
-import { TITLE_KEY, type FieldValues } from '~~/server/utils/entity-fields'
+import { TITLE_KEY, type FieldValues } from '#shared/entity-fields'
 
 /** The dry-run response: per-field messages keyed by JSON:API field name. */
 interface ValidateResponse {

@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { yDocToProsemirrorJSON } from '@tiptap/y-tiptap'
 import type { Hocuspocus } from '@hocuspocus/server'
-import { editorSchema } from './editor-schema'
-import { serializeDocToMarkdown } from '../../app/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import type { ReviewStep } from '#shared/page-blocks'
 import type { ReviewOutcome } from './drupal'
 import {
@@ -50,8 +50,8 @@ import { actorLabel } from '#shared/utils/attribution'
  * (core #2795279). The payload shape is unchanged — the extenders still
  * produce a JSON:API `{attributes, relationships}` fragment.
  *
- * No DOM, no jsdom, no browser — the schema (editor-schema.ts) and markdown
- * engine (app/comark/markdown-engine.ts) are the same definitions the browser
+ * No DOM, no jsdom, no browser — the schema (shared/editor/schema.ts) and markdown
+ * engine (shared/comark/markdown-engine.ts) are the same definitions the browser
  * editor uses, so client and server serialize byte-identically.
  *
  * The seams keep the core field-agnostic: the OKB-48 entity-field integration

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { editorSchema } from '~~/server/utils/editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { serializeYDoc } from '~~/server/utils/commit'
 import { seedEmptyFragment } from './seed-fragment'
 

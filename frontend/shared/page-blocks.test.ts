@@ -21,7 +21,7 @@ import {
   type PageBlock,
   type BlockMetaMap,
 } from '#shared/page-blocks'
-import { parseMarkdownToJson, serializeDocToMarkdown } from '../app/comark/markdown-engine'
+import { parseMarkdownToJson, serializeDocToMarkdown } from './comark/markdown-engine'
 
 /** A paragraph whose whole content is one text node. */
 function para(text: string, id?: string): JSONContent {

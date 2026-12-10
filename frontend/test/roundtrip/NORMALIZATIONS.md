@@ -5,7 +5,7 @@ The contract of every transform the editor round-trip
 listed here is a bug: the corpus in `test/roundtrip/` fails on it.
 
 Canonical markdown is what comark's renderer writes, with the exceptions in
-`app/comark/render-handlers.ts` (escapes comark misses, emphasis that would
+`shared/comark/render-handlers.ts` (escapes comark misses, emphasis that would
 not flank, spaces at an emphasis edge). It is byte-stable:
 `serialize(load(md)) === md`. Input written in another style converges to
 canonical form in **one** pass and is byte-stable from then on. "Lossy"

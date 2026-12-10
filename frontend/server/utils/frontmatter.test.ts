@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
-import type { FieldSpec, FieldValues } from './entity-fields'
+import type { FieldSpec, FieldValues } from '#shared/entity-fields'
 import { projectFields, projectMarkdown } from './frontmatter'
 
 /**

@@ -62,7 +62,7 @@ defineOptions({ render: () => null })
  * Nearly every block in a reviewed space has a record, so an ℹ standing on each
  * of them reads as clutter rather than as an offer. It rests transparent and
  * arrives when a reader asks — hover, keyboard focus or its own open card, all
- * in CSS (`.okb-block-byline`, main.css). Touch has none of those, so the ask
+ * in CSS (`.okb-block-byline`, below). Touch has none of those, so the ask
  * is made here: a tap inside a block puts `.okb-block-asked` on it and on no
  * other, and a second tap opens the card. Opacity is the only thing hidden, so
  * the button keeps its tab stop and its name whatever the pointer does.
@@ -71,7 +71,7 @@ defineOptions({ render: () => null })
  *
  * Each margin sits in a zero-height anchor after its block and is drawn
  * absolutely inside the gap the prose already leaves (`.okb-block-margin`,
- * main.css). Zero layout height is not cosmetic: the read page swaps the
+ * below). Zero layout height is not cosmetic: the read page swaps the
  * editor in over the read column and promises that no block moves
  * (`tests/playwright/tests/edit-inplace.spec.ts` asserts it), and a margin that
  * took flow height in read mode but not in edit mode would move every block
@@ -109,7 +109,7 @@ let triggers = new Map<string, HTMLElement>()
 /** Every block a margin was placed under, so one of them can wear the board. */
 let boarded = new Map<string, HTMLElement>()
 
-/** The block a touch reader asked about: main.css reveals its ℹ. */
+/** The block a touch reader asked about: the style below reveals its ℹ. */
 const ASKED_CLASS = 'okb-block-asked'
 
 /** One block at a time carries the ask, so one ℹ at a time is on screen. */

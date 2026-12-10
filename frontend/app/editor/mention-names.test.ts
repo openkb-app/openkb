@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/core'
-import { buildUEditorBaseExtensions } from '~~/server/utils/editor-schema'
-import { parseMarkdownToDoc } from '~/comark/markdown-engine'
+import { buildUEditorBaseExtensions } from '#shared/editor/schema'
+import { parseMarkdownToDoc } from '#shared/comark/markdown-engine'
 
 /** The accounts the name lookup answers, by uid. */
 const currentNames = new Map<number, string>([[11, 'Grace']])

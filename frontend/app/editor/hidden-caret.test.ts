@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest'
 import { EditorState, NodeSelection, Plugin, Selection, TextSelection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { GapCursor } from '@tiptap/pm/gapcursor'
-import { editorSchema } from '~~/server/utils/editor-schema'
-import { parseMarkdownToDoc } from '~/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToDoc } from '#shared/comark/markdown-engine'
 import { hiddenCaretPlugin } from './hidden-caret'
 
 const plugin = hiddenCaretPlugin()

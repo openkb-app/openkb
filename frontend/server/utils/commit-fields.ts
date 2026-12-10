@@ -7,7 +7,7 @@ import {
   type FieldSpec,
   type FieldValue,
   type FieldValues,
-} from './entity-fields'
+} from '#shared/entity-fields'
 import { fieldsBaseline } from './doc-seed'
 import { drupalFetchWithAuth } from './drupal'
 import type { KbPagePatchExtra } from './drupal'

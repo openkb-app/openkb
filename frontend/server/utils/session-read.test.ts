@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import * as Y from 'yjs'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import * as sessionRead from './session-read'
 import { contentHash } from './commit'
-import type { FieldSpec } from './entity-fields'
+import type { FieldSpec } from '#shared/entity-fields'
 
 /**
  * What a draft read may take from a live session, and what it may not.

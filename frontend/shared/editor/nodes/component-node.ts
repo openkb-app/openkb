@@ -12,7 +12,7 @@ import type { ComarkComponentDeclaration } from '#shared/utils/comark-components
  * markup, and a paste from there keeps the words only. The block id is not
  * copied: a pasted block gets a new one.
  *
- * Vue-free: `server/utils/editor-schema.ts` builds the commit schema from the
+ * Vue-free: `shared/editor/schema.ts` builds the commit schema from the
  * same call. The node view is added in `app/editor/extensions.ts`.
  */
 export function createComponentNode(declaration: ComarkComponentDeclaration) {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
 import { productionImpl } from './harness'
-import { editorSchema } from '../../server/utils/editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { splitTitleHeading } from '../../server/utils/title-heading'
 
 vi.mock('../../server/utils/drupal', () => ({

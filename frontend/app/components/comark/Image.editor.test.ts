@@ -6,7 +6,7 @@ import Text from '@tiptap/extension-text'
 import { Editor, EditorContent, VueNodeViewRenderer } from '@tiptap/vue-3'
 import { computed, createApp, h, nextTick, ref } from 'vue'
 import type { App, Ref } from 'vue'
-import { OkbImage } from '~/editor/nodes/image'
+import { OkbImage } from '#shared/editor/nodes/image'
 import ImageEditor from './Image.editor.vue'
 
 const FILE_UUID = '11111111-2222-4333-8444-555555555555'

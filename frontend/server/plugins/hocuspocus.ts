@@ -32,7 +32,7 @@ import { nodeIdOfDocument, Seeding } from '../collab/seeding'
  *
  * Document shape: the `default` XmlFragment holds the body, the `fields` Y.Map
  * holds the node title and every field the `frontmatter` form display exposes
- * (server/utils/entity-fields.ts), and `_meta` below carries the coordination
+ * (shared/entity-fields.ts), and `_meta` below carries the coordination
  * state. Fields are seeded from Drupal on the same session-less reconcile as
  * the body.
  *

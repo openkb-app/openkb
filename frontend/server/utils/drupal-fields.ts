@@ -2,7 +2,7 @@ import {
   fieldSpecs,
   type FieldSpec,
   type FrontmatterSchema,
-} from './entity-fields'
+} from '#shared/entity-fields'
 import type { AllowedHtml } from '#shared/utils/comark-tree'
 import { COLLAB_DRUPAL_TIMEOUT_MS } from './collab-timing'
 

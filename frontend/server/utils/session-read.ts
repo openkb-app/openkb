@@ -5,7 +5,7 @@ import { dirtyFieldKeys } from './commit-fields'
 import { commentsSynced } from './collab-comments'
 import { readThreads, type CommentThread } from '#shared/block-comments'
 import { readBlockMeta, type BlockMetaMap } from '#shared/page-blocks'
-import type { FieldSpec, FieldValues } from './entity-fields'
+import type { FieldSpec, FieldValues } from '#shared/entity-fields'
 import { liveFileLists, liveFileNames, type PageFileLists } from '#shared/utils/page-files'
 
 /**

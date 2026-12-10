@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
 import { Editor } from '@tiptap/core'
-import { buildCommitSchemaExtensions } from '~~/server/utils/editor-schema'
-import { parseMarkdownToJson, serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
+import { parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import { citeTarget } from '#shared/utils/citations'
 import { CaretMemory, caretInBlock, reciteInBlock } from './cite-insert'
 

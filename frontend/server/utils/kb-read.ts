@@ -9,7 +9,7 @@ import {
 } from './drupal'
 import { forwardedAuthHeaders } from './actor'
 import { asCollabServer, collabIdentityConfigured } from './collab-identity'
-import { mapCeFieldValues, type FieldSpec, type FieldValues } from './entity-fields'
+import { mapCeFieldValues, type FieldSpec, type FieldValues } from '#shared/entity-fields'
 import { projectFields, projectMarkdown } from './frontmatter'
 import { liveContent, liveThreads, type LiveContent } from './session-read'
 import { ceFileLists } from './commit-files'

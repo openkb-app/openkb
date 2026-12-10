@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as Y from 'yjs'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 
 vi.mock('./drupal', () => ({
   fetchCeWorkingCopy: vi.fn(),

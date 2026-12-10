@@ -40,7 +40,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 /** Waits until a send has written the draft as stored text and emitted it. */
 async function sent(): Promise<void> {
   for (let round = 0; round < 3; round++) {
-    await import('../../comark/markdown-engine')
+    await import('#shared/comark/markdown-engine')
     await import('comark/render')
     await new Promise(resolve => setTimeout(resolve, 0))
   }

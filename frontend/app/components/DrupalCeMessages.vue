@@ -8,7 +8,7 @@
  * The text is Drupal-rendered HTML (`<code>`, placeholder emphasis), so it goes
  * in as markup — at full opacity, and in body text rather than the alert's own
  * colour, which does not clear the contrast floor against its tint
- * (`.drupal-message-body` in main.css).
+ * (`.drupal-message-body` below).
  */
 import type { DrupalMessage } from '#shared/utils/drupal-messages'
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { FieldSpec } from '../../utils/entity-fields'
+import type { FieldSpec } from '#shared/entity-fields'
 import handler from './[...path].get'
 import { makeEvent, type FakeEvent } from '../../test-support/h3'
 

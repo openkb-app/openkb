@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
-import { buildCommitSchemaExtensions } from '~~/server/utils/editor-schema'
-import { parseMarkdownToJson, serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
+import { parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import { recordLinkSelection, takeLinkSelection } from './doc-link-selection'
 import {
   BUBBLE_REQUEST_KEY,

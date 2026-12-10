@@ -4,7 +4,7 @@ import { CommitValidationError } from './commit'
 import { bearerAuthHeaders, drupalBaseUrl } from './drupal'
 import { fetchUpstream, upstreamError } from './upstream'
 import { createRefTypeResolver, fieldsPatchPayload } from './commit-fields'
-import type { FieldSpec, FieldValues } from './entity-fields'
+import type { FieldSpec, FieldValues } from '#shared/entity-fields'
 import {
   applyBodyMarkdown,
   openAgentSession,
@@ -15,7 +15,7 @@ import {
   type AgentPeerHost,
   type AgentSession,
 } from './agent-peer'
-import { parseMarkdownToJson } from '../../app/comark/markdown-engine'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import {
   agentSessionKey,
   agentSessionRemainingMs,

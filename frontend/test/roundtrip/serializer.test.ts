@@ -1,13 +1,13 @@
 /**
  * Direct unit tests for every custom serializer rule in the markdown
- * engine (app/comark/*). Docs are built programmatically against the real
+ * engine (shared/comark/*). Docs are built programmatically against the real
  * editor schema, so a failure here pins the serializer rule itself rather
  * than the load path. Only the `reloaded` checks parse the output back.
  */
 import { describe, expect, test } from 'vitest'
 import type { Node as ProseNode } from '@tiptap/pm/model'
 import { parseMarkdown } from 'comark'
-import { parseMarkdownToDoc, serializeDocToMarkdown } from '../../app/comark/markdown-engine'
+import { parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import { parseComark } from '#shared/utils/comark-tree'
 import { editorSchema as s } from './harness'
 

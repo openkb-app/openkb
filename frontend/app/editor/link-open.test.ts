@@ -6,7 +6,7 @@ import Link from '@tiptap/extension-link'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { comarkComponentDeclarations } from '#shared/utils/comark-components'
-import { createChipNode } from './nodes/component-node'
+import { createChipNode } from '#shared/editor/nodes/component-node'
 
 const OkbCite = createChipNode(comarkComponentDeclarations.citation!)
 const OkbDocLink = createChipNode(comarkComponentDeclarations.doc!)

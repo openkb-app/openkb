@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { editorSchema } from '~~/server/utils/editor-schema'
-import { parseMarkdownToDoc } from '~/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToDoc } from '#shared/comark/markdown-engine'
 import { citeNumbers } from './cite-numbers'
 
 /** The numbers the decoration would draw, in document order. */

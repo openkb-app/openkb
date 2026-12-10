@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { initProseMirrorDoc, prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
 import { MarkMirror, mirrorReviewFlags } from './collab-sidecar'
 import { hydrateLedger, newLedger, type Ledger, type SessionWindow } from './collab-attribution'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { blockMetaRoot, fieldKey, isPending, mayApprove, readBlockMeta, writeBlockMeta } from '#shared/page-blocks'
 
 /** A window as sessionWindow() hands it over — only `blocks` is read here. */

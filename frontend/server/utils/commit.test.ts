@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as Y from 'yjs'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { editorSchema } from './editor-schema'
-import { parseMarkdownToJson, serializeDocToMarkdown } from '../../app/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import { blockVersions } from './block-versions'
 
 vi.mock('./drupal', () => ({

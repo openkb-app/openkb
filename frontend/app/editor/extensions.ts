@@ -1,15 +1,15 @@
 import { TaskItem, TaskList } from '@tiptap/extension-list'
-import { OkbCodeBlock } from './nodes/code-block'
+import { OkbCodeBlock } from '#shared/editor/nodes/code-block'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import type { AnyExtension, Node } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import { comarkEditorParts } from '#okb-comark-editor-parts'
 import { comarkComponentDeclarations } from '#shared/utils/comark-components'
-import { BlockId } from './nodes/block-id'
-import { buildComarkComponentNodes } from './nodes/comark-component-nodes'
-import { OkbLink } from './nodes/link'
-import { OkbMention } from './nodes/mention'
-import { OkbOrderedList } from './nodes/ordered-list'
+import { BlockId } from '#shared/editor/nodes/block-id'
+import { buildComarkComponentNodes } from '#shared/editor/nodes/comark-component-nodes'
+import { OkbLink } from '#shared/editor/nodes/link'
+import { OkbMention } from '#shared/editor/nodes/mention'
+import { OkbOrderedList } from '#shared/editor/nodes/ordered-list'
 import CodeBlockNodeView from '../components/CodeBlockNodeView.vue'
 import ComponentNodeView from '../components/ComponentNodeView.vue'
 import { CaretMemory } from './cite-insert'
@@ -62,7 +62,7 @@ function buildComarkComponentEditorExtensions(): AnyExtension[] {
  *
  * The node SCHEMA (name / attrs / parse+render HTML) lives in the Vue-free
  * ./nodes/ modules, which the server-side commit schema
- * (server/utils/editor-schema.ts) reuses verbatim. Here we only add the
+ * (shared/editor/schema.ts) reuses verbatim. Here we only add the
  * live-preview Vue NodeViews via `.extend()`, so the client and the
  * headless commit path serialize against one shared schema definition.
  *

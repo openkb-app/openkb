@@ -8,7 +8,7 @@ import {
 import { createRefTypeResolver, fieldsPatchPayload } from './commit-fields'
 import { ceFileLists } from './commit-files'
 import type { PageFileLists } from '#shared/utils/page-files'
-import { mapCeFieldValues, TITLE_KEY, type FieldSpec, type FieldValues } from './entity-fields'
+import { mapCeFieldValues, TITLE_KEY, type FieldSpec, type FieldValues } from '#shared/entity-fields'
 import type { ModerationStatus } from '#shared/utils/moderation'
 
 /**

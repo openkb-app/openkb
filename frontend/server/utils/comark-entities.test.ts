@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { decodePageEntities, encodePageEntities } from './comark-entities'
-import { parseMarkdownToDoc, serializeDocToMarkdown } from '../../app/comark/markdown-engine'
+import { parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 /** What a write of this content through the editor would store. */
 const stored = async (markdown: string): Promise<string> =>

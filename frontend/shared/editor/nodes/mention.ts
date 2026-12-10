@@ -6,7 +6,7 @@ import { mergeAttributes } from '@tiptap/core'
  * schema.
  *
  * Storage form is the comark inline component `:mention[label]{uid="N"}`
- * (app/comark/pm-mapper.ts), so the Drupal uid survives save and reload.
+ * (shared/comark/pm-mapper.ts), so the Drupal uid survives save and reload.
  * `@name` text stays plain text — only the popover (or a parsed `:mention`
  * component) produces a mention node.
  *

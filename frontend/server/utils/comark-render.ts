@@ -3,11 +3,11 @@
  */
 import { Node as ProseNode } from '@tiptap/pm/model'
 import { isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared'
-import { comarkTreeToJson, parseMarkdownToComarkTree } from '../../app/comark/markdown-engine'
-import { isRawHtml } from '../../app/comark/pm-mapper'
+import { comarkTreeToJson, parseMarkdownToComarkTree } from '#shared/comark/markdown-engine'
+import { isRawHtml } from '#shared/comark/pm-mapper'
 import type { ComarkNode } from '#shared/utils/comark-tree'
 import { serializeCommitJSON, type ProseMirrorJSON } from './commit'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { splitTitleHeading, storedBody } from './title-heading'
 
 /** Passes after which a body that still changes is returned as the last pass wrote it. */

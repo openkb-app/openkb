@@ -8,12 +8,12 @@ import { initProseMirrorDoc, updateYFragment } from '@tiptap/y-tiptap'
 import { Node as ProseNode } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/core'
 import type { Hocuspocus } from '@hocuspocus/server'
-import { editorSchema } from './editor-schema'
-import { parseMarkdownToJson } from '../../app/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import { mintAuthoredIds } from './agent-block-ids'
 import { blockIdOf, isIdBearing } from '#shared/page-blocks'
 import { actorLabel } from '#shared/utils/attribution'
-import { TITLE_KEY, type FieldSpec, type FieldValues } from './entity-fields'
+import { TITLE_KEY, type FieldSpec, type FieldValues } from '#shared/entity-fields'
 import {
   agentAwarenessUser,
   newClientId,

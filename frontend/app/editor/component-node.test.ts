@@ -12,8 +12,8 @@ import { comarkComponentDeclarations } from '#shared/utils/comark-components'
 import Citation from '~/components/comark/inline/Citation.vue'
 import Doc from '~/components/comark/inline/Doc.vue'
 import Mention from '~/components/comark/inline/Mention.vue'
-import { createChipNode, createComponentNode } from './component-node'
-import { OkbMention } from './mention'
+import { createChipNode, createComponentNode } from '#shared/editor/nodes/component-node'
+import { OkbMention } from '#shared/editor/nodes/mention'
 
 const NuxtLink = defineComponent({
   props: { to: String },

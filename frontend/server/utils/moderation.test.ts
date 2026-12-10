@@ -5,7 +5,7 @@ import {
   publishWorkingCopy,
   publishedContent,
 } from './moderation'
-import type { FieldSpec } from './entity-fields'
+import type { FieldSpec } from '#shared/entity-fields'
 import { stubFetch } from '../test-support/h3'
 
 /**

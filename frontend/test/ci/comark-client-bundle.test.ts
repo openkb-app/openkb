@@ -28,9 +28,9 @@ function read(file: string): string {
 describe('the comark client bundle', () => {
   it('names comark in the shared tree module, and the renderer only in the editor engine', () => {
     const importers = clientSources().filter(file => COMARK_MODULE.test(read(file)))
-    expect(importers).toEqual(['app/comark/markdown-engine.ts', 'app/comark/render-handlers.ts', 'shared/utils/comark-tree.ts'])
-    expect(read('app/comark/markdown-engine.ts')).toMatch(/await import\('comark\/render'\)/)
-    for (const file of ['app/comark/markdown-engine.ts', 'app/comark/render-handlers.ts']) {
+    expect(importers).toEqual(['shared/comark/markdown-engine.ts', 'shared/comark/render-handlers.ts', 'shared/utils/comark-tree.ts'])
+    expect(read('shared/comark/markdown-engine.ts')).toMatch(/await import\('comark\/render'\)/)
+    for (const file of ['shared/comark/markdown-engine.ts', 'shared/comark/render-handlers.ts']) {
       const statics = [...read(file).matchAll(/^import (?!type ).*from ['"](comark[^'"]*)['"]/gm)]
       expect(statics, file).toEqual([])
     }

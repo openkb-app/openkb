@@ -8,7 +8,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { TextSelection } from '@tiptap/pm/state'
 import { yUndoPluginKey } from '@tiptap/y-tiptap'
-import { BlockId } from './nodes/block-id'
+import { BlockId } from '#shared/editor/nodes/block-id'
 import { CollabHistory } from './collab-history'
 import { SelectionKeydownSync } from './selection-sync'
 

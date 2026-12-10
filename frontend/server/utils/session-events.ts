@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { initProseMirrorDoc, relativePositionToAbsolutePosition } from '@tiptap/y-tiptap'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { blockSegmentsOfDoc, blockVersion } from './block-versions'
 import { writerOfOrigin, type WriterRef } from './collab-attribution'
 import { COLLAB_BLOCK_SETTLE_MS, COLLAB_PRESENCE_SETTLE_MS } from './collab-timing'

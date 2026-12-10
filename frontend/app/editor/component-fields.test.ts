@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/core'
 import type { AnyExtension, Node } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
-import { buildCommitSchemaExtensions } from '../../server/utils/editor-schema'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
 import { comarkComponentDeclarations, todayIsoDate } from '#shared/utils/comark-components'
 import { ComponentFields, EMPTY_LINE_CLASS, FIELD_ATTRIBUTE, insertComponentAtCaret, insertedComponentNode } from './component-fields'
 

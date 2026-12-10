@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { EditorState } from '@tiptap/pm/state'
 import type { DecorationSet } from '@tiptap/pm/view'
-import { editorSchema } from '~~/server/utils/editor-schema'
-import { parseMarkdownToDoc } from '~/comark/markdown-engine'
+import { editorSchema } from '#shared/editor/schema'
+import { parseMarkdownToDoc } from '#shared/comark/markdown-engine'
 import { loadCodeLanguage } from '#shared/utils/code-highlight'
 import { codeHighlightKey, codeHighlightPlugin } from './code-highlight'
 

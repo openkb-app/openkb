@@ -9,7 +9,7 @@ import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { DecorationSet } from '@tiptap/pm/view'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { buildCommitSchemaExtensions, editorSchema } from '../../server/utils/editor-schema'
+import { buildCommitSchemaExtensions, editorSchema } from '#shared/editor/schema'
 import { blockAnchor, readThreads, recordCommentMessage, type CommentThread } from '#shared/block-comments'
 import {
   anchorAtSelection,
@@ -31,7 +31,7 @@ import {
   type CommentDraft,
 } from './comment-marks'
 import { commentRows } from './review-model'
-import { OkbImage } from './nodes/image'
+import { OkbImage } from '#shared/editor/nodes/image'
 
 const AT = 1_700_000_000_000
 

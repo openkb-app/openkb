@@ -6,7 +6,7 @@
  * node's schema default on load.
  */
 import { describe, expect, test } from 'vitest'
-import { parseMarkdownToJson } from '../../app/comark/markdown-engine'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 
 describe('unquoted props survive the load path', () => {
   const firstBlock = async (markdown: string) => (await parseMarkdownToJson(markdown)).content?.[0]

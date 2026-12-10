@@ -1,6 +1,6 @@
 /**
  * comark AST ⇄ ProseMirror JSON for the editor schema
- * (server/utils/editor-schema.ts).
+ * (shared/editor/schema.ts).
  *
  * comark parses and renders the markdown; this module only maps node shapes.
  * Every block keeps the id comark reads on it; only top-level blocks are

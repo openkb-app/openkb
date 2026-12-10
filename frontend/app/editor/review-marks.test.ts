@@ -9,7 +9,7 @@ import { BulletList, ListItem } from '@tiptap/extension-list'
 import { AllSelection, EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { DecorationSet } from '@tiptap/pm/view'
-import { editorSchema } from '../../server/utils/editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import type { ActorNames, PageBlock, BlockMetaMap, ReviewStep } from '#shared/page-blocks'
 import { mayApprove } from '#shared/page-blocks'
 import {

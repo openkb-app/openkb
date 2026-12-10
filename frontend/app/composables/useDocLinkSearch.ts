@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
-import { parseMarkdownToJson } from '~/comark/markdown-engine'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import { blockIdOf } from '#shared/page-blocks'
 
 /**

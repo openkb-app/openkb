@@ -4,8 +4,8 @@ import { Editor } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import * as Y from 'yjs'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
-import { buildCommitSchemaExtensions } from '~~/server/utils/editor-schema'
-import { parseMarkdownToJson } from '~/comark/markdown-engine'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import { NodeSelectionOverTextToCaret } from './node-selection-over-text'
 
 let editor: Editor

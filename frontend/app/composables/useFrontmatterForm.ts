@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
 import { toFormModel, type FrontmatterFormField } from '~/editor/frontmatter-model'
 import type { FieldPeer } from '~/composables/useEntityFields'
-import type { FieldValue } from '~~/server/utils/entity-fields'
+import type { FieldValue } from '#shared/entity-fields'
 
 /**
  * Bindings the form shares with the live session — the `fields` Y.Map side of

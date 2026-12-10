@@ -12,7 +12,7 @@ import {
   fieldSpecs,
   type FieldSpec,
   type FrontmatterSchema,
-} from './entity-fields'
+} from '#shared/entity-fields'
 
 /**
  * Server-to-server bridge to Drupal JSON:API.

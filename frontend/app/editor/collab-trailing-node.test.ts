@@ -11,10 +11,10 @@ import { TrailingNode } from '@tiptap/extensions'
 import { redo, undo, yDocToProsemirrorJSON, yUndoPluginKey } from '@tiptap/y-tiptap'
 import type { AnyExtension } from '@tiptap/core'
 import { CollabTrailingNode } from './collab-trailing-node'
-import { BlockId } from './nodes/block-id'
+import { BlockId } from '#shared/editor/nodes/block-id'
 import { BlockIdMinter } from './block-id-minter'
-import { OkbImage } from './nodes/image'
-import { serializeDocToMarkdown } from '~/comark/markdown-engine'
+import { OkbImage } from '#shared/editor/nodes/image'
+import { serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 /** A page whose body ends in a code block or an image: what loading it does to undo and redo. */
 

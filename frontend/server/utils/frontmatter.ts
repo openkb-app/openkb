@@ -22,7 +22,7 @@
  * Drupal, the label is what a reader (or agent) needs to make sense of it.
  */
 import { stringify as stringifyYaml } from 'yaml'
-import type { FieldSpec, FieldValues } from './entity-fields'
+import type { FieldSpec, FieldValues } from '#shared/entity-fields'
 
 const DELIMITER = '---'
 

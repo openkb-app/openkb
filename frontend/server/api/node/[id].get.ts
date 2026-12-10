@@ -7,7 +7,7 @@ import { blockVersions } from '../../utils/block-versions'
  * Returns a page keyed by drupal_internal__nid. `body` is the comark
  * markdown below the title heading (server/utils/title-heading.ts) — the
  * editor parses it straight to ProseMirror JSON via the shared markdown
- * engine (app/comark/markdown-engine.ts).
+ * engine (shared/comark/markdown-engine.ts).
  *
  * This is the editor's hydration source, so it serves the working copy: on a
  * Published page carrying a forward draft (OKB-64) the draft is the text

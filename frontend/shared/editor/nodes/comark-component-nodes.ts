@@ -9,7 +9,7 @@ import { createChipNode, createComponentNode } from './component-node'
  * - image: Tiptap's image node, which also holds a plain `![](src)` image;
  * - attachment: a block card and an inline link, two nodes for one tag;
  * - mention: Tiptap's mention node, in the UEditor base set
- *   (`server/utils/editor-schema.ts`), for its suggestion and Backspace.
+ *   (`shared/editor/schema.ts`), for its suggestion and Backspace.
  */
 export const OWN_COMPONENT_NODES: Record<string, AnyExtension[]> = {
   image: [OkbImage],

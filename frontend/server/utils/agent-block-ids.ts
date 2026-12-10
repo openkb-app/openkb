@@ -1,6 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/core'
-import { editorSchema } from './editor-schema'
+import { editorSchema } from '#shared/editor/schema'
 import { blockIdOf, isIdBearing, mintBlockId, type IdSource } from '#shared/page-blocks'
 
 /**

@@ -8,7 +8,7 @@
  */
 import { Node as ProseNode } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/core'
-import { editorSchema } from '../../server/utils/editor-schema'
+import { editorSchema } from '../editor/schema'
 import { parseComark, type ComarkNode } from '#shared/utils/comark-tree'
 import { listBlockComponentDeclarations } from '#shared/utils/comark-components'
 import { comarkToPm, pmToComark } from './pm-mapper'

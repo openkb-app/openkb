@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import type { Schema } from '@tiptap/pm/model'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { parseMarkdownToJson } from '~/comark/markdown-engine'
+import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 
 /**
  * Seeds the empty body fragment with `body`, parsed, by applying a binary

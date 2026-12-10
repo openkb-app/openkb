@@ -1,6 +1,6 @@
 import { defineEventHandler, getRouterParam, createError, getHeader, readBody } from 'h3'
 import { drupalFetch } from '../../../utils/drupal'
-import type { FieldValue } from '../../../utils/entity-fields'
+import type { FieldValue } from '#shared/entity-fields'
 
 /**
  * POST /api/node/<nid>/validate  →  { errors: { <jsonapi field name>: [msg] } }

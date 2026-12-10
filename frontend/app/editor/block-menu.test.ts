@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import { Editor } from '@tiptap/vue-3'
 import Collaboration from '@tiptap/extension-collaboration'
 import { mapEditorItems } from '@nuxt/ui/utils/editor'
-import { buildCommitSchemaExtensions } from '~~/server/utils/editor-schema'
+import { buildCommitSchemaExtensions } from '#shared/editor/schema'
 import type { PageBlock, ReviewStep } from '#shared/page-blocks'
 import {
   approvalStanding,

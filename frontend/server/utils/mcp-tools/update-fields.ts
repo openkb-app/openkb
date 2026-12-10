@@ -1,4 +1,4 @@
-import type { FieldValues } from '../entity-fields'
+import type { FieldValues } from '#shared/entity-fields'
 import { isFileUuid, PAGE_FILE_FIELDS, type PageFileKey } from '#shared/utils/files'
 import { FILE_NAME_MAX_LENGTH, type PageFileChange } from '#shared/utils/page-files'
 import { TARGET_PROPERTIES, WRITE_OUTPUT_SCHEMA } from './schemas'

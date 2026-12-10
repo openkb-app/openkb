@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as Y from 'yjs'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { editorSchema } from './editor-schema'
-import type { FieldSpec, FieldValues } from './entity-fields'
+import { editorSchema } from '#shared/editor/schema'
+import type { FieldSpec, FieldValues } from '#shared/entity-fields'
 import { seedFields } from './doc-seed'
 
 vi.mock('./drupal', () => ({

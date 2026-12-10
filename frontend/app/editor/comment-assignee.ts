@@ -322,7 +322,7 @@ export async function draftToComark(
     .filter(children => children.length > 0)
     .map((children): ComarkNode => ['p', {}, ...children])
   // The renderer carries the editor schema: loaded on the first draft, not with the page.
-  const { renderComarkNodesToMarkdown } = await import('../comark/markdown-engine')
+  const { renderComarkNodesToMarkdown } = await import('#shared/comark/markdown-engine')
   return renderComarkNodesToMarkdown(nodes)
 }
 

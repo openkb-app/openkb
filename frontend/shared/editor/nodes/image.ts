@@ -17,7 +17,7 @@ export interface ImageAttrs {
 /**
  * The editor's Image node — UEditor's @tiptap/extension-image (block-level)
  * extended with a `file` attribute carrying a page file UUID. One node, two
- * markdown forms (app/comark/pm-mapper.ts):
+ * markdown forms (shared/comark/pm-mapper.ts):
  *
  * - `file` set   → `::image{file="<uuid>" alt="…" width="…%"}`, a childless
  *   fence naming a file in `field_kb_images` (ADR 0020); `src` is a display

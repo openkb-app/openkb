@@ -5,7 +5,7 @@ import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { loadCorpus } from './corpus'
 import { productionImpl } from './harness'
-import { editorSchema as commitSchema } from '../../server/utils/editor-schema'
+import { editorSchema as commitSchema } from '#shared/editor/schema'
 import { serializeYDoc } from '../../server/utils/commit'
 
 /**

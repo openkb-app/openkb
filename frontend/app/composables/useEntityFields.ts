@@ -10,9 +10,9 @@ import {
 import { FALLBACK_COLOR, FALLBACK_NAME } from '#shared/utils/presence'
 import type * as Y from 'yjs'
 import type { HocuspocusProvider } from '@hocuspocus/provider'
-import type { FieldValue, FieldValues } from '~~/server/utils/entity-fields'
+import type { FieldValue, FieldValues } from '#shared/entity-fields'
 
-export type { EntityRef, FieldValue, FieldValues } from '~~/server/utils/entity-fields'
+export type { EntityRef, FieldValue, FieldValues } from '#shared/entity-fields'
 
 /** A peer currently editing a field, as carried in the awareness state. */
 export interface FieldPeer {
