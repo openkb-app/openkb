@@ -27,7 +27,7 @@ describe('useMentionSearch', () => {
     await nextTick()
     await vi.advanceTimersByTimeAsync(120)
 
-    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/users/search?q=ad', expect.anything())
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/drupal/openkb/users?q=ad', expect.anything())
     expect(search.mentionItems.value).toEqual([{ label: 'Ada', id: 3 }])
     scope.stop()
   })

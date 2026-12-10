@@ -4,13 +4,14 @@ import { ACCOUNT_LOOKUP_LIMIT, isAccountUid } from '#shared/utils/account-lookup
 /**
  * Accounts' current names by uid, shared by every chip on the page.
  *
- * - Asked for in one batch per tick through `/api/users/search?uid=…`, split
- *   into lookups of `ACCOUNT_LOOKUP_LIMIT`.
- * - A uid the search does not answer (deleted, or not visible to the reader)
- *   has no name; `accountUnknown()` tells it apart from one still asked for.
+ * - Asked for in one batch per tick through
+ *   `/api/drupal/openkb/users?uids=…`, split into lookups of
+ *   `ACCOUNT_LOOKUP_LIMIT`.
+ * - A uid the lookup does not answer (deleted) has no name;
+ *   `accountUnknown()` tells it apart from one still asked for.
  */
 const names = reactive(new Map<number, string>())
-/** Uids a lookup answered without them: gone, or not visible to the reader. */
+/** Uids a lookup answered without them: deleted. */
 const unknown = reactive(new Set<number>())
 const asked = new Set<number>()
 let pending: number[] = []
@@ -32,7 +33,10 @@ async function fetchPendingAccountNames(): Promise<void> {
 /** One lookup; a uid it could not answer is asked again on the next request. */
 async function fetchAccountNames(uids: number[]): Promise<void> {
   try {
-    const response = await fetch(`/api/users/search?uid=${uids.join(',')}`, { credentials: 'same-origin' })
+    const response = await fetch(`/api/drupal/openkb/users?uids=${uids.join(',')}`, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
     if (!response.ok) {
       for (const uid of uids) asked.delete(uid)
       return
@@ -68,7 +72,7 @@ export function onAccountNames(callback: () => void): () => void {
   return watch(answered, callback)
 }
 
-/** Whether the uid names no account the reader may see: not a uid, gone, or hidden. */
+/** Whether the uid names no account: not a uid, or deleted. */
 export function accountUnknown(uid: number): boolean {
   return !isAccountUid(uid) || unknown.has(uid)
 }

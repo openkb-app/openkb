@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { createError, getHeader } from 'h3'
 import { findKbPageByPath } from './drupal'
-import { fetchAccounts } from './account-names'
+import { fetchAccountsByUid } from './account-names'
 import { asCollabServer } from './collab-identity'
 import { useAgentRouter } from './hocuspocus'
 import {
@@ -110,7 +110,7 @@ export async function routeWrite(
 async function refuseInvalidComponents(subject: WriteSubject, ops: AgentOps): Promise<void> {
   let stored: Promise<string> | undefined
   const lookup: UserRefLookup = {
-    findUsers: uids => asCollabServer(auth => fetchAccounts(auth, { uids })),
+    findUsers: uids => asCollabServer(auth => fetchAccountsByUid(auth, uids)),
     storedMarkdown: () => {
       stored ??= useAgentRouter().fetchBody(subject.nid).then(body => body ?? '')
       return stored

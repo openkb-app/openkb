@@ -30,7 +30,7 @@ const DRAFT: CommentDraft = { blockId: 'b-1', anchor: null, label: 'Image: Probe
 const currentNames = new Map<number, string>([[7, 'Ada'], [3, 'Bob']])
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const uids = new URL(url, 'http://localhost').searchParams.get('uid')?.split(',').map(Number) ?? []
+    const uids = new URL(url, 'http://localhost').searchParams.get('uids')?.split(',').map(Number) ?? []
     const users = uids.filter(uid => currentNames.has(uid)).map(uid => ({ uid, name: currentNames.get(uid) }))
     return new Response(JSON.stringify({ users }))
   }))

@@ -1,4 +1,4 @@
-/** The most uids one account lookup answers: one JSON:API page. */
+/** The most uids one call to Drupal's user lookup answers. */
 export const ACCOUNT_LOOKUP_LIMIT = 50
 
 /** Whether a value can be an account id: a positive 32-bit integer. */

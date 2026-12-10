@@ -9,7 +9,7 @@ const currentNames = new Map<number, string>([[11, 'Grace']])
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const uids = new URL(url, 'http://localhost').searchParams.get('uid')!.split(',').map(Number)
+    const uids = new URL(url, 'http://localhost').searchParams.get('uids')!.split(',').map(Number)
     const users = uids.filter(uid => currentNames.has(uid)).map(uid => ({ uid, name: currentNames.get(uid) }))
     return new Response(JSON.stringify({ users }))
   }))

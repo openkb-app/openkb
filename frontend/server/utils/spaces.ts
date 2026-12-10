@@ -414,6 +414,32 @@ export function spacePatchBody(uuid: string, settings: SpaceSettings) {
   return { data }
 }
 
+/**
+ * The UUIDs of the accounts with these uids, as the caller may view them;
+ * a uid it may not view is absent.
+ */
+export async function userUuids(event: H3Event, uids: number[]): Promise<Map<number, string>> {
+  const uuids = new Map<number, string>()
+  if (uids.length === 0) {
+    return uuids
+  }
+  const params = new DrupalJsonApiParams()
+    .addFields('user--user', ['drupal_internal__uid'])
+    .addFilter('drupal_internal__uid', uids.map(String), 'IN')
+    .addPageLimit(JSONAPI_PAGE_SIZE)
+  const json = await drupalFetch<{ data?: Array<{ id: string, attributes: { drupal_internal__uid?: number } }> }>(
+    event,
+    `/jsonapi/user/user?${params.getQueryString({ encodeValuesOnly: true })}`,
+  )
+  for (const user of json.data ?? []) {
+    const uid = user.attributes.drupal_internal__uid
+    if (uid) {
+      uuids.set(uid, user.id)
+    }
+  }
+  return uuids
+}
+
 /** Writes a space's settings and returns the space as it now stands. */
 export async function writeSpace(
   event: H3Event,

@@ -5,8 +5,8 @@ import { DRUPAL_URL, drupalLogin } from './test-support/drupal-session'
 /**
  * Agent reads name accounts through the collab server's own token.
  *
- * The `collab_server` role grants no user view access: simple_oauth adds
- * `authenticated` to the token, and that role holds `access user profiles`.
+ * The `collab_server` role grants no user view access. The lookup answers
+ * account labels, and core allows `view label` on every account.
  *
  * Needs the full docker stack; see collaboration.integration.test.ts.
  */

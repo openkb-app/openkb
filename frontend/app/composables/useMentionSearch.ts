@@ -18,9 +18,10 @@ export function useMentionSearch() {
       mentionAbort = new AbortController()
       if (!q) { mentionItems.value = []; return }
       try {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`, {
+        const res = await fetch(`/api/drupal/openkb/users?q=${encodeURIComponent(q)}`, {
           signal: mentionAbort.signal,
           credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
         })
         if (!res.ok) { mentionItems.value = []; return }
         const data = await res.json() as { users: UserHit[] }

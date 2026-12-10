@@ -20,7 +20,7 @@ beforeEach(() => {
   lookups = []
   failNext = false
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const uids = new URL(url, 'http://localhost').searchParams.get('uid')!.split(',').map(Number)
+    const uids = new URL(url, 'http://localhost').searchParams.get('uids')!.split(',').map(Number)
     lookups.push(uids)
     if (failNext) {
       failNext = false

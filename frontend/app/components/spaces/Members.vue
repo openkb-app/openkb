@@ -40,6 +40,9 @@ interface RosterRow extends KbSpaceMember {
   role: KbSpaceRole
 }
 
+/** A roster row as the PATCH sends it; a user just picked has no UUID yet. */
+type RosterEntry = Omit<RosterRow, 'id'> & { id?: string }
+
 const ROLE_LABELS: Record<KbSpaceRole, string> = { manager: 'Manager', member: 'Member', viewer: 'Viewer' }
 
 const ROLE_ITEMS = KB_SPACE_ROLES.map(value => ({ label: ROLE_LABELS[value], value }))
@@ -73,7 +76,7 @@ const error = ref<string | null>(null)
  * Applies `change` to the roster as it now stands and sends the result as the
  * complete roster; adopts the space the server returns.
  */
-async function saveRosterChange(change: (current: RosterRow[]) => RosterRow[]) {
+async function saveRosterChange(change: (current: RosterEntry[]) => RosterEntry[]) {
   if (saving.value) return
   saving.value = true
   error.value = null
@@ -83,9 +86,9 @@ async function saveRosterChange(change: (current: RosterRow[]) => RosterRow[]) {
     const updated = await csrfFetch<KbSpaceDetail>(`/api/spaces/${props.space.slug}`, {
       method: 'PATCH',
       body: {
-        managers: next.filter(row => row.role === 'manager').map(row => row.id),
-        members: next.filter(row => row.role === 'member').map(row => row.id),
-        viewers: next.filter(row => row.role === 'viewer').map(row => row.id),
+        managers: next.filter(row => row.role === 'manager').map(rosterRef),
+        members: next.filter(row => row.role === 'member').map(rosterRef),
+        viewers: next.filter(row => row.role === 'viewer').map(rosterRef),
       },
     })
     emit('updated', updated)
@@ -103,6 +106,11 @@ async function saveRosterChange(change: (current: RosterRow[]) => RosterRow[]) {
   }
 }
 
+/** How the roster PATCH names a row: its UUID, or the uid of a user just picked. */
+function rosterRef(row: RosterEntry): string | number {
+  return row.id ?? row.uid
+}
+
 /** Moves the member to another roster. */
 function setRole(member: KbSpaceMember, role: KbSpaceRole) {
   saveRosterChange(current => current.map(row => (row.id === member.id ? { ...row, role } : row)))
@@ -115,7 +123,7 @@ function removeMember(member: KbSpaceMember) {
 
 // --- add form -------------------------------------------------------------
 
-interface UserOption { id: string, uid: number, name: string }
+interface UserOption { uid: number, name: string }
 
 const candidates = ref<UserOption[]>([])
 const searching = ref(false)
@@ -133,15 +141,16 @@ async function searchUsers(q: string) {
   controller = new AbortController()
   searching.value = true
   try {
-    const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`, {
+    const res = await fetch(`/api/drupal/openkb/users?q=${encodeURIComponent(q)}`, {
       signal: controller.signal,
       credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
     })
     if (!res.ok) { candidates.value = []; return }
     const data = await res.json() as { users?: UserOption[] }
     // People already on the roster are not addable twice — change their role.
-    const onRoster = new Set(rows.value.map(row => row.id))
-    candidates.value = (data.users ?? []).filter(user => !onRoster.has(user.id))
+    const onRoster = new Set(rows.value.map(row => row.uid))
+    candidates.value = (data.users ?? []).filter(user => !onRoster.has(user.uid))
   }
   catch { /* aborted or network — keep the last options */ }
   finally { searching.value = false }
@@ -271,8 +280,8 @@ async function addPickedUser() {
   if (!user) return
   const role = newRole.value
   /** The roster with the picked user added, unless already on it. */
-  const addUnlessListed = (current: RosterRow[]) =>
-    current.some(row => row.id === user.id) ? current : [...current, { ...user, role }]
+  const addUnlessListed = (current: RosterEntry[]) =>
+    current.some(row => row.uid === user.uid) ? current : [...current, { ...user, role }]
   await saveRosterChange(addUnlessListed)
   picked.value = undefined
   searchTerm.value = ''
@@ -363,7 +372,7 @@ async function addPickedUser() {
           v-model:search-term="searchTerm"
           :items="candidates"
           :loading="searching"
-          by="id"
+          by="uid"
           label-key="name"
           ignore-filter
           placeholder="Add a person…"
