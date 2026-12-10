@@ -190,8 +190,6 @@ export interface KbSpaceDetail extends KbSpaceSummary {
    * settings. Held by a space's managers, not its members.
    */
   canManage: boolean
-  /** Whether the acting session may invite people onto the roster by email. */
-  canInvite: boolean
 }
 
 /**

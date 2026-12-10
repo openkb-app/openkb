@@ -18,6 +18,7 @@ export const OPENKB_SCHEMA_KEY = 'openkb-schema'
 export function useOpenkbSchema(options: { immediate?: boolean } = {}) {
   return useFetch<OpenkbSchema>('/api/openkb/schema', {
     key: OPENKB_SCHEMA_KEY,
+    ...SHARED_READ,
     default: (): OpenkbSchema => ({}),
     immediate: options.immediate ?? true,
   })

@@ -29,6 +29,12 @@ export interface OkbUser {
    */
   canCreatePage: boolean
   /**
+   * Whether the session holds `invite users`. The site-wide half of whether a
+   * space's invite form is drawn; the space has to be one it manages too
+   * (`canManage` on the space).
+   */
+  canInvite: boolean
+  /**
    * Whether the AI assistant can act for the account: Drupal issues an
    * administrator account no agent token. Gates handing a comment to it.
    */
@@ -42,6 +48,7 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   isAdmin: false,
   canCreateSpace: false,
   canCreatePage: false,
+  canInvite: false,
   canChat: false,
 })
 

@@ -29,7 +29,16 @@ vi.mock('../utils/spaces', () => ({
 
 const event = {} as H3Event
 
-const ANONYMOUS = { name: null, uid: null, picture: null, isAdmin: false, canCreateSpace: false, canCreatePage: false, canChat: false }
+const ANONYMOUS = {
+  name: null,
+  uid: null,
+  picture: null,
+  isAdmin: false,
+  canCreateSpace: false,
+  canCreatePage: false,
+  canInvite: false,
+  canChat: false,
+}
 
 function callMe() {
   return handler(event)
@@ -129,6 +138,17 @@ describe('GET /api/me', () => {
     stubSession(3, { name: 'editor1' })
     sitePermissions.mockResolvedValue({})
     await expect(callMe()).resolves.toMatchObject({ canCreatePage: false })
+  })
+
+  it('reports the invite permission off the same site-info read', async () => {
+    // The site-wide half of a space's invite form; the space must be one the
+    // session manages.
+    stubSession(3, { name: 'editor1' })
+    sitePermissions.mockResolvedValue({ 'invite users': true })
+    await expect(callMe()).resolves.toMatchObject({ canInvite: true })
+    stubSession(3, { name: 'editor1' })
+    sitePermissions.mockResolvedValue({})
+    await expect(callMe()).resolves.toMatchObject({ canInvite: false })
   })
 
   it('lets the assistant act for an account without an administrator role', async () => {

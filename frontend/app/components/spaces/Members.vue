@@ -13,7 +13,7 @@
  *
  * Controls render only for a session Drupal would let manage the space
  * (`canManage`); everyone else sees the same list, read-only. A manager who
- * may invite users (`canInvite`) also invites people by email
+ * may invite users (`canInvite` on `/api/me`) also invites people by email
  * (`space-invites`). The invitee joins the roster only by accepting; until
  * then the invite is listed as pending, loaded when the form mounts and after
  * each invite or cancel; none while loading or on failure. Cancelling deletes
@@ -32,6 +32,9 @@ import { cancelSpaceInvite, inviteToSpaceByEmail, isSpaceInvitePending, loadSpac
 
 const props = defineProps<{ space: KbSpaceDetail }>()
 const emit = defineEmits<{ updated: [KbSpaceDetail] }>()
+
+const { canInvite: sessionMayInvite } = useCurrentUser()
+const canInvite = computed(() => props.space.canManage && sessionMayInvite.value)
 
 interface RosterRow extends KbSpaceMember {
   role: KbSpaceRole
@@ -160,7 +163,7 @@ const pendingInvites = ref<KbPendingInvite[]>([])
 
 /** Lists the pending invites; none on failure. */
 async function showPendingInvites() {
-  if (!props.space.canInvite) return
+  if (!canInvite.value) return
   try {
     pendingInvites.value = await loadSpacePendingInvites(props.space)
   }
@@ -436,7 +439,7 @@ async function addPickedUser() {
     </div>
 
     <form
-      v-if="space.canInvite"
+      v-if="canInvite"
       data-testid="space-members-invite"
       class="mt-3 flex flex-col gap-2 border-t border-(--ui-border) pt-3"
       @submit.prevent="invite"

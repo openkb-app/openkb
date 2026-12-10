@@ -3,7 +3,7 @@ import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
 import { drupalFetch, publicDrupalBaseUrl, sitePermissions } from '../utils/drupal'
 import { resolveActor } from '../utils/actor'
 import { BACKEND_PERMISSION } from '#shared/utils/user'
-import { PAGE_CREATE_PERMISSION } from '#shared/utils/kb-spaces'
+import { PAGE_CREATE_PERMISSION, USER_INVITE_PERMISSION } from '#shared/utils/kb-spaces'
 import { canCreateSpace } from '../utils/spaces'
 
 /**
@@ -15,12 +15,13 @@ import { canCreateSpace } from '../utils/spaces'
  * carrier, or one Drupal does not honor — answers nulls with 200 and never
  * reaches JSON:API, which is closed to it; only a broken backend is an error.
  *
- * `isAdmin`, `canCreateSpace` and `canCreatePage` ride along because the chrome
- * needs them before it draws, and this payload already loads once per page. All
- * three come off the permissions Drupal reports for the session ({@link
+ * `isAdmin`, `canCreateSpace`, `canCreatePage` and `canInvite` ride along because
+ * the chrome needs them before it draws, and this payload already loads once per
+ * page. All four come off the permissions Drupal reports for the session ({@link
  * sitePermissions}) — one JSON read, no page rendered; Drupal still decides
  * every access behind them. `canCreatePage` is the site-wide half only: which
- * spaces a page may be created in is `canWrite` on `/api/spaces`.
+ * spaces a page may be created in is `canWrite` on `/api/spaces`. `canInvite`
+ * likewise: the space must be one the session manages (`canManage`).
  *
  * `canChat` is whether the AI assistant can act for the account. Drupal issues
  * an administrator no agent token: user 1, or an account with an administrator
@@ -52,7 +53,18 @@ function isAdministratorAccount(uid: number, user: JsonApiUsers): boolean {
 
 export default defineEventHandler(async (event) => {
   const { uid } = await resolveActor(event)
-  if (uid == null) return { name: null, uid: null, picture: null, isAdmin: false, canCreateSpace: false, canCreatePage: false, canChat: false }
+  if (uid == null) {
+    return {
+      name: null,
+      uid: null,
+      picture: null,
+      isAdmin: false,
+      canCreateSpace: false,
+      canCreatePage: false,
+      canInvite: false,
+      canChat: false,
+    }
+  }
 
   const params = new DrupalJsonApiParams()
     .addFilter('drupal_internal__uid', String(uid))
@@ -60,9 +72,13 @@ export default defineEventHandler(async (event) => {
     .addFields('file--file', ['uri'])
     .addFields('user_role--user_role', ['is_admin'])
     .addInclude(['user_picture', 'roles'])
-  const user = await drupalFetch<JsonApiUsers>(event, `/jsonapi/user/user?${params.getQueryString({ encodeValuesOnly: true })}`)
+  const userPath = `/jsonapi/user/user?${params.getQueryString({ encodeValuesOnly: true })}`
+  const [user, permissions, mayCreateSpace] = await Promise.all([
+    drupalFetch<JsonApiUsers>(event, userPath),
+    sitePermissions(event),
+    canCreateSpace(event),
+  ])
   const attrs = user.data?.[0]?.attributes
-  const permissions = await sitePermissions(event)
   return {
     // Same precedence as Drupal's own getDisplayName() exposure elsewhere
     // (CE-API current_user, the @-mention search).
@@ -70,8 +86,9 @@ export default defineEventHandler(async (event) => {
     uid,
     picture: pictureUrl(user),
     isAdmin: permissions[BACKEND_PERMISSION] === true,
-    canCreateSpace: await canCreateSpace(event),
+    canCreateSpace: mayCreateSpace,
     canCreatePage: permissions[PAGE_CREATE_PERMISSION] === true,
+    canInvite: permissions[USER_INVITE_PERMISSION] === true,
     canChat: !isAdministratorAccount(uid, user),
   }
 })

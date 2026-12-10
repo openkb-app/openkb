@@ -18,6 +18,7 @@ import { canCreatePageIn, type KbRecentPage, type KbSpaceDetail } from '#shared/
 export function useCurrentUser() {
   const { data: user } = useFetch<OkbUser>('/api/me', {
     key: 'okb-current-user',
+    ...SHARED_READ,
     default: () => ANONYMOUS_USER,
   })
   return {
@@ -30,6 +31,7 @@ export function useCurrentUser() {
     isAdmin: computed(() => user.value?.isAdmin === true),
     canCreateSpace: computed(() => user.value?.canCreateSpace === true),
     canCreatePage: computed(() => user.value?.canCreatePage === true),
+    canInvite: computed(() => user.value?.canInvite === true),
     canChat: computed(() => user.value?.canChat === true),
   }
 }
@@ -89,6 +91,9 @@ export function useCanCreatePage(slug: MaybeRefOrGetter<string | null>) {
  * from the payload afterwards, so this is one request per page load however
  * many chrome components ask.
  *
+ * `dedupe` as in {@link SHARED_READ}: on the server the chrome-reads middleware
+ * and the components join one read; on the client a refresh cancels a stale one.
+ *
  * The response is per-session: the login/logout link switches on who is
  * asking, and the logout URL carries that session's CSRF token. So the fetch
  * has to be made as the session — the connector forwards the cookie on the SSR
@@ -97,7 +102,7 @@ export function useCanCreatePage(slug: MaybeRefOrGetter<string | null>) {
  * produced it, which is the same page load that produced the token.
  */
 export async function useAccountMenu() {
-  const menu = await useDrupalCe().fetchMenu('account')
+  const menu = await useDrupalCe().fetchMenu('account', { dedupe: SHARED_READ.dedupe })
   return {
     accountMenu: computed<AccountMenuItem[]>(() =>
       renderableAccountItems(menu.value as AccountMenuItem[] | null),
@@ -114,6 +119,7 @@ export async function useAccountMenu() {
 export function useSpaces() {
   const { data: spaces, refresh: refreshSpaces } = useFetch<KbSpaceListItem[]>('/api/spaces', {
     key: 'okb-spaces',
+    ...SHARED_READ,
     default: () => [],
   })
   return { spaces, refreshSpaces }

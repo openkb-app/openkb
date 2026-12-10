@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { createApp, h } from 'vue'
+import { createApp, h, ref } from 'vue'
 import SpaceMembers from './Members.vue'
 import type { KbSpaceDetail } from '#shared/utils/kb-spaces'
 
@@ -28,7 +28,6 @@ const SPACE: KbSpaceDetail = {
   members: [{ id: 'user-a', uid: 3, name: 'ada' }],
   viewers: [],
   canManage: true,
-  canInvite: true,
 }
 
 const fetchMock = vi.fn()
@@ -64,6 +63,7 @@ beforeEach(() => {
   csrfFetchMock.mockReset().mockResolvedValue(SPACE)
   vi.stubGlobal('$fetch', fetchMock)
   vi.stubGlobal('csrfFetch', csrfFetchMock)
+  vi.stubGlobal('useCurrentUser', () => ({ canInvite: ref(true) }))
 })
 
 describe('SpaceMembers — invites', () => {
@@ -223,6 +223,16 @@ describe('SpaceMembers — invites', () => {
     expect(byTestId('space-members-invite-notice')).toBeNull()
     expect(byTestId('space-members-error')?.getAttribute('description')).toBe('You may not cancel this invitation. Please sign in again.')
     expect(fetchMock).not.toHaveBeenCalledWith('/api/spaces/engineering')
+  })
+})
+
+describe('SpaceMembers — a manager without the invite permission', () => {
+  it('gets no invite form and loads no pending invites', async () => {
+    vi.stubGlobal('useCurrentUser', () => ({ canInvite: ref(false) }))
+    mount()
+    await flush()
+    expect(byTestId('space-members-invite')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('openkb_invite'), expect.anything())
   })
 })
 
