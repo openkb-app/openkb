@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { shippedAllowedHtml } from '~~/test/shipped-comark-format'
 import { citationsByBlock, collectFences, markdownToTree, parseComark, referencesByBlock, liftTitleBlockId, trustedHosts, CODE_BLOCK_TAG, COMPONENT_TAGS, HTML_ELEMENTS, type AllowedHtml, type ComarkNode, type ComarkProps, type FenceRenderer } from './comark-tree'
 import { highlightToTokens } from './code-highlight'
@@ -154,6 +154,31 @@ describe('block links', () => {
     const nodes = await markdownToTree('A paragraph. {#b-71c2}\n')
     expect(at(nodes)[1]).toEqual({ id: 'b-71c2' })
     expect(JSON.stringify(nodes)).not.toContain('okb-block-link')
+  })
+})
+
+describe('user references', () => {
+  const resolveUsers = vi.fn(async (uids: number[]) => Object.fromEntries(uids.filter(uid => uid === 7).map(uid => [uid, 'Avery Quinn'])))
+
+  it('carries the names of a component\'s uids the reader may see, asked for in one batch', async () => {
+    resolveUsers.mockClear()
+    const nodes = await markdownToTree('::decision{owner="7, 99"}\nA.\n::\n\n::decision{owner="Old Name (7)"}\nB.\n::', { resolveUsers })
+    const decisions = nodes.filter(node => Array.isArray(node) && node[0] === 'decision') as Array<[string, Record<string, unknown>]>
+    expect(decisions.map(node => node[1].userNames)).toEqual([{ 7: 'Avery Quinn' }, { 7: 'Avery Quinn' }])
+    expect(decisions[1]![1].owner).toBe('Old Name (7)')
+    expect(resolveUsers).toHaveBeenCalledExactlyOnceWith([7, 99])
+  })
+
+  it('keeps a single uid a string and names it', async () => {
+    const nodes = await markdownToTree('::decision{owner="7"}\nA.\n::', { resolveUsers })
+    expect((nodes[0] as [string, Record<string, unknown>])[1]).toMatchObject({ owner: '7', userNames: { 7: 'Avery Quinn' } })
+  })
+
+  it('drops an author-written userNames and asks nothing without a user list', async () => {
+    resolveUsers.mockClear()
+    const nodes = await markdownToTree('::decision{title="T" userNames="x"}\nA.\n::', { resolveUsers })
+    expect((nodes[0] as [string, Record<string, unknown>])[1]).not.toHaveProperty('userNames')
+    expect(resolveUsers).not.toHaveBeenCalled()
   })
 })
 

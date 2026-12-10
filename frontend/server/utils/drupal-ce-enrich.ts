@@ -7,6 +7,7 @@ import type { PageAttachment, ResolvedFile } from '#shared/utils/files'
 import { resolveCiteNids, resolveDocNids } from './doc-links'
 import { blockByline, hasRecord, parseBlockMeta, type ActorNames, type BlockByline } from '#shared/page-blocks'
 import { ceActorNames } from './drupal'
+import { fetchAccountNames } from './account-names'
 
 /**
  * The custom_elements `raw` formatter emits a text_long field as the full
@@ -125,6 +126,11 @@ export function blockProvenanceFrom(raw: string | null, names: ActorNames): Reco
  * still reads as it did when it was cited. Each block's own sources leave as
  * `content.props.blockCitations`, a projection of the resolved tree.
  *
+ * The users a component prop typed `UserRefs` stores by uid are named the same
+ * way and under the same carrier: one batch lookup beside the document links.
+ * A uid the lookup does not answer, or a failed lookup, reads as the
+ * unknown-user text.
+ *
  * The block-provenance sidecar rides along the same way: `field_kb_block_meta`
  * arrives as raw JSON on `content.props.blockMeta` and leaves as the derived
  * `content.props.blockProvenance`, keyed by the `id="b-…"` the rendered tree
@@ -156,6 +162,7 @@ export async function enrichCePage(
     resolveFiles: resolve,
     resolveDocs: nids => resolveDocNids(auth, nids),
     resolveCites: nids => resolveCiteNids(auth, nids),
+    resolveUsers: async uids => Object.fromEntries(await fetchAccountNames(uids, run => run(auth))),
     allowedHtml,
     allowedHosts,
     highlightCode: highlightToTokens,

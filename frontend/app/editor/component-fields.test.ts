@@ -60,15 +60,15 @@ const paragraph = (text = '') => ({ type: 'paragraph', ...(text ? { content: [{ 
 
 describe('a decision insert', () => {
   it('is accepted, dated today, owned by who inserts it and has an empty body', () => {
-    expect(insertedComponentNode(comarkComponentDeclarations.decision!, { user: { uid: 7, name: 'Avery Quinn' } })).toEqual({
+    expect(insertedComponentNode(comarkComponentDeclarations.decision!, { uid: 7 })).toEqual({
       type: 'decision',
-      attrs: { title: null, status: 'accepted', date: todayIsoDate(), owner: 'Avery Quinn (7)' },
+      attrs: { title: null, status: 'accepted', date: todayIsoDate(), owner: '7' },
       content: [{ type: 'paragraph' }],
     })
   })
 
   it('has no owner while the account is not known', () => {
-    expect(insertedComponentNode(comarkComponentDeclarations.decision!, { user: null }).attrs.owner).toBeNull()
+    expect(insertedComponentNode(comarkComponentDeclarations.decision!, { uid: null }).attrs.owner).toBeNull()
   })
 
   it('goes in at the caret from the menu, the caret in its body', () => {

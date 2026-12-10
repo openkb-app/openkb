@@ -12,8 +12,8 @@ import { getLocalTimeZone, today } from '@internationalized/date'
 import type { AnyExtension } from '@tiptap/core'
 import type { Component } from 'vue'
 import { comarkComponentDeclarations as generatedDeclarations } from '#okb-comark-components'
-import { checkPropValue } from './comark-prop-types'
-import type { ComarkPropSchema, UserRef } from './comark-prop-types'
+import { canonicalUserRefs, checkPropValue, isUserRefsSchema } from './comark-prop-types'
+import type { ComarkPropSchema } from './comark-prop-types'
 
 /** The kinds a stored prop may have. */
 export type ComarkPropKind = 'string' | 'enum' | 'number' | 'boolean'
@@ -84,8 +84,8 @@ export interface ComarkComponentDeclaration extends Omit<ComarkComponentMeta, 'p
 
 /** What an insert-time value is computed from. */
 export interface ComarkInsertContext {
-  /** The account that inserts the component; `null` before it is known. */
-  user: UserRef | null
+  /** The uid of the account that inserts the component; `null` before it is known. */
+  uid: number | null
 }
 
 /** What a `<Name>.editor.ts` default-exports: the component's editor code. */
@@ -168,7 +168,10 @@ export function readStoredPropValue(prop: ComarkPropDeclaration, value: unknown)
       return value === true || value === 'true' || value === ''
     default: {
       const text = typeof value === 'string' ? value : String(value)
-      return prop.schema && checkPropValue(prop.schema, text) !== null ? defaultAttributeOfProp(prop) : text
+      if (prop.schema && checkPropValue(prop.schema, text) !== null) {
+        return defaultAttributeOfProp(prop)
+      }
+      return text
     }
   }
 }
@@ -218,14 +221,26 @@ export function readNodeAttributesFromProps(declaration: ComarkComponentDeclarat
   return Object.fromEntries(Object.entries(declaration.props).map(([name, prop]) => [name, readStoredPropValue(prop, read[name])]))
 }
 
+/** A node attribute as it is written: a schema-refused one not at all, a user list as uids. */
+function writtenPropValue(prop: ComarkPropDeclaration, value: unknown): unknown {
+  if (!prop.schema || typeof value !== 'string') {
+    return value
+  }
+  if (checkPropValue(prop.schema, value) !== null) {
+    return null
+  }
+  return isUserRefsSchema(prop.schema) ? canonicalUserRefs(value) : value
+}
+
 /**
  * The markdown props of a component's node attributes, as comark writes them:
  * unset, empty, false and schema-refused values are not written, a true
- * boolean is the binding `:name="true"` comark writes as a bare `name`.
+ * boolean is the binding `:name="true"` comark writes as a bare `name`, a
+ * user list is its uids.
  */
 export function writePropsFromNodeAttributes(declaration: ComarkComponentDeclaration, attrs: Record<string, unknown>): Record<string, string | number> {
   return Object.fromEntries(Object.entries(declaration.props)
-    .map(([name, prop]) => [name, prop.schema && typeof attrs[name] === 'string' && checkPropValue(prop.schema, attrs[name]) !== null ? null : attrs[name]] as const)
+    .map(([name, prop]) => [name, writtenPropValue(prop, attrs[name])] as const)
     .filter((entry): entry is readonly [string, string | number | true] => entry[1] !== null && entry[1] !== undefined && entry[1] !== '' && entry[1] !== false)
     .map(([name, value]) => value === true ? [`:${name}`, 'true'] : [name, value]))
 }

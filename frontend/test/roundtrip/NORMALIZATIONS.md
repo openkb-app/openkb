@@ -90,3 +90,4 @@ everything else is pure re-formatting.
 | L32 | A `::` component never closed (`::image{…}` with no `::` line) | comark reads the rest of the page as its content; the editor keeps only the component, so the text after it drops |
 | L33 | A mark tag (`<u>`, `<strong>`, `<em>`, `<del>`) that its paragraph does not open and close as often | An unpaired opening tag marks the rest of the paragraph (`Use the <em> tag.` → `Use the *tag.*`); an unpaired closing tag drops |
 | L34 | A footnote (`[^1]`) and its definition (`[^1]: source`) | The definition drops; the reference stays as text `\[^1\]` |
+| L35 | A user list in the old form `Name (uid)` (`::decision{owner="Avery Quinn (7)"}`) | Written as its uids (`owner="7"`); the stored name drops, the read page looks the names up. Remove after 1.0 with the old form (`shared/utils/comark-prop-types.ts`) |

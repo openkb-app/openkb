@@ -30,8 +30,8 @@ export function hasMenuEntry(declaration: ComarkComponentDeclaration): boolean {
 /** Who inserts a component: the account the collaboration caret shows, once its uid is known. */
 export function insertContextOfEditor(editor: Editor): ComarkInsertContext {
   const caret = editor.extensionManager.extensions.find(extension => extension.name === 'collaborationCaret')
-  const user = caret?.options.user as { uid?: number, name?: string } | undefined
-  return { user: user?.uid && user.name ? { uid: user.uid, name: user.name } : null }
+  const user = caret?.options.user as { uid?: number } | undefined
+  return { uid: user?.uid ?? null }
 }
 
 /** A prop's value at insert time: computed by its `insertValue`, else its `example`, else its default. */
@@ -40,7 +40,7 @@ function insertedPropValue(prop: ComarkPropDeclaration, context: ComarkInsertCon
     return todayIsoDate()
   }
   if (prop.insertValue === 'current-user') {
-    return context.user ? formatUserRefs([context.user]) : null
+    return context.uid ? formatUserRefs([context.uid]) : null
   }
   return prop.example ?? defaultAttributeOfProp(prop)
 }

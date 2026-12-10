@@ -14,7 +14,7 @@
 import type { BlockReferences, ComarkNode } from '#shared/utils/comark-tree'
 import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 import { comarkComponentDeclarations, type ComarkPropDeclaration } from '#shared/utils/comark-components'
-import { indexedTextOfPropValue } from '#shared/utils/comark-prop-types'
+import { indexedTextOfPropValue, type UserNames } from '#shared/utils/comark-prop-types'
 
 export interface Chunk {
   /** The block id of the chunk's first block — where a citation lands. */
@@ -148,11 +148,16 @@ function wordsOf(nodes: ComarkNode[]): string {
   return out
 }
 
-/** A component's stored prop values in declaration order, as words, those tagged `@notIndexed` left out. */
+/**
+ * A component's stored prop values in declaration order, as words, those
+ * tagged `@notIndexed` left out. A user list is the names its `userNames`
+ * render prop carries.
+ */
 function indexedPropValuesOfComponent(declared: Record<string, ComarkPropDeclaration>, props: Record<string, unknown>): string[] {
+  const names = props.userNames as UserNames | undefined
   return Object.entries(declared)
     .filter(([name, prop]) => !prop.notIndexed && props[name] !== undefined && props[name] !== null && props[name] !== '')
-    .map(([name, prop]) => indexedTextOfPropValue(prop.schema, props[name]))
+    .map(([name, prop]) => indexedTextOfPropValue(prop.schema, props[name], names))
 }
 
 /** A table as one line per body row, `Column: cell; Column: cell`. */

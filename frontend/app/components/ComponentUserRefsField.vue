@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatUserRefs, parseUserRefs } from '#shared/utils/comark-prop-types'
-import type { UserRef } from '#shared/utils/comark-prop-types'
+import { formatUserRefs, parseUserRefs, UNKNOWN_USER_NAME } from '#shared/utils/comark-prop-types'
+import { accountName, accountUnknown, requestAccountName } from '~/composables/useAccountNames'
 import { useMentionSearch } from '~/composables/useMentionSearch'
+
+/** A user as the field lists them. */
+interface PickedUser {
+  uid: number
+  name: string
+}
 
 /**
  * A component's user list edited in place: the picked users as tags, typing
  * searches the site's users like the @-mention picker, arrows and Enter pick
  * one, Backspace drops the last. The suggestions leave out the picked users,
  * so Enter never drops one.
+ *
+ * The value stores uids; a tag shows the account's current name once the
+ * lookup answers, the uid until then, the unknown-user text for an account
+ * the editor cannot see.
  */
 const props = defineProps<{
   value: string | null
@@ -19,17 +29,30 @@ const emit = defineEmits<{
 }>()
 
 const { mentionQuery, mentionItems } = useMentionSearch()
-const selected = computed(() => parseUserRefs(props.value))
-const suggestions = computed<UserRef[]>(() => {
+const selected = computed<PickedUser[]>(() => parseUserRefs(props.value).map(uid => ({ uid, name: nameOf(uid) })))
+const suggestions = computed<PickedUser[]>(() => {
   const picked = new Set(selected.value.map(user => user.uid))
   return mentionItems.value
     .filter(item => !picked.has(item.id))
     .map(item => ({ uid: item.id, name: item.label }))
 })
 
+/** The account's name as the tag shows it. */
+function nameOf(uid: number): string {
+  requestAccountName(uid)
+  const name = accountName(uid)
+  if (name !== undefined) {
+    return name
+  }
+  if (accountUnknown(uid)) {
+    return UNKNOWN_USER_NAME
+  }
+  return String(uid)
+}
+
 /** Stores the picked users; none unsets the prop. */
-function storePickedUsers(users: UserRef[]) {
-  emit('change', users.length > 0 ? formatUserRefs(users) : null)
+function storePickedUsers(users: PickedUser[]) {
+  emit('change', users.length > 0 ? formatUserRefs(users.map(user => user.uid)) : null)
   mentionQuery.value = ''
 }
 </script>

@@ -12,7 +12,7 @@ import { parseDate } from '@internationalized/date'
 /** A calendar date, ISO `YYYY-MM-DD` (`portable:date`). */
 export type IsoDate = string & { readonly __comarkType?: 'IsoDate' }
 
-/** Site users, each as `Name (uid)`, comma separated: `Avery Quinn (12), Sam Lee (15)`. */
+/** Site users by uid, comma separated: `12, 15`. The names are looked up when the page is read. */
 export type UserRefs = string & { readonly __comarkType?: 'UserRefs' }
 
 /** A JSON Schema of the subset the local check knows. */
@@ -34,11 +34,19 @@ export const USER_REF_CHECK = 'openkb:UserRef'
 /** The `portable-check` names this site implements; any other name is an error. */
 export const KNOWN_PROP_CHECKS: readonly string[] = [USER_REF_CHECK]
 
-/** A user's name in a reference: no comma or parenthesis, no space at either end. */
-const USER_NAME = '[^\\s,()](?:[^,()]*[^\\s,()])?'
+/** A uid, without a leading zero. */
+const UID = '[1-9]\\d*'
 
-/** One user reference: the name, a space, the uid in parentheses, without a leading zero. */
-const USER_REF = `(${USER_NAME}) \\(([1-9]\\d*)\\)`
+/**
+ * The old form `Name (uid)`, read wherever a uid is. Remove after 1.0.
+ *
+ * - A name has no comma or parenthesis and no space at either end.
+ * - Every writer emits the uid only ({@link formatUserRefs}).
+ */
+const LEGACY_USER_REF = `[^\\s,()](?:[^,()]*[^\\s,()])? \\((${UID})\\)`
+
+/** One user reference: the uid, captured. The old form first, so a numeric name is not read as a uid. */
+const USER_REF = `(?:${LEGACY_USER_REF}|(${UID}))`
 
 /** A list of user references, separated by a comma and a space. */
 const USER_REFS_PATTERN = `^${USER_REF}(?:, ${USER_REF})*$`
@@ -56,11 +64,11 @@ export const comarkPropTypeSchemas: Record<string, ComarkPropSchema> = {
   },
 }
 
-/** One site user as a prop stores them. */
-export interface UserRef {
-  uid: number
-  name: string
-}
+/** The text a read view shows for a uid it cannot name: deleted, or hidden from the reader. */
+export const UNKNOWN_USER_NAME = 'Unknown user'
+
+/** Users' names by uid, as the read tree carries them on a component (`userNames`). */
+export type UserNames = Record<string, string>
 
 /** Whether the schema is an ISO date. */
 export function isDateSchema(schema: ComarkPropSchema | undefined): boolean {
@@ -86,18 +94,29 @@ export function isIsoDate(value: string): boolean {
   }
 }
 
-/** The users of a stored value; none when the value is not a list of user references. */
-export function parseUserRefs(value: string | null | undefined): UserRef[] {
+/** The uids of a stored value; none when the value is not a list of user references. */
+export function parseUserRefs(value: string | null | undefined): number[] {
   const text = String(value ?? '')
   if (!new RegExp(USER_REFS_PATTERN, 'u').test(text)) {
     return []
   }
-  return [...text.matchAll(new RegExp(USER_REF, 'gu'))].map(match => ({ name: match[1]!, uid: Number(match[2]) }))
+  return [...text.matchAll(new RegExp(USER_REF, 'gu'))].map(match => Number(match[1] ?? match[2]))
 }
 
-/** The stored value of a list of users; commas and parentheses in a name are dropped. */
-export function formatUserRefs(users: readonly UserRef[]): string {
-  return users.map(user => `${user.name.replace(/[,()]/g, '').trim()} (${user.uid})`).join(', ')
+/** The stored value of a list of users. */
+export function formatUserRefs(uids: readonly number[]): string {
+  return uids.join(', ')
+}
+
+/** The stored value in the form writers emit; a value that is no list of user references stays as it is. */
+export function canonicalUserRefs(value: string): string {
+  const uids = parseUserRefs(value)
+  return uids.length > 0 ? formatUserRefs(uids) : value
+}
+
+/** The names of a stored value's users, in order; a uid `names` lacks reads as {@link UNKNOWN_USER_NAME}. */
+export function userRefNames(value: string | null | undefined, names: UserNames | undefined): string[] {
+  return parseUserRefs(value).map(uid => names?.[uid] ?? UNKNOWN_USER_NAME)
 }
 
 /** The `portable-check` names of a schema this site does not implement. */
@@ -126,7 +145,7 @@ export function checkPropValue(schema: ComarkPropSchema, value: unknown): string
     return patternMessage(schema)
   }
   if (isUserRefsSchema(schema)) {
-    const uids = parseUserRefs(value).map(user => user.uid)
+    const uids = parseUserRefs(value)
     if (new Set(uids).size < uids.length) {
       return 'names a user twice'
     }
@@ -137,7 +156,7 @@ export function checkPropValue(schema: ComarkPropSchema, value: unknown): string
 /** Why a value fails the schema's pattern, in the words of its type. */
 function patternMessage(schema: ComarkPropSchema): string {
   if (isUserRefsSchema(schema)) {
-    return 'is not a list of users as "Name (uid), Name (uid)"'
+    return 'is not a list of uids as "7, 12"'
   }
   if (schema.pattern === DATE_YEAR_PATTERN) {
     return 'is not a date between 1900 and 2999'
@@ -145,10 +164,10 @@ function patternMessage(schema: ComarkPropSchema): string {
   return `does not match ${schema.pattern}`
 }
 
-/** The words a prop value stands for in the search index: a user list by its names. */
-export function indexedTextOfPropValue(schema: ComarkPropSchema | undefined, value: unknown): string {
+/** The words a prop value stands for in the search index: a user list by the names `names` knows. */
+export function indexedTextOfPropValue(schema: ComarkPropSchema | undefined, value: unknown, names?: UserNames): string {
   if (isUserRefsSchema(schema)) {
-    return parseUserRefs(String(value)).map(user => user.name).join(' ')
+    return parseUserRefs(String(value)).flatMap(uid => names?.[uid] ?? []).join(' ')
   }
   return String(value)
 }

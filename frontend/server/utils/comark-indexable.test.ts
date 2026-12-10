@@ -1,5 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { markdownToIndexable } from './comark-indexable'
+import { fetchAccountNames } from './account-names'
+
+vi.mock('./account-names', () => ({
+  fetchAccountNames: vi.fn(async (uids: Iterable<number>) => {
+    const site = new Map([[7, 'Avery Quinn'], [12, 'Sam Lee']])
+    return new Map([...uids].flatMap(uid => site.has(uid) ? [[uid, site.get(uid)!] as const] : []))
+  }),
+}))
 
 describe('markdownToIndexable', () => {
   it('returns no chunk for empty markdown', async () => {
@@ -83,8 +91,15 @@ describe('markdownToIndexable', () => {
     }
 
     it('go in front of its body, in declaration order', async () => {
-      const text = await indexedText('# Page {#b-1111}\n\n::decision{owner="Avery Quinn (7), Sam Lee (12)" date="2026-11-10" status="accepted" title="Ship on Thursdays" #b-2222}\nOnce a week.\n::\n')
+      const text = await indexedText('# Page {#b-1111}\n\n::decision{owner="7, 12" date="2026-11-10" status="accepted" title="Ship on Thursdays" #b-2222}\nOnce a week.\n::\n')
       expect(text).toContain('Ship on Thursdays accepted 2026-11-10 Avery Quinn Sam Lee Once a week.')
+    })
+
+    it('name the users of a user list as the site calls them, an unknown uid by nothing', async () => {
+      const text = await indexedText('# Page {#b-1111}\n\n::decision{owner="Stored Name (7), 99" title="Ship" #b-2222}\nA.\n::\n')
+      expect(text).toContain('Ship Avery Quinn A.')
+      expect(text).not.toContain('Stored Name')
+      expect(fetchAccountNames).toHaveBeenLastCalledWith([7, 99])
     })
 
     it('include a collapsible section\'s summary, closed or open', async () => {

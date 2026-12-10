@@ -10,9 +10,13 @@
  * Each chunk also carries what its blocks reference — the sources they cite
  * and the pages they link to — read off the parsed tree, where those nodes
  * still are.
+ *
+ * A component prop typed `UserRefs` is indexed as its users' names, looked up
+ * at index time as the collab server sees them: one index serves every reader.
  */
 import { cleanTree, parseComark, referencesByBlock, type AllowedHtml } from '#shared/utils/comark-tree'
 import { chunkDocument, DEFAULT_CHUNK_OPTIONS, type Chunk, type ChunkOptions } from './comark-chunks'
+import { fetchAccountNames } from './account-names'
 
 export interface IndexableDoc {
   /** One per section, for the chunk index the semantic arm reads. */
@@ -25,7 +29,11 @@ export async function markdownToIndexable(
   chunkOptions: ChunkOptions = DEFAULT_CHUNK_OPTIONS,
 ): Promise<IndexableDoc> {
   const parsed = await parseComark(markdown)
-  const nodes = await cleanTree(parsed, { allowedHtml, keepRemoteImageAlt: true })
+  const nodes = await cleanTree(parsed, {
+    allowedHtml,
+    keepRemoteImageAlt: true,
+    resolveUsers: async uids => Object.fromEntries(await fetchAccountNames(uids)),
+  })
   // The whole document, the page's own heading included: that heading is the
   // outermost entry of every chunk's `heading_path`.
   return { chunks: nodes.length === 0 ? [] : chunkDocument(nodes, chunkOptions, referencesByBlock(parsed)) }

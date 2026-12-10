@@ -50,6 +50,7 @@
 import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 import { comarkComponentDeclarations, listChipComponentDeclarations, readBooleanPropBindings } from '#shared/utils/comark-components'
 import { isFileUuid, type ResolvedFile } from './files'
+import { isUserRefsSchema, parseUserRefs, type UserNames } from './comark-prop-types'
 import { DOC_LINK_TAG, docLinkHref, docLinkTarget, type ResolvedDoc } from '#shared/utils/doc-links'
 import {
   CITATION_TAG,
@@ -175,6 +176,7 @@ const LINK_NAME_LIMIT = 48
 export type FileResolver = (uuids: string[]) => Promise<Record<string, ResolvedFile>>
 export type DocResolver = (nids: number[]) => Promise<Record<number, ResolvedDoc>>
 export type CiteResolver = (nids: number[]) => Promise<Record<number, ResolvedCite>>
+export type UserResolver = (uids: number[]) => Promise<UserNames>
 
 export interface TreeOptions {
   /**
@@ -194,6 +196,12 @@ export interface TreeOptions {
    * renders as nothing: the index holds the page's words, not its chrome.
    */
   resolveCites?: CiteResolver
+  /**
+   * Names the users of the component props typed `UserRefs`, in one batch.
+   * Each such component gets the names of its uids as the `@render` prop
+   * `userNames`; a uid the resolver leaves out has none.
+   */
+  resolveUsers?: UserResolver
   /** Tokenizes code fences. Without it a fence stays a plain `pre > code`. */
   highlightCode?: CodeHighlighter
   /**
@@ -444,16 +452,19 @@ export async function cleanTree(
   const fileUuids = collectFileUuids(nodes)
   const docNids = collectDocNids(nodes)
   const citedNids = options.resolveCites ? collectCiteNids(nodes) : []
+  const userUids = options.resolveUsers ? collectUserRefUids(nodes) : []
   // Two reads, not one: resolving a citation reads the cited page's whole body
   // to hash its blocks, and a document link needs none of that.
-  const [files, docs, cited] = await Promise.all([
+  const [files, docs, cited, users] = await Promise.all([
     fileUuids.length > 0 && options.resolveFiles ? options.resolveFiles(fileUuids) : {},
     docNids.length > 0 && options.resolveDocs ? options.resolveDocs(docNids) : {},
     citedNids.length > 0 && options.resolveCites ? options.resolveCites(citedNids) : {},
+    userUids.length > 0 && options.resolveUsers ? options.resolveUsers(userUids) : {},
   ])
   const ctx: PassContext = {
     files,
     docs,
+    users,
     cites: options.resolveCites ? { resolved: cited, numbers: new Map() } : undefined,
     citationChips: options.citationChips,
     allowed: options.allowedHtml,
@@ -474,6 +485,7 @@ export async function cleanTree(
 interface PassContext {
   files: Record<string, ResolvedFile>
   docs: Record<number, ResolvedDoc>
+  users: UserNames
   /** The cited pages, and the numbers handed out so far. Absent drops citations. */
   cites?: { resolved: Record<number, ResolvedCite>, numbers: Map<string, number> }
   citationChips?: readonly CitationChip[]
@@ -549,6 +561,7 @@ function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkN
       ...own,
       ...(known ? {} : { name: tag }),
       ...(tag === 'mention' ? { label: collectText(inner) } : {}),
+      ...(known ? userNamesProp(tag, own, ctx.users) : {}),
       ...(inline ? { inline: true } : {}),
     },
     ...inner,
@@ -943,6 +956,47 @@ function collectCiteNids(nodes: ComarkNode[], out: Set<number> = new Set()): num
     collectCiteNids(children, out)
   }
   return [...out]
+}
+
+/** The uids the component props typed `UserRefs` name, once each. */
+function collectUserRefUids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
+  for (const node of nodes) {
+    if (typeof node === 'string') {
+      continue
+    }
+    const [tag, props, ...children] = node
+    for (const value of userRefValues(tag, props ?? {})) {
+      for (const uid of parseUserRefs(value)) {
+        out.add(uid)
+      }
+    }
+    collectUserRefUids(children, out)
+  }
+  return [...out]
+}
+
+/** The values of a component's props typed `UserRefs`. */
+function userRefValues(tag: string, props: ComarkProps): string[] {
+  const declaration = comarkComponentDeclarations[tag]
+  if (!declaration) {
+    return []
+  }
+  return Object.entries(declaration.props)
+    .filter(([name, prop]) => isUserRefsSchema(prop.schema) && typeof props[name] === 'string')
+    .map(([name]) => String(props[name]))
+}
+
+/** The `userNames` render prop of a component: the known names of the uids its `UserRefs` props name. */
+function userNamesProp(tag: string, props: ComarkProps, users: UserNames): { userNames?: UserNames } {
+  const names: UserNames = {}
+  for (const value of userRefValues(tag, props)) {
+    for (const uid of parseUserRefs(value)) {
+      if (users[uid] !== undefined) {
+        names[uid] = users[uid]
+      }
+    }
+  }
+  return Object.keys(names).length > 0 ? { userNames: names } : {}
 }
 
 function collectDocNids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {

@@ -29,23 +29,40 @@ export async function fetchAccountsByUid(
   return json.users ?? []
 }
 
+/** Runs a lookup under one auth carrier. */
+export type AccountCarrier = (run: (auth: Record<string, string>) => Promise<AccountHit[]>) => Promise<AccountHit[]>
+
 /**
- * The current names of accounts a comment thread names, by uid, read as the
- * collab server; an unknown uid is absent.
+ * The current names of accounts, by uid; an unknown uid is absent.
+ *
+ * - Read as `carrier` names: the collab server by default.
+ * - A failed lookup answers no names, never an error.
  */
-export async function fetchAccountNames(uids: Iterable<number>): Promise<Map<number, string>> {
+export async function fetchAccountNames(
+  uids: Iterable<number>,
+  carrier?: AccountCarrier,
+): Promise<Map<number, string>> {
   const wanted = [...new Set(uids)].filter(isAccountUid)
   const names = new Map<number, string>()
-  if (wanted.length === 0 || !collabIdentityConfigured()) return names
+  if (wanted.length === 0) {
+    return names
+  }
+  if (!carrier && !collabIdentityConfigured()) {
+    return names
+  }
+  const run = carrier ?? asCollabServer
   try {
     for (let start = 0; start < wanted.length; start += ACCOUNT_LOOKUP_LIMIT) {
       const chunk = wanted.slice(start, start + ACCOUNT_LOOKUP_LIMIT)
-      const page = await asCollabServer(auth => fetchAccountsByUid(auth, chunk))
-      for (const account of page) names.set(account.uid, account.name)
+      const page = await run(auth => fetchAccountsByUid(auth, chunk))
+      for (const account of page) {
+        names.set(account.uid, account.name)
+      }
     }
   }
-  catch {
-    // Names are a courtesy on top of the stored labels, never a reason to fail a read.
+  catch (error) {
+    // Names are a courtesy on top of the stored uids, never a reason to fail a read.
+    console.error('[account-names] user lookup failed:', error)
   }
   return names
 }

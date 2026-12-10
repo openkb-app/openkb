@@ -71,6 +71,11 @@ vi.mock('#okb-comark-vue-components', () => ({
     agenda: defineComponent({ setup: (_, { slots }) => () => h('section', { 'data-test': 'agenda' }, [slots.when?.(), slots.who?.(), slots.default?.()]) }),
   },
 }))
+vi.mock('~/composables/useAccountNames', () => ({
+  requestAccountName: () => {},
+  accountName: (uid: number) => ({ 7: 'Avery Quinn' } as Record<number, string>)[uid],
+  accountUnknown: (uid: number) => uid === 99,
+}))
 vi.mock('~/composables/useMentionSearch', () => ({
   useMentionSearch: () => ({ mentionQuery: ref(''), mentionItems: ref([{ id: 12, label: 'Sam Lee' }]) }),
 }))
@@ -411,15 +416,22 @@ describe('the fields edited in place', () => {
     expect(updateAttributes).toHaveBeenCalledWith({ when: null })
   })
 
-  it('give a user list a picker that shows the names and stores "Name (uid)"', async () => {
+  it('give a user list a picker that shows the names and stores uids', async () => {
     const updateAttributes = vi.fn()
-    const root = mount(ComponentNodeView, nodeViewProps('agenda', { when: null, who: 'Avery Quinn (7)' }, updateAttributes))
+    const root = mount(ComponentNodeView, nodeViewProps('agenda', { when: null, who: '7' }, updateAttributes))
     await nextTick()
     const field = root.querySelector<HTMLInputElement>('[data-okb-field="who"] input')!
     expect(field.getAttribute('aria-label')).toBe('Agenda who')
     expect(field.value).toBe('Avery Quinn')
     root.querySelector<HTMLButtonElement>('[data-test="pick-12"]')!.click()
-    expect(updateAttributes).toHaveBeenCalledWith({ who: 'Avery Quinn (7), Sam Lee (12)' })
+    expect(updateAttributes).toHaveBeenCalledWith({ who: '7, 12' })
+  })
+
+  it('show a deleted user as unknown and a uid still asked for as the uid', async () => {
+    const root = mount(ComponentNodeView, nodeViewProps('agenda', { when: null, who: '7, 99, 42' }))
+    await nextTick()
+    const field = root.querySelector<HTMLInputElement>('[data-okb-field="who"] input')!
+    expect(field.value).toBe('Avery Quinn, Unknown user, 42')
   })
 
   it('walk a composite field by the keys of its parts, and let Enter pick in an open list', () => {

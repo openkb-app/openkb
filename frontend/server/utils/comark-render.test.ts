@@ -31,6 +31,16 @@ describe('renderStoredBody', () => {
   })
 })
 
+describe('renderStoredBody of a user list', () => {
+  it('writes the old form "Name (uid)" as uids, whatever the name, and the text stays the same', async () => {
+    const stored = '::decision{title="Ship" owner="Mallory (2), editor1 (3)" #b-1}\nA.\n::\n'
+    const rendered = await renderStoredBody(stored)
+    expect(rendered).toContain('owner="2, 3"')
+    expect(rendered).not.toContain('Mallory')
+    expect(await textChanged(rendered, stored)).toBe(false)
+  })
+})
+
 describe('textChanged', () => {
   it('ignores markup, spacing, entities, defaults and the block id', async () => {
     expect(await textChanged('Two\\\nlines **bold**', 'Two  \nlines __bold__ {#b-1}')).toBe(false)

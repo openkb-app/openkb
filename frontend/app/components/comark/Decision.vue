@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
-import { checkPropValue, comarkPropTypeSchemas, parseUserRefs } from '#shared/utils/comark-prop-types'
-import type { IsoDate, UserRefs } from '#shared/utils/comark-prop-types'
+import { checkPropValue, comarkPropTypeSchemas, userRefNames } from '#shared/utils/comark-prop-types'
+import type { IsoDate, UserNames, UserRefs } from '#shared/utils/comark-prop-types'
 
 interface Props {
   title?: string
   status?: 'proposed' | 'accepted' | 'superseded'
   date?: IsoDate
   owner?: UserRefs
+  /** @render */
+  userNames?: UserNames
 }
 const props = withDefaults(defineProps<Props>(), { status: 'proposed' })
 
@@ -35,8 +37,8 @@ const STATUS_BADGES = {
 const badge = computed(() => STATUS_BADGES[props.status] ?? STATUS_BADGES.proposed)
 /** The date when its schema takes it, else none. */
 const validDate = computed(() => props.date && checkPropValue(comarkPropTypeSchemas.IsoDate!, props.date) === null ? props.date : null)
-/** The owners' names as stored; a deleted account keeps its stored name. */
-const ownerNames = computed(() => parseUserRefs(props.owner).map(user => user.name).join(', '))
+/** The owners' names, as the server looked them up for this reader. */
+const ownerNames = computed(() => userRefNames(props.owner, props.userNames).join(', '))
 /** Whether the head shows a date: a valid one, or the editor's date field. */
 const showsDate = computed(() => Boolean(validDate.value || slots.date))
 /** Whether the head shows owners: stored ones, or the editor's owner field. */

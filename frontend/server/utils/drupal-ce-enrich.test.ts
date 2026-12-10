@@ -211,3 +211,36 @@ describe('enrichCePage file names', () => {
     vi.doUnmock('./files')
   })
 })
+
+describe('enrichCePage user names', () => {
+  /** Enriches a page with one decision owned by uids 7 and 99. */
+  async function enrichDecision(drupalFetchWithAuth: (...a: unknown[]) => Promise<unknown>) {
+    const page = kbResponse()
+    page.content!.props!.body = { value: '::decision{owner="7, 99"}\nA.\n::\n' }
+    vi.doMock('./drupal', async original => ({ ...await original<typeof import('./drupal')>(), drupalFetchWithAuth }))
+    vi.resetModules()
+    const { enrichCePage: enrich } = await import('./drupal-ce-enrich')
+    const out = await enrich(page, { Cookie: 'SESS=reader' })
+    vi.doUnmock('./drupal')
+    return out
+  }
+
+  it('names the users of a user list under the reader\'s carrier, beside the document links', async () => {
+    const drupalFetchWithAuth = vi.fn(async () => ({ users: [{ uid: 7, name: 'Avery Quinn' }] }))
+    const out = await enrichDecision(drupalFetchWithAuth)
+    const decision = (out.content?.props?.bodyTree as Array<[string, Record<string, unknown>]>).find(node => node[0] === 'decision')
+    expect(decision?.[1]).toMatchObject({ owner: '7, 99', userNames: { 7: 'Avery Quinn' } })
+    expect(drupalFetchWithAuth).toHaveBeenCalledExactlyOnceWith({ Cookie: 'SESS=reader' }, '/openkb/users?uids=7%2C99', expect.anything())
+  })
+
+  it('renders the page without names when the lookup fails', async () => {
+    const drupalFetchWithAuth = vi.fn(async () => {
+      throw new Error('503')
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const out = await enrichDecision(drupalFetchWithAuth)
+    const decision = (out.content?.props?.bodyTree as Array<[string, Record<string, unknown>]>).find(node => node[0] === 'decision')
+    expect(decision?.[1]).toMatchObject({ owner: '7, 99' })
+    expect(decision?.[1]).not.toHaveProperty('userNames')
+  })
+})
