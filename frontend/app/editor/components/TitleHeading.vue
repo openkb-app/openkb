@@ -158,3 +158,89 @@ textarea {
   color: inherit;
 }
 </style>
+
+<style>
+@reference "../../assets/css/main.css";
+
+/* The title's review pills.
+
+   A rename is a review item like a block's text, so the heading carries the
+   same pill and the same checkmark. The heading sits above the editor surface
+   and has no margin line to open on hover, so they are drawn in the flow under
+   it and are always visible. The tones are set here as well: the editor's review
+   rules in main.css are scoped to the ProseMirror root, which this is outside of. */
+.okb-title-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.okb-title-review-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.okb-title-review .okb-review-pill {
+  padding: 0 0.4375rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 0.25rem;
+  color: var(--okb-review-ink);
+  background: color-mix(in oklab, var(--okb-review-rule) 14%, var(--color-body-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--okb-review-rule) 35%, transparent);
+}
+.okb-title-review .okb-review-approve {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border-radius: var(--ui-radius);
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--okb-review-ink);
+  background: var(--color-body-bg);
+  box-shadow: inset 0 0 0 2px var(--okb-review-rule);
+}
+.okb-title-review .okb-review-approve::before {
+  content: "\2714\FE0E";
+}
+.okb-title-review .okb-review-approve:not([aria-disabled="true"]):hover {
+  background: color-mix(in oklab, var(--okb-review-rule) 30%, var(--color-body-bg));
+}
+.okb-title-review .okb-review-approve[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.okb-title-review .okb-review-approve:focus-visible {
+  outline: 2px solid var(--okb-review-ink);
+  outline-offset: 1px;
+}
+.okb-title-review :is(.okb-review-pill--reviewed) {
+  --okb-review-rule: var(--okb-verified);
+  --okb-review-ink: var(--ui-success);
+}
+.okb-title-review :is(.okb-review-pill--reviewable, .okb-review-approve--reviewable) {
+  --okb-review-rule: var(--okb-pending);
+  --okb-review-ink: var(--ui-warning);
+}
+.okb-title-review :is(.okb-review-pill--awaiting-others, .okb-review-approve--awaiting-others) {
+  --okb-review-rule: var(--okb-peer-wait-rule);
+  --okb-review-ink: var(--okb-peer-wait);
+}
+.okb-title-review :is(.okb-review-pill--unattributed, .okb-review-approve--unattributed) {
+  --okb-review-rule: var(--color-error-500);
+  --okb-review-ink: var(--ui-error);
+}
+.okb-title-review :is(.okb-review-pill--agent, .okb-review-approve--agent) {
+  --okb-review-rule: var(--okb-agent);
+  --okb-review-ink: var(--okb-agent-text);
+}
+</style>

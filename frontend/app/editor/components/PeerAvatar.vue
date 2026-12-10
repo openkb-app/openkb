@@ -50,3 +50,18 @@ const tint = computed(() =>
     </span>
   </span>
 </template>
+
+<style>
+@reference "../../assets/css/main.css";
+
+/* An agent's avatar wears the mint the brand reserves for agent attribution,
+   so the colour says "agent" where the initials say whose. */
+.okb-agent-avatar {
+  background-color: var(--okb-agent-text);
+  color: var(--color-agent-50);
+}
+.dark .okb-agent-avatar {
+  background-color: var(--okb-agent);
+  color: var(--color-agent-900);
+}
+</style>

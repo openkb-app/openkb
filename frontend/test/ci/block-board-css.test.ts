@@ -61,18 +61,16 @@ describe('the block board', () => {
 })
 
 describe('the read-page byline', () => {
-  const css = readFileSync(CSS, 'utf8')
-
   /**
-   * The byline is built as DOM, not as a component (see BlockMargin.vue), so
-   * its class is a string literal and nothing connects it to the rule that
-   * places it. Read it back out of the component rather than restating it.
+   * The byline is built as DOM, not as a component, so its class is a string
+   * literal and nothing connects it to the rule in the component's `<style>`
+   * that places it. Read it back out of the component rather than restating it.
    */
   it('has a rule for the class the component gives its trigger', () => {
     const component = readFileSync(COMPONENT, 'utf8')
     const className = /button\.className = '([\w-]+)'/.exec(component)?.[1]
     expect(className, 'BlockMargin.vue no longer assigns a literal className').toBeTruthy()
-    expect(css).toContain(`.${className} {`)
+    expect(component).toContain(`.${className} {`)
   })
 })
 

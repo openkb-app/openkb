@@ -57,3 +57,41 @@ function syncScroll(event: Event): void {
     />
   </div>
 </template>
+
+<style>
+@reference "../../assets/css/main.css";
+
+/* The comment composer's field (EditorMentionTextarea): the textarea's own
+   background is dropped so the mention chips echoed under it show through, and
+   both boxes take their type from here — a chip drawn in another size lands
+   beside the word it is about, not on it. */
+.okb-mention-field textarea {
+  background-color: transparent;
+}
+.okb-mention-field textarea,
+.okb-mention-field .okb-mention-echo-layer {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* The mention echo drawn behind it: the same pill as `.mention`, under the
+   textarea's own text. The padding is cancelled by an equal negative margin so
+   every line still breaks where the textarea breaks it. */
+.okb-mention-echo {
+  padding: 0 0.25rem;
+  margin: 0 -0.25rem;
+  border-radius: 0.25rem;
+  background-color: var(--color-primary-100);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.okb-mention-echo--agent {
+  background-color: var(--color-agent-100);
+}
+.dark .okb-mention-echo {
+  background-color: color-mix(in oklab, var(--color-primary-900) 40%, transparent);
+}
+.dark .okb-mention-echo--agent {
+  background-color: color-mix(in oklab, var(--color-agent-900) 40%, transparent);
+}
+</style>

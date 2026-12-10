@@ -479,51 +479,6 @@ body {
   color: var(--color-agent-200);
 }
 
-/* An agent's avatar wears the mint the brand reserves for agent attribution,
-   so the colour says "agent" where the initials say whose. */
-.okb-agent-avatar {
-  background-color: var(--okb-agent-text);
-  color: var(--color-agent-50);
-}
-.dark .okb-agent-avatar {
-  background-color: var(--okb-agent);
-  color: var(--color-agent-900);
-}
-
-/* The comment composer's field (EditorMentionTextarea): the textarea's own
-   background is dropped so the mention chips echoed under it show through, and
-   both boxes take their type from here — a chip drawn in another size lands
-   beside the word it is about, not on it. */
-.okb-mention-field textarea {
-  background-color: transparent;
-}
-.okb-mention-field textarea,
-.okb-mention-field .okb-mention-echo-layer {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-
-/* The mention echo drawn behind it: the same pill as `.mention`, under the
-   textarea's own text. The padding is cancelled by an equal negative margin so
-   every line still breaks where the textarea breaks it. */
-.okb-mention-echo {
-  padding: 0 0.25rem;
-  margin: 0 -0.25rem;
-  border-radius: 0.25rem;
-  background-color: var(--color-primary-100);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-.okb-mention-echo--agent {
-  background-color: var(--color-agent-100);
-}
-.dark .okb-mention-echo {
-  background-color: color-mix(in oklab, var(--color-primary-900) 40%, transparent);
-}
-.dark .okb-mention-echo--agent {
-  background-color: color-mix(in oklab, var(--color-agent-900) 40%, transparent);
-}
-
 /* Document links. The editor renders a non-navigable <span>, so it needs link
    styling of its own; the read page's <a> gets it from the prose styles. */
 .ProseMirror .okb-doc-link {
@@ -666,21 +621,6 @@ body {
    block's margin controls and review pills, as a block's own box does. */
 .inplace-editor .ProseMirror > .okb-component-node-view > :first-child {
   position: relative;
-}
-
-/* Agent tile — the surface an agent-authored answer sits on (the search page's
-   AI summary). Tinted from the agent role, which is what says who wrote it. */
-.agent-tile {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--okb-agent) 8%, var(--okb-surface)) 0%, var(--okb-surface) 80%);
-  border-radius: var(--okb-radius);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--okb-agent) 35%, transparent);
-  position: relative;
-}
-.agent-tile::before {
-  content: "";
-  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-  background: var(--okb-agent);
-  border-radius: var(--okb-radius) 0 0 var(--okb-radius);
 }
 
 /* Review marks in the editor (app/editor/review-marks.ts). The plugin puts a
@@ -918,88 +858,6 @@ body {
    agent attribution. A reader who cannot tell the agent colour apart reads
    "agent" in the pill and sees a diamond rather than a circle. */
 .inplace-editor .ProseMirror :is(.okb-review-pill--agent, .okb-review-approve--agent) {
-  --okb-review-rule: var(--okb-agent);
-  --okb-review-ink: var(--okb-agent-text);
-}
-
-/* The title's review pills (app/editor/components/TitleHeading.vue).
-
-   A rename is a review item like a block's text, so the heading carries the
-   same pill and the same checkmark. The heading sits above the editor surface
-   and has no margin line to open on hover, so they are drawn in the flow under
-   it and are always visible. The tones are set here as well: the rules above
-   are scoped to the ProseMirror root, which this is outside of. */
-.okb-title-review {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-start: 0.375rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.okb-title-review-pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-.okb-title-review .okb-review-pill {
-  padding: 0 0.4375rem;
-  border-radius: 999px;
-  white-space: nowrap;
-  display: inline-flex;
-  gap: 0.25rem;
-  color: var(--okb-review-ink);
-  background: color-mix(in oklab, var(--okb-review-rule) 14%, var(--color-body-bg));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--okb-review-rule) 35%, transparent);
-}
-.okb-title-review .okb-review-approve {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  inline-size: 1.875rem;
-  block-size: 1.875rem;
-  border-radius: var(--ui-radius);
-  font-size: 1.125rem;
-  line-height: 1;
-  color: var(--okb-review-ink);
-  background: var(--color-body-bg);
-  box-shadow: inset 0 0 0 2px var(--okb-review-rule);
-}
-.okb-title-review .okb-review-approve::before {
-  content: "\2714\FE0E";
-}
-.okb-title-review .okb-review-approve:not([aria-disabled="true"]):hover {
-  background: color-mix(in oklab, var(--okb-review-rule) 30%, var(--color-body-bg));
-}
-.okb-title-review .okb-review-approve[aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.okb-title-review .okb-review-approve:focus-visible {
-  outline: 2px solid var(--okb-review-ink);
-  outline-offset: 1px;
-}
-.okb-title-review :is(.okb-review-pill--reviewed) {
-  --okb-review-rule: var(--okb-verified);
-  --okb-review-ink: var(--ui-success);
-}
-.okb-title-review :is(.okb-review-pill--reviewable, .okb-review-approve--reviewable) {
-  --okb-review-rule: var(--okb-pending);
-  --okb-review-ink: var(--ui-warning);
-}
-.okb-title-review :is(.okb-review-pill--awaiting-others, .okb-review-approve--awaiting-others) {
-  --okb-review-rule: var(--okb-peer-wait-rule);
-  --okb-review-ink: var(--okb-peer-wait);
-}
-.okb-title-review :is(.okb-review-pill--unattributed, .okb-review-approve--unattributed) {
-  --okb-review-rule: var(--color-error-500);
-  --okb-review-ink: var(--ui-error);
-}
-.okb-title-review :is(.okb-review-pill--agent, .okb-review-approve--agent) {
   --okb-review-rule: var(--okb-agent);
   --okb-review-ink: var(--okb-agent-text);
 }
@@ -1248,104 +1106,6 @@ body {
   padding: 0 0.25rem;
 }
 
-/* The per-block margin on the read page
-   (app/components/view/BlockMargin.vue): the ℹ that opens the block's card,
-   offered when a reader asks about the block and transparent otherwise.
-
-   The anchor takes zero flow height and the control is drawn absolutely into
-   the gap the prose already leaves below the block — entering edit mode removes
-   it, and anything that took height here would move every block below it (the
-   no-jump swap the read page promises).
-   Drawn UPWARDS from the anchor: an empty anchor collapses the two prose
-   margins around it through itself, so it comes to rest against the top of the
-   following block, and the whole gap is above it.
-
-   Right-aligned, so it reads as a signature under the block it belongs to
-   rather than as a caption over the block that follows — the two sit in the
-   same gap and only alignment tells them apart. The negative `bottom` centres
-   it on that ~1.25em gap, so a 24px target clears the text on both sides of it;
-   the gap is a line tall and this is the only thing in it. */
-.okb-block-margin {
-  position: relative;
-  height: 0;
-
-  @variant print {
-    display: none !important;
-  }
-}
-.okb-block-margin-tools {
-  position: absolute;
-  right: 0;
-  bottom: -0.125rem;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-}
-
-/* A round 24px target: it stands alone in the margin rather than inside a line
-   of text, so the inline exception in WCAG 2.2's target-size rule does not
-   cover it.
-
-   `z-index` and the page-colour fill hold it above the board its own block
-   draws — the same seat the editor's margin marks take over theirs, so the
-   board reads as an edge behind the control and never as a line struck through
-   it. */
-.okb-block-byline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  line-height: 1;
-  color: var(--ui-text-dimmed);
-  background-color: var(--color-body-bg);
-  cursor: pointer;
-  /* Hidden by opacity, so the button keeps its tab stop and its name for a
-     reader who has no pointer to ask with. The app's `:focus-visible` rule
-     transitions opacity, and this is chrome: it is there or it is not. */
-  opacity: 0;
-  transition: none;
-}
-/* Who is asking: the pointer on the block, or on the margin, so a pointer
-   walking down to the control does not lose it; the keyboard on the button;
-   a tap on the block (`.okb-block-asked`, BlockMargin.vue — a touch screen has
-   no hover); or the card already open. */
-.page-body [id^='b-']:hover + .okb-block-margin .okb-block-byline,
-.page-body [id^='b-'].okb-block-asked + .okb-block-margin .okb-block-byline,
-.okb-block-margin:hover .okb-block-byline,
-.okb-block-byline:focus-visible,
-.okb-block-byline[aria-expanded='true'] {
-  opacity: 1;
-}
-.okb-block-byline:hover {
-  color: var(--ui-text-highlighted);
-  background-color: var(--ui-bg-elevated);
-}
-.okb-block-byline:focus-visible {
-  color: var(--ui-text-highlighted);
-}
-
-/* The byline IS the control that opens the block's card: who wrote the block
-   and what it was signed off for are more than a margin line holds, so they are
-   the card's to say and this is what asks for them. */
-.okb-block-byline {
-  font-size: 1.0625rem;
-}
-/* A block an agent had a hand in, in the colour the brand reserves for saying
-   so. The words are in the card; this is the mark that makes them worth
-   opening. */
-.okb-block-byline--agent {
-  color: var(--okb-agent-text);
-}
-
-/* The open card, said on the control as well as on the block: the board names
-   which block, and this names which control the reader is holding. */
-.okb-block-byline[aria-expanded='true'] {
-  color: var(--ui-text-highlighted);
-  background-color: var(--ui-bg-elevated);
-}
-
 /* The two edges of the column the shared class list cannot name.
 
    `*:first:mt-0` lands on the body's first child, but the stored body leads
@@ -1579,26 +1339,6 @@ body {
   background: var(--okb-primary-hover);
 }
 
-/* The alert's icon and tint say which kind of message this is, so the text
-   itself is body text: the coloured variant does not clear the contrast floor
-   against its own tint, and Drupal's `<em class="placeholder">` — every name
-   and path a message quotes — inherits whatever the text is set to. */
-.drupal-message-body {
-  color: var(--ui-text-highlighted);
-}
-
-/* Drupal writes messages as HTML: a created API client's one-time secret
-   arrives as <code> inside the warning. */
-.drupal-message-body code {
-  display: inline-block;
-  padding: 0.0625rem 0.25rem;
-  border-radius: 4px;
-  background: var(--ui-bg-elevated);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-
 /* Code fences: the read view's `HighlightedCodeBlock` and the editor's code block.
    Token colours are the Shiki theme variables each token carries
    (shared/utils/code-highlight.ts), one pair per colour mode. */
@@ -1648,58 +1388,6 @@ body {
   background: var(--ui-bg-accented);
 }
 
-/* Fence components: `FenceComponentFrame`. Each fence styles its own drawing.
-   More space than a paragraph's, so a drawing stands apart from the text. */
-.okb-fence {
-  margin: 2rem 0;
-}
-/* Flush with the content's edges, like `okb-prose`'s first/last reset. */
-.okb-fence:first-child {
-  margin-top: 0;
-}
-.okb-fence:last-child {
-  margin-bottom: 0;
-}
-.okb-fence-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.375rem;
-  margin: 0;
-  color: var(--ui-error);
-  font-size: 0.875rem;
-}
-.okb-fence-error-icon {
-  flex: none;
-  margin-block-start: 0.1875rem;
-  width: 1rem;
-  height: 1rem;
-}
-.okb-fence-hint {
-  margin: 0;
-  color: var(--ui-text-muted);
-  font-size: 0.875rem;
-}
-.okb-fence-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-block-start: 0.25rem;
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  color: var(--ui-text-muted);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.okb-fence-toggle:hover {
-  color: var(--ui-text-highlighted);
-  background: var(--ui-bg-accented);
-}
-/* The drawing prints, not its source toggle. */
-.okb-fence-toggle {
-  @variant print {
-    display: none !important;
-  }
-}
 /* The line the fence refused, in the editor's source. */
 .okb-code-errline {
   text-decoration: wavy underline var(--ui-error);

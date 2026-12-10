@@ -868,3 +868,22 @@ onMounted(() => {
     </template>
   </ChromePageBody>
 </template>
+
+<style>
+@reference "../assets/css/main.css";
+
+/* Agent tile — the surface an agent-authored answer sits on (the search page's
+   AI summary). Tinted from the agent role, which is what says who wrote it. */
+.agent-tile {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--okb-agent) 8%, var(--okb-surface)) 0%, var(--okb-surface) 80%);
+  border-radius: var(--okb-radius);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--okb-agent) 35%, transparent);
+  position: relative;
+}
+.agent-tile::before {
+  content: "";
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--okb-agent);
+  border-radius: var(--okb-radius) 0 0 var(--okb-radius);
+}
+</style>

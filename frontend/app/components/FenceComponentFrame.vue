@@ -161,3 +161,60 @@ watch(empty, (now) => {
     </template>
   </component>
 </template>
+
+<style>
+@reference "../assets/css/main.css";
+
+/* Each fence styles its own drawing; this is its frame.
+   More space than a paragraph's, so a drawing stands apart from the text. */
+.okb-fence {
+  margin: 2rem 0;
+}
+/* Flush with the content's edges, like `okb-prose`'s first/last reset. */
+.okb-fence:first-child {
+  margin-top: 0;
+}
+.okb-fence:last-child {
+  margin-bottom: 0;
+}
+.okb-fence-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--ui-error);
+  font-size: 0.875rem;
+}
+.okb-fence-error-icon {
+  flex: none;
+  margin-block-start: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+}
+.okb-fence-hint {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 0.875rem;
+}
+.okb-fence-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block-start: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  color: var(--ui-text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.okb-fence-toggle:hover {
+  color: var(--ui-text-highlighted);
+  background: var(--ui-bg-accented);
+}
+/* The drawing prints, not its source toggle. */
+.okb-fence-toggle {
+  @variant print {
+    display: none !important;
+  }
+}
+</style>

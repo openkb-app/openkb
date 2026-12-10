@@ -299,3 +299,104 @@ onBeforeUnmount(() => {
   detach()
 })
 </script>
+
+<style>
+@reference "../../assets/css/main.css";
+
+/* The per-block margin on the read page: the ℹ that opens the block's card,
+   offered when a reader asks about the block and transparent otherwise.
+
+   The anchor takes zero flow height and the control is drawn absolutely into
+   the gap the prose already leaves below the block — entering edit mode removes
+   it, and anything that took height here would move every block below it (the
+   no-jump swap the read page promises).
+   Drawn UPWARDS from the anchor: an empty anchor collapses the two prose
+   margins around it through itself, so it comes to rest against the top of the
+   following block, and the whole gap is above it.
+
+   Right-aligned, so it reads as a signature under the block it belongs to
+   rather than as a caption over the block that follows — the two sit in the
+   same gap and only alignment tells them apart. The negative `bottom` centres
+   it on that ~1.25em gap, so a 24px target clears the text on both sides of it;
+   the gap is a line tall and this is the only thing in it. */
+.okb-block-margin {
+  position: relative;
+  height: 0;
+
+  @variant print {
+    display: none !important;
+  }
+}
+.okb-block-margin-tools {
+  position: absolute;
+  right: 0;
+  bottom: -0.125rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+}
+
+/* A round 24px target: it stands alone in the margin rather than inside a line
+   of text, so the inline exception in WCAG 2.2's target-size rule does not
+   cover it.
+
+   `z-index` and the page-colour fill hold it above the board its own block
+   draws — the same seat the editor's margin marks take over theirs, so the
+   board reads as an edge behind the control and never as a line struck through
+   it. */
+.okb-block-byline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  line-height: 1;
+  color: var(--ui-text-dimmed);
+  background-color: var(--color-body-bg);
+  cursor: pointer;
+  /* Hidden by opacity, so the button keeps its tab stop and its name for a
+     reader who has no pointer to ask with. The app's `:focus-visible` rule
+     transitions opacity, and this is chrome: it is there or it is not. */
+  opacity: 0;
+  transition: none;
+}
+/* Who is asking: the pointer on the block, or on the margin, so a pointer
+   walking down to the control does not lose it; the keyboard on the button;
+   a tap on the block (`.okb-block-asked` — a touch screen has
+   no hover); or the card already open. */
+.page-body [id^='b-']:hover + .okb-block-margin .okb-block-byline,
+.page-body [id^='b-'].okb-block-asked + .okb-block-margin .okb-block-byline,
+.okb-block-margin:hover .okb-block-byline,
+.okb-block-byline:focus-visible,
+.okb-block-byline[aria-expanded='true'] {
+  opacity: 1;
+}
+.okb-block-byline:hover {
+  color: var(--ui-text-highlighted);
+  background-color: var(--ui-bg-elevated);
+}
+.okb-block-byline:focus-visible {
+  color: var(--ui-text-highlighted);
+}
+
+/* The byline IS the control that opens the block's card: who wrote the block
+   and what it was signed off for are more than a margin line holds, so they are
+   the card's to say and this is what asks for them. */
+.okb-block-byline {
+  font-size: 1.0625rem;
+}
+/* A block an agent had a hand in, in the colour the brand reserves for saying
+   so. The words are in the card; this is the mark that makes them worth
+   opening. */
+.okb-block-byline--agent {
+  color: var(--okb-agent-text);
+}
+
+/* The open card, said on the control as well as on the block: the board names
+   which block, and this names which control the reader is holding. */
+.okb-block-byline[aria-expanded='true'] {
+  color: var(--ui-text-highlighted);
+  background-color: var(--ui-bg-elevated);
+}
+</style>

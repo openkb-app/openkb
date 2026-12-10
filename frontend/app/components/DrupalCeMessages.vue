@@ -39,3 +39,27 @@ const ICONS = {
     </UAlert>
   </div>
 </template>
+
+<style>
+@reference "../assets/css/main.css";
+
+/* The alert's icon and tint say which kind of message this is, so the text
+   itself is body text: the coloured variant does not clear the contrast floor
+   against its own tint, and Drupal's `<em class="placeholder">` — every name
+   and path a message quotes — inherits whatever the text is set to. */
+.drupal-message-body {
+  color: var(--ui-text-highlighted);
+}
+
+/* Drupal writes messages as HTML: a created API client's one-time secret
+   arrives as <code> inside the warning. */
+.drupal-message-body code {
+  display: inline-block;
+  padding: 0.0625rem 0.25rem;
+  border-radius: 4px;
+  background: var(--ui-bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+</style>
