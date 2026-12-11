@@ -14,6 +14,7 @@ import { DRUPAL_URL, drupalLogin } from './test-support/drupal-session'
  * - One space read (`/openkb/spaces?outline=`) per render in a space, none
  *   where the first path segment names no space.
  * - A sign-in page sends its own page read alone: no shell read.
+ * - Opening the editor: the browser's API reads send one Drupal request each.
  *
  * Runs a second copy of the built server (`.output`) with a preload that logs
  * every request to Drupal. Counts requests, never milliseconds.
@@ -116,13 +117,16 @@ function startServer(): Promise<void> {
   })
 }
 
-/** The Drupal requests one server render of `path` sends, read once it finished. */
-async function renderRequests(path: string, cookie: string): Promise<string[]> {
+/** The editor open's page: it embeds one file, which the editor resolves. */
+const EDITOR_PAGE = '/openkb-user-guide/your-first-page'
+
+/** The Drupal requests one server response to `path` sends, read once it finished. */
+async function renderRequests(path: string, cookie: string, accept = '*/*'): Promise<string[]> {
   logged = []
   const finished = new Promise<void>((resolve) => {
     onResponseFinished = resolve
   })
-  const res = await fetch(`http://127.0.0.1:${PORT}${path}`, { headers: { Cookie: cookie } })
+  const res = await fetch(`http://127.0.0.1:${PORT}${path}`, { headers: { Cookie: cookie, Accept: accept } })
   const html = await res.text()
   expect(res.status, html.slice(0, 500)).toBe(200)
   await finished
@@ -166,6 +170,30 @@ describe('Drupal requests of a server render', () => {
     expect(repeated(requests), requestList).toEqual([])
     expect(requests.length, requestList).toBeLessThanOrEqual(budget)
     expect(requests.filter(request => request.includes('/openkb/spaces?outline=')).length, requestList).toBe(spaceReads)
+  })
+
+  it('an editor open sends one Drupal request per browser read', async () => {
+    const ce = await (await fetch(`${DRUPAL_BASE_URL}/ce-api${EDITOR_PAGE}`, { headers: { Cookie: cookie } })).json()
+    const { nid, images } = ce.content.props as { nid: number, images: { uuid: string }[] }
+    const reads = [
+      `/api/node/${nid}`,
+      '/api/actor',
+      '/api/drupal/openkb/me/agents',
+      '/session/token',
+      `/api/files/resolve?uuids=${images.map(image => image.uuid).join(',')}`,
+    ]
+    // The first open warms the server's own caches.
+    for (const read of reads) await renderRequests(read, cookie, 'application/json')
+    const requests: string[] = []
+    for (const read of reads) requests.push(...await renderRequests(read, cookie, 'application/json'))
+    // Beside these, the collab socket reads the working copy.
+    expect(requests.map(request => request.replace(/\?.*$/, '')), requests.join('\n')).toEqual([
+      `GET /ce-api/node/${nid}`,
+      'GET /openkb/agent/identity',
+      'GET /openkb/me/agents',
+      'GET /session/token',
+      ...images.map(image => `GET /jsonapi/file/file/${image.uuid}`),
+    ])
   })
 
   it.each(SHELL_FREE_PAGES)('%s (%s) sends no shell read', async (_, path, expected) => {

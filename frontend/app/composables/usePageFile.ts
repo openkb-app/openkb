@@ -1,5 +1,10 @@
-import type { Ref } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 import type { PageAttachment, ResolvedFile } from '#shared/utils/files'
+import { PAGE_FILE_KEYS } from '#shared/utils/page-files'
+import type { EditorPageFiles } from '~/composables/useEditorPageFiles'
+
+/** The editor session's page files, for the node views below it. */
+export const editorPageFilesKey: InjectionKey<EditorPageFiles> = Symbol('okbEditorPageFiles')
 
 /** How often, and how many times, an unresolved file is asked for again. */
 const RETRY_MS = 3_000
@@ -31,7 +36,7 @@ export function rememberEmbeddedFile(id: string, file: ResolvedFile): void {
  * a few times before it counts as unavailable.
  */
 export function useResolvedPageFiles(uuids: Ref<string[]>) {
-  const resolved = ref<Record<string, ResolvedFile>>(Object.fromEntries(uuids.value.flatMap(uuid => known.has(uuid) ? [[uuid, known.get(uuid)!]] : [])))
+  const resolved = ref<Record<string, ResolvedFile>>({})
   // Answered by the lookup; a remembered file still asks, and goes if not answered.
   const confirmed = new Set<string>()
   const settled = ref(false)
@@ -64,6 +69,9 @@ export function useResolvedPageFiles(uuids: Ref<string[]>) {
   watch(() => uuids.value.join(','), () => {
     if (timer) clearTimeout(timer)
     settled.value = false
+    // The editor session's lists fill after it is created: each new file starts from what this reader resolved before.
+    const remembered = uuids.value.flatMap(uuid => known.has(uuid) && !resolved.value[uuid] ? [[uuid, known.get(uuid)!]] : [])
+    if (remembered.length > 0) resolved.value = { ...resolved.value, ...Object.fromEntries(remembered) }
     void load(++generation, 0)
   }, { immediate: true })
 
@@ -76,7 +84,15 @@ export function useResolvedPageFiles(uuids: Ref<string[]>) {
 
 /** One page file, resolved for the current reader, under its name on the page when `names` gives one. */
 export function usePageFile(uuid: Ref<string | null | undefined>, names?: Ref<Record<string, string>>) {
-  const { resolved, settled } = useResolvedPageFiles(computed(() => uuid.value ? [uuid.value] : []))
+  // In the editor, a file on the page's lists comes from the session's one lookup.
+  const session = inject(editorPageFilesKey, null)
+  const listed = computed(() => {
+    const id = uuid.value
+    return !!id && !!session && PAGE_FILE_KEYS.some(key => session.lists.value[key].includes(id))
+  })
+  const own = useResolvedPageFiles(computed(() => uuid.value && !listed.value ? [uuid.value] : []))
+  const resolved = computed(() => listed.value ? session!.resolved.value : own.resolved.value)
+  const settled = computed(() => listed.value ? session!.settled.value : own.settled.value)
   const file = computed(() => {
     const found = uuid.value ? resolved.value[uuid.value] ?? null : null
     const name = uuid.value ? names?.value[uuid.value] : undefined

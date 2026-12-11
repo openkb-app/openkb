@@ -31,6 +31,7 @@ import {
   toolbarOverflowItems,
 } from '~/editor/menu-items'
 import { useDocLinkSearch } from '~/composables/useDocLinkSearch'
+import { editorPageFilesKey } from '~/composables/usePageFile'
 import type { WritableComputedRef } from 'vue'
 import type { FieldValidationApi } from '~/composables/useFieldValidation'
 import { TITLE_KEY, type FieldValue } from '#shared/entity-fields'
@@ -47,6 +48,18 @@ export interface Page {
   changed: number
   /** The current names of the accounts and agent clients the sidecar names. */
   blockMetaNames?: ActorNames
+}
+
+/** How long the open's account answer stands in for the first authentication. */
+const OPEN_ANSWER_MAX_AGE_MS = 5_000
+
+/**
+ * Whether the open's account answer stands in for an authentication: only for
+ * the first one, within `OPEN_ANSWER_MAX_AGE_MS` of the open, with no failed
+ * authentication before it. `answeredAt` is null once the answer was used.
+ */
+export function openAnswerStillHolds(answeredAt: number | null, afterFailure: boolean, now: number): boolean {
+  return answeredAt !== null && !afterFailure && now - answeredAt < OPEN_ANSWER_MAX_AGE_MS
 }
 
 /**
@@ -116,8 +129,15 @@ export async function useEditorSession(
   // Resolved by mount, when useLiveCollab reads it.
   const localKey = computed(() => mirrorKey(nid.value, meAsync.data.value?.uid))
 
+  let openAnswerAt: number | null = null
+
   /** The mirror key of the account this browser is signed in as now. */
-  async function currentLocalKey(): Promise<string | null> {
+  async function currentLocalKey(afterFailure: boolean): Promise<string | null> {
+    const answeredAt = openAnswerAt
+    openAnswerAt = null
+    if (openAnswerStillHolds(answeredAt, afterFailure, Date.now()) && meAsync.data.value) {
+      return mirrorKey(nid.value, meAsync.data.value.uid)
+    }
     const actor = await requestFetch<{ uid: number | null }>('/api/actor')
     return mirrorKey(nid.value, actor.uid)
   }
@@ -179,6 +199,7 @@ export async function useEditorSession(
   }
 
   const editorPageFiles = useEditorPageFiles(ydoc, () => editorRef.value?.editor)
+  provide(editorPageFilesKey, editorPageFiles)
   const frontmatter = useFrontmatterForm({
     seeded: fieldsSeeded,
     field: touchingField,
@@ -304,6 +325,7 @@ export async function useEditorSession(
 
   // The page renders `v-if="page"`, so SSR waits for the page here.
   await Promise.all([pageAsync, meAsync])
+  openAnswerAt = Date.now()
   // A failed identity fetch is not fatal — the editor still works, peers just
   // see the generic label until the next session.
   if (meAsync.data.value?.name) collabUser.name = meAsync.data.value.name

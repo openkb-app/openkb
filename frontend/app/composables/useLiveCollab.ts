@@ -28,6 +28,9 @@ export function editorAcceptsInput(hydrated: boolean, status: LiveStatus): boole
 /** How long the first sync waits for IndexedDB before opening without a mirror. */
 export const MIRROR_OPEN_TIMEOUT_MS = 3000
 
+/** Answers the mirror key of the account the session acts as now; `afterFailure`: an authentication failed before. */
+export type CurrentLocalKey = (afterFailure: boolean) => Promise<string | null>
+
 /** A mirror of another document that holds edits the server never acknowledged. */
 export interface KeptCopy {
   /** When the oldest of those edits was made (ms). */
@@ -45,8 +48,9 @@ export interface LiveCollabOptions {
    *  Read on mount; `null` runs without a mirror. */
   localKey: MaybeRefOrGetter<string | null>
   /** The mirror key of the account the session acts as now. Asked on every
-   *  authentication; another answer than the mounted key drops the mirror. */
-  currentLocalKey: () => Promise<string | null>
+   *  authentication; another answer than the mounted key drops the mirror.
+   *  `afterFailure`: an authentication of this session failed before. */
+  currentLocalKey: CurrentLocalKey
 }
 
 /**
@@ -109,6 +113,7 @@ export function useLiveCollab(options: LiveCollabOptions) {
   let unsyncedSince: number | null = null
   let adopting: Promise<void> | null = null
   let accountCheck: Promise<void> = Promise.resolve()
+  let authFailed = false
 
   /** Whether this tab alone holds edits; a getter, as `hasUnsyncedChanges` is not reactive. */
   function hasUnmirroredEdits(): boolean {
@@ -215,7 +220,7 @@ export function useLiveCollab(options: LiveCollabOptions) {
     if (!localKey) {
       return
     }
-    const key = await options.currentLocalKey().catch(() => null)
+    const key = await options.currentLocalKey(authFailed).catch(() => null)
     if (key !== localKey) {
       dropMirror()
     }
@@ -349,6 +354,7 @@ export function useLiveCollab(options: LiveCollabOptions) {
       onAuthenticationFailed: ({ reason }) => {
         liveStatus.value = isNoEditAccessReason(reason) ? 'no-access' : 'auth-error'
         authError.value = reason
+        authFailed = true
       },
       // The websocket keeps retrying after a permission-denied close, so a
       // session that gains access (signed in in another tab, permission

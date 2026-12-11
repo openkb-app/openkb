@@ -291,11 +291,9 @@ onMounted(() => {
 })
 
 // Who a comment can be handed to: the session's own peers, plus this space's
-// other editors. The roster is read only in the editor, where threads are
-// assigned; a space the session may not read leaves the peers in the room.
-const { data: spaceDetail } = useSpaceDetail(
-  computed(() => (session.value ? pageSpace.value?.slug : undefined)),
-)
+// other editors. The roster is the space-in-context read the sidebar shares;
+// a space the session may not read leaves the peers in the room.
+const { data: spaceDetail } = useSpaceDetail(useSpaceSlug())
 // The reader's own agents are assignable whether or not they are here: the
 // thread waits, and the agent is answered it when it next connects. Read only
 // in the editor, where threads are assigned.

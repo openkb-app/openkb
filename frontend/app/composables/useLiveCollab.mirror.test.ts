@@ -6,11 +6,12 @@ import * as Y from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
 import { mirrorKey } from '~/utils/offline-copies'
-import { MIRROR_OPEN_TIMEOUT_MS, useLiveCollab } from './useLiveCollab'
+import { MIRROR_OPEN_TIMEOUT_MS, useLiveCollab, type CurrentLocalKey } from './useLiveCollab'
 
 interface ProviderOptions {
   onSynced: () => void
   onAuthenticated: () => void
+  onAuthenticationFailed: (event: { reason: string }) => void
   onUnsyncedChanges: (event: { number: number }) => void
 }
 
@@ -71,7 +72,7 @@ const flushMicrotasks = async () => { for (let i = 0; i < 10; i++) await Promise
  * the mirror. The session acts as the mounted account unless `currentLocalKey`
  * says otherwise.
  */
-function mountEditor(doc: Y.Doc, localKey: string | null, currentLocalKey = async () => localKey) {
+function mountEditor(doc: Y.Doc, localKey: string | null, currentLocalKey: CurrentLocalKey = async () => localKey) {
   let session!: ReturnType<typeof useLiveCollab>
   const app = createApp(defineComponent({
     setup() {
@@ -414,6 +415,19 @@ describe('useLiveCollab offline mirror', () => {
     await third.sync()
     expect(fragmentText(owner)).toBe('Held by the server.Typed offline by user 1.')
     third.unmount()
+  })
+
+  it('tells the account check whether an authentication failed before', async () => {
+    const asked: boolean[] = []
+    const editor = mountEditor(new Y.Doc(), mirrorKey(17, 1), async (afterFailure) => {
+      asked.push(afterFailure)
+      return mirrorKey(17, 1)
+    })
+    editor.provider.options.onAuthenticated()
+    editor.provider.options.onAuthenticationFailed({ reason: 'permission-denied' })
+    editor.provider.options.onAuthenticated()
+    await vi.waitFor(() => expect(asked).toEqual([false, true]))
+    editor.unmount()
   })
 
   it('stops mirroring when the account check fails', async () => {
