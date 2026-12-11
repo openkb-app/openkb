@@ -33,7 +33,8 @@ parameters:
   # A JSON:API read renders processed body text, so core's required contexts
   # would land on the normalization and split its cache. The parameter is
   # global — every render array, admin UI included — and safe here: one
-  # language, and Drupal's HTML is admin-only under Claro, one theme per URL.
+  # language, and Drupal's HTML is admin-only under Default Admin, one theme
+  # per URL.
   # @see \Drupal\Tests\openkb_jsonapi\Kernel\NormalizationCacheContextsTest
   renderer.config:
     required_cache_contexts: ['user.permissions']
