@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Drupal's account form.
+ * Drupal's account form in the profile screen's form mode.
  *
  * - After a one-time login (`pass-reset-token`): the new-password step, on a
  *   sign-in card.
