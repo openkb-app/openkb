@@ -48,21 +48,21 @@ describe('getPageForEditing', () => {
     const tool = tools.find(t => t.name === 'getPageForEditing')!
     const frontmatter = (tool.outputSchema as Record<string, any>).properties.frontmatter
     // Exactly the exposed fields — no hardcoded list.
-    expect(Object.keys(frontmatter.properties).sort()).toEqual(['owner', 'summary'])
+    expect(Object.keys(frontmatter.properties).sort()).toEqual(['description', 'owner'])
     // Each field is widened to also accept the projection's null-for-empty.
-    expect(frontmatter.properties.summary).toEqual({
-      anyOf: [{ type: 'string', 'x-field-name': 'field_kb_summary' }, { type: 'null' }],
+    expect(frontmatter.properties.description).toEqual({
+      anyOf: [{ type: 'string', 'x-field-name': 'field_kb_description' }, { type: 'null' }],
     })
     // A field removed from the form disappears from the tool schema.
     fetchFrontmatterSchema.mockResolvedValue({
       type: 'object',
-      properties: { summary: { type: 'string', 'x-field-name': 'field_kb_summary' } },
+      properties: { description: { type: 'string', 'x-field-name': 'field_kb_description' } },
     })
     const { client: client2 } = await connect()
     const narrowed = (await client2.listTools()).tools.find(t => t.name === 'getPageForEditing')!
     expect(
       Object.keys((narrowed.outputSchema as Record<string, any>).properties.frontmatter.properties),
-    ).toEqual(['summary'])
+    ).toEqual(['description'])
   })
 
   it('getPageForEditing declares the page once — markdown, and no second body beside it', async () => {
@@ -174,7 +174,7 @@ describe('getPageForEditing', () => {
     // tool_api__get_page, so there is no revision to choose here and no input
     // that would choose one. What a reader may ask about is which
     // conversations it wants, not which revision.
-    getKbPage.mockResolvedValue({ ...PAGE, markdown: '---\nsummary: Draft summary.\n---\n\nDraft body. {#b-1}' })
+    getKbPage.mockResolvedValue({ ...PAGE, markdown: '---\nsummary: Draft description.\n---\n\nDraft body. {#b-1}' })
     const { client } = await connect()
     const tool = (await client.listTools()).tools.find(t => t.name === 'getPageForEditing')!
     const input = tool.inputSchema as Record<string, any>

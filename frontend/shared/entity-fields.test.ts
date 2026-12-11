@@ -12,7 +12,7 @@ import {
 const SCHEMA = {
   properties: {
     type: { type: 'string', enum: ['article', 'adr'], 'x-field-name': 'field_kb_type' },
-    summary: { type: 'string', 'x-field-name': 'field_kb_summary' },
+    description: { type: 'string', 'x-field-name': 'field_kb_description' },
     owner: {
       type: 'object',
       'x-entity-reference': { entity_type: 'user' },
@@ -40,7 +40,7 @@ describe('fieldSpecs', () => {
   it('derives key, machine name, cardinality and reference target from the schema', () => {
     expect(SPECS).toEqual<FieldSpec[]>([
       { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
-      { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+      { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
       { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
       { key: 'contributors', name: 'field_kb_contributors', multiple: true, reference: true, entityType: 'user', bundles: [] },
       { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['kb_tags'] },
@@ -67,7 +67,7 @@ describe('mapCeFieldValues', () => {
     const values = mapCeFieldValues(SPECS, {
       title: 'Getting started',
       type: 'adr',
-      summary: 'An abstract.',
+      description: 'An abstract.',
       owner: { uuid: 'u-marta', label: 'Marta Vogel' },
       contributors: [{ uuid: 'u-jon', label: 'Jon' }],
       tags: [{ uuid: 't-1', label: 'platform' }, { uuid: 't-2', label: 'search' }],
@@ -76,7 +76,7 @@ describe('mapCeFieldValues', () => {
     expect(values).toEqual({
       [TITLE_KEY]: 'Getting started',
       type: 'adr',
-      summary: 'An abstract.',
+      description: 'An abstract.',
       owner: { id: 'u-marta', label: 'Marta Vogel' },
       contributors: [{ id: 'u-jon', label: 'Jon' }],
       tags: [{ id: 't-1', label: 'platform' }, { id: 't-2', label: 'search' }],
@@ -87,7 +87,7 @@ describe('mapCeFieldValues', () => {
     expect(mapCeFieldValues(SPECS, { title: 'T' })).toEqual({
       [TITLE_KEY]: 'T',
       type: null,
-      summary: null,
+      description: null,
       owner: null,
       contributors: [],
       tags: [],
@@ -96,7 +96,7 @@ describe('mapCeFieldValues', () => {
 })
 
 describe('field comparison', () => {
-  const baseline = { title: 'T', summary: 'a', tags: [{ id: 'u1', label: 'search' }] }
+  const baseline = { title: 'T', description: 'a', tags: [{ id: 'u1', label: 'search' }] }
 
   it('treats an identical payload as unchanged', () => {
     expect(fieldValuesEqual(baseline, { ...baseline })).toBe(true)
@@ -104,9 +104,9 @@ describe('field comparison', () => {
   })
 
   it('names the keys that moved', () => {
-    const moved = { ...baseline, summary: 'b', title: 'T2' }
+    const moved = { ...baseline, description: 'b', title: 'T2' }
     expect(fieldValuesEqual(baseline, moved)).toBe(false)
-    expect(changedFieldKeys(baseline, moved)).toEqual(['summary', 'title'])
+    expect(changedFieldKeys(baseline, moved)).toEqual(['description', 'title'])
   })
 
   it('counts a reordered multi-value field as changed — delta order is data', () => {
@@ -116,6 +116,6 @@ describe('field comparison', () => {
   })
 
   it('counts a key present on one side only', () => {
-    expect(changedFieldKeys(baseline, { title: 'T' })).toEqual(['summary', 'tags'])
+    expect(changedFieldKeys(baseline, { title: 'T' })).toEqual(['description', 'tags'])
   })
 })

@@ -45,7 +45,7 @@ describe('receiptForToolRuns', () => {
       run('update_blocks', { path: PAGE }, undefined, NOTHING_CHANGED),
       run('update_blocks', { path: PAGE }, written({ 'b-1': 'v2' }, [], ['b-2'])),
       run('update_blocks', { nid: 39 }, written({ 'b-1': 'v3', 'b-3': 'v1' })),
-      run('update_fields', { path: PAGE }, written({}, ['summary', 'tags'])),
+      run('update_fields', { path: PAGE }, written({}, ['description', 'tags'])),
     ])
 
     expect(receipt!.changed).toBe(true)

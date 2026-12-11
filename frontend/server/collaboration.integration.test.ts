@@ -743,7 +743,7 @@ describe('collaboration entity fields', () => {
           data: {
             type: 'node--kb_page',
             id: probe.uuid,
-            attributes: { field_kb_type: 'adr', field_kb_summary: 'Seeded abstract.' },
+            attributes: { field_kb_type: 'adr', field_kb_description: 'Seeded abstract.' },
             relationships: { field_kb_owner: { data: { type: 'user--user', id: owner } } },
           },
         }),
@@ -753,7 +753,7 @@ describe('collaboration entity fields', () => {
       const fields = doc.getMap('fields')
 
       expect(fields.get('type')).toBe('adr')
-      expect(fields.get('summary')).toBe('Seeded abstract.')
+      expect(fields.get('description')).toBe('Seeded abstract.')
       expect(fields.get('owner')).toEqual({ id: owner, label: 'admin' })
       expect(fields.get('title')).toContain('Collab integration probe')
       // Exposure is the frontmatter form display's call, not this test's — the
@@ -776,12 +776,12 @@ describe('collaboration entity fields', () => {
       const reader = await open(docName)
       const value = `written by a peer ${Date.now()}`
 
-      writer.doc.getMap('fields').set('summary', value)
+      writer.doc.getMap('fields').set('description', value)
 
       await expect(new Promise((resolve, reject) => {
         const fields = reader.doc.getMap('fields')
         const check = (): void => {
-          if (fields.get('summary') === value) { fields.unobserve(check); resolve(value) }
+          if (fields.get('description') === value) { fields.unobserve(check); resolve(value) }
         }
         fields.observe(check)
         check()

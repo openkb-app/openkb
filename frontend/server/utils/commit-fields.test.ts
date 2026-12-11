@@ -35,7 +35,7 @@ const commitMock = vi.mocked(commitKbPageWithAuth)
 
 const SPECS: FieldSpec[] = [
   { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
-  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
   { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['kb_tags'] },
 ]
@@ -50,7 +50,7 @@ describe('fieldsPatchPayload', () => {
     const values: FieldValues = {
       title: 'New title',
       type: 'adr',
-      summary: null,
+      description: null,
       owner: { id: 'uuid-marta', label: 'Marta' },
       tags: [{ id: 'uuid-arch', label: 'architecture' }],
     }
@@ -59,7 +59,7 @@ describe('fieldsPatchPayload', () => {
       'uuid-arch': 'taxonomy_term--kb_tags',
     }))
     expect(payload).toEqual({
-      attributes: { title: 'New title', field_kb_type: 'adr', field_kb_summary: null },
+      attributes: { title: 'New title', field_kb_type: 'adr', field_kb_description: null },
       relationships: {
         field_kb_owner: { data: { type: 'user--user', id: 'uuid-marta' } },
         field_kb_tags: { data: [{ type: 'taxonomy_term--kb_tags', id: 'uuid-arch' }] },
@@ -80,9 +80,9 @@ describe('fieldsPatchPayload', () => {
   })
 
   it('maps only the given keys — untouched values stay out of the PATCH', async () => {
-    const values: FieldValues = { title: 'T', type: 'adr', summary: 'S' }
-    const payload = await fieldsPatchPayload(SPECS, values, ['summary'], tableResolver({}))
-    expect(payload).toEqual({ attributes: { field_kb_summary: 'S' } })
+    const values: FieldValues = { title: 'T', type: 'adr', description: 'S' }
+    const payload = await fieldsPatchPayload(SPECS, values, ['description'], tableResolver({}))
+    expect(payload).toEqual({ attributes: { field_kb_description: 'S' } })
   })
 
   it('an unresolvable ref blocks with a per-field error keyed by JSON:API name', async () => {
@@ -240,8 +240,8 @@ describe('fieldsCommitHooks through commitDocument', () => {
     // that stood with it — a later value would ride into a revision signed for
     // the writer who started this one, and the value it replaced would reach no
     // revision at all.
-    const doc = sessionDoc({ title: 'T', summary: 'stored.' })
-    doc.getMap('fields').set('summary', 'A wrote this.')
+    const doc = sessionDoc({ title: 'T', description: 'stored.' })
+    doc.getMap('fields').set('description', 'A wrote this.')
     const bodyAtCheckpoint = `${await serializeYDoc(doc)}\n`
 
     let release!: () => void
@@ -258,17 +258,17 @@ describe('fieldsCommitHooks through commitDocument', () => {
     })
     // B takes the document over while the round trip is open.
     await Promise.resolve()
-    doc.getMap('fields').set('summary', 'B wrote this.')
+    doc.getMap('fields').set('description', 'B wrote this.')
     release()
     await checkpoint
 
     expect(commitMock).toHaveBeenCalledWith({ Authorization: 'Bearer collab' }, 1, bodyAtCheckpoint, {
-      attributes: { revision_log: 'OpenKB commit (agent)', field_kb_summary: 'A wrote this.' },
+      attributes: { revision_log: 'OpenKB commit (agent)', field_kb_description: 'A wrote this.' },
       basedOnChanged: 100,
       collabWrite: NO_WINDOW_WIRE,
     })
     // B's value is still owed, and reaches Drupal under B's own checkpoint.
-    expect(dirtyFieldKeys(doc)).toEqual(['summary'])
+    expect(dirtyFieldKeys(doc)).toEqual(['description'])
   })
 
   it('unchanged doc + fields stays clean — zero requests', async () => {

@@ -3,7 +3,7 @@ import { fieldOptions, optionLabel, toFormModel, type FrontmatterSchema } from '
 
 /**
  * A schema shaped exactly like `GET /openkb/schema` for the v1 field set
- * (see recipes/openkb_recipe_core): field_kb_type (enum, required), field_kb_summary
+ * (see recipes/openkb_recipe_core): field_kb_type (enum, required), field_kb_description
  * (string_long textarea), field_kb_owner (single user ref), field_kb_contributors
  * (multi user ref), field_kb_tags (multi term ref). Property order is the
  * form-display weight order the backend emits.
@@ -19,12 +19,12 @@ const SCHEMA: FrontmatterSchema = {
       'x-widget': { type: 'options_select', settings: {} },
       'x-field-name': 'field_kb_type',
     },
-    summary: {
+    description: {
       type: 'string',
-      title: 'Summary',
+      title: 'Description',
       description: 'One-paragraph abstract shown in listings and search results.',
       'x-widget': { type: 'string_textarea', settings: { rows: 3, placeholder: 'One-paragraph abstract for listings and search.' } },
-      'x-field-name': 'field_kb_summary',
+      'x-field-name': 'field_kb_description',
     },
     owner: {
       type: 'object',
@@ -66,7 +66,7 @@ const SCHEMA: FrontmatterSchema = {
 describe('toFormModel', () => {
   it('preserves schema (form-display weight) order', () => {
     expect(toFormModel(SCHEMA).map(f => f.key)).toEqual([
-      'type', 'summary', 'owner', 'contributors', 'tags',
+      'type', 'description', 'owner', 'contributors', 'tags',
     ])
   })
 
@@ -91,16 +91,16 @@ describe('toFormModel', () => {
   it('marks a field listed in `required`', () => {
     const model = toFormModel(SCHEMA)
     expect(model.find(f => f.key === 'type')!.required).toBe(true)
-    expect(model.find(f => f.key === 'summary')!.required).toBe(false)
+    expect(model.find(f => f.key === 'description')!.required).toBe(false)
   })
 
   it('maps a string_long field to a textarea and lifts placeholder + rows hints', () => {
-    const summary = toFormModel(SCHEMA).find(f => f.key === 'summary')!
-    expect(summary.widget).toBe('textarea')
-    expect(summary.rows).toBe(3)
-    expect(summary.placeholder).toBe('One-paragraph abstract for listings and search.')
-    expect(summary.options).toEqual([])
-    expect(summary.reference).toBeNull()
+    const description = toFormModel(SCHEMA).find(f => f.key === 'description')!
+    expect(description.widget).toBe('textarea')
+    expect(description.rows).toBe(3)
+    expect(description.placeholder).toBe('One-paragraph abstract for listings and search.')
+    expect(description.options).toEqual([])
+    expect(description.reference).toBeNull()
   })
 
   it('maps a single entity reference and reads its target from x-entity-reference', () => {
@@ -170,7 +170,7 @@ describe('fieldOptions', () => {
   })
 
   it('has none for a field that is no select, or no field at all', () => {
-    expect(fieldOptions(SCHEMA, 'summary')).toEqual([])
+    expect(fieldOptions(SCHEMA, 'description')).toEqual([])
     expect(fieldOptions(SCHEMA, 'missing')).toEqual([])
     expect(fieldOptions({}, 'type')).toEqual([])
   })

@@ -24,7 +24,7 @@ import {
 import { closeAgentSessions } from './agent-sessions'
 
 const SPECS: FieldSpec[] = [
-  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
 ]
 
@@ -246,14 +246,14 @@ describe('routeAgentEdit', () => {
 
   it('starts a headless session and stays in it', async () => {
     const result = await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, {
-      fields: { summary: 'a summary' },
+      fields: { description: 'a description' },
       blocks: [{ id: SEED_BLOCK, markdown: 'after' }],
     })
 
     expect(result.entry).toBe('started')
     expect(result.observers).toBe(0)
     expect(result.applied).toEqual({
-      fields: ['summary'],
+      fields: ['description'],
       blocks: { [SEED_BLOCK]: expect.stringMatching(/^[\da-f]{12}$/) },
       written: { [SEED_BLOCK]: { stored: `after {#${SEED_BLOCK}}`, textChanged: false } },
       unchanged: [],
@@ -261,7 +261,7 @@ describe('routeAgentEdit', () => {
     })
     // Authored content, so the block carries a minted id (agent-block-ids.ts).
     expect(await serializeYDoc(doc)).toBe(REWRITTEN_SEED)
-    expect(doc.getMap('fields').get('summary')).toBe('a summary')
+    expect(doc.getMap('fields').get('description')).toBe('a description')
     // Nothing was written to Drupal, and the peer is still in the room.
     expect(checkpoint).not.toHaveBeenCalled()
     expect(disconnect).not.toHaveBeenCalled()
@@ -288,7 +288,7 @@ describe('routeAgentEdit', () => {
   })
 
   it('asks Drupal about no file when the write adds none', async () => {
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'a summary' } })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'a description' } })
     expect(deps.fetchFileOwners).not.toHaveBeenCalled()
   })
 
@@ -343,34 +343,34 @@ describe('routeAgentEdit', () => {
       'Bearer tok-a': { uid: 7, name: 'ada', via: 'Claude', agent: 'c1a0de00-0000-4000-8000-000000000007', scopes: [AGENT_WRITE_SCOPE] },
       'Bearer tok-b': { uid: 9, name: 'bo', via: 'Codex', agent: 'c0dec000-0000-4000-8000-000000000009', scopes: [AGENT_WRITE_SCOPE] },
     }
-    const signed: Array<{ uid?: number, summary: unknown }> = []
+    const signed: Array<{ uid?: number, description: unknown }> = []
     deps.fetchIdentity = vi.fn(async (auth: Record<string, string>) => identities[auth.Authorization!]!)
     deps.checkpoint = vi.fn(async (_document, _trigger, identity) => {
-      signed.push({ uid: identity.uid, summary: doc.getMap('fields').get('summary') })
+      signed.push({ uid: identity.uid, description: doc.getMap('fields').get('description') })
       return COMMITTED
     })
 
-    await routeAgentEdit(deps, { token: 'tok-a' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'A wrote 1.' } })
-    await routeAgentEdit(deps, { token: 'tok-b' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'B wrote 2.' } })
+    await routeAgentEdit(deps, { token: 'tok-a' }, { nid: 1, name: 'node 1' }, { fields: { description: 'A wrote 1.' } })
+    await routeAgentEdit(deps, { token: 'tok-b' }, { nid: 1, name: 'node 1' }, { fields: { description: 'B wrote 2.' } })
     await closeAgentSessions({})
 
     expect(signed).toEqual([
-      { uid: 7, summary: 'A wrote 1.' },
-      { uid: 9, summary: 'B wrote 2.' },
+      { uid: 7, description: 'A wrote 1.' },
+      { uid: 9, description: 'B wrote 2.' },
     ])
   })
 
   it('refuses a write onto a session that closed while the write was validated', async () => {
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'first' } })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'first' } })
     // Validation is a Drupal round-trip, and the session can lapse inside it —
     // a write applied to a session that left reaches a detached document while
     // the caller is told it landed.
     ;(deps.validateValues as ReturnType<typeof vi.fn>)
       .mockImplementation(async () => { await closeAgentSessions({ persist: false }) })
 
-    await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'second' } }))
+    await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'second' } }))
       .rejects.toMatchObject({ statusCode: 409 })
-    expect(doc.getMap('fields').get('summary')).toBe('first')
+    expect(doc.getMap('fields').get('description')).toBe('first')
   })
 
   it('joins a live session and leaves persistence to the humans in it', async () => {
@@ -395,7 +395,7 @@ describe('routeAgentEdit', () => {
     ])
 
     // A write that names no block says nothing about where the agent is.
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'x' } })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'x' } })
     const after = [...doc.awareness.getStates().values()] as Array<{ claim?: unknown }>
     expect(after.filter(state => state.claim)).toEqual([])
   })
@@ -468,11 +468,11 @@ describe('routeAgentEdit', () => {
       },
     } as unknown as RouterDeps
 
-    const result = await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'only fields' } })
+    const result = await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'only fields' } })
 
     expect(await serializeYDoc(doc)).toBe('from drupal')
     // The body was restored, not authored — the caller is told only of its fields.
-    expect(result.applied.fields).toEqual(['summary'])
+    expect(result.applied.fields).toEqual(['description'])
     expect(result.applied.blocks).toEqual({})
   })
 
@@ -493,7 +493,7 @@ describe('routeAgentEdit', () => {
       },
     } as unknown as RouterDeps
 
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'only fields' } })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'only fields' } })
 
     expect(await serializeYDoc(doc)).toBe(`a peer wrote this {#${SEED_BLOCK}}`)
   })
@@ -511,7 +511,7 @@ describe('routeAgentEdit', () => {
       },
     } as unknown as RouterDeps
 
-    await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'only fields' } }))
+    await expect(routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'only fields' } }))
       .rejects.toThrow('Drupal is down')
     expect(disconnect).toHaveBeenCalledOnce()
   })
@@ -533,7 +533,7 @@ describe('routeAgentEdit', () => {
       },
     } as unknown as RouterDeps
 
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'only fields' } })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'only fields' } })
 
     const present = collectBlockIds(
       yXmlFragmentToProsemirrorJSON(doc.getXmlFragment('default')) as JSONContent,
@@ -555,7 +555,7 @@ describe('routeAgentEdit', () => {
     // An empty fragment in a live session may be a deletion its peers have not
     // committed yet; Drupal must not be allowed to undo it behind their backs.
     doc.getXmlFragment('default').delete(0, doc.getXmlFragment('default').length)
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'x' } })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'x' } })
     expect(deps.fetchBody).not.toHaveBeenCalled()
     expect(await serializeYDoc(doc)).toBe('')
   })
@@ -577,7 +577,7 @@ describe('routeAgentEdit', () => {
   })
 
   it('validates values under the carrier that will do the writing', async () => {
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { summary: 'x' } })
-    expect(deps.validateValues).toHaveBeenCalledWith(SPECS, { summary: 'x' }, { Authorization: 'Bearer tok' })
+    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'x' } })
+    expect(deps.validateValues).toHaveBeenCalledWith(SPECS, { description: 'x' }, { Authorization: 'Bearer tok' })
   })
 })

@@ -3,7 +3,7 @@
  * renders from it.
  *
  * `custom_elements.entity_ce_display.node.kb_page.full` names each
- * frontmatter prop after its frontmatter key — `type`, `summary`, `owner`,
+ * frontmatter prop after its frontmatter key — `type`, `description`, `owner`,
  * `contributors`, `tags` — and renders every reference with `uuid` and a raw
  * `label`, so single and multi-value references have the one shape.
  *

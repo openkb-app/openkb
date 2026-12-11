@@ -10,7 +10,7 @@ import { projectFields, projectMarkdown } from './frontmatter'
  */
 const SPECS: FieldSpec[] = [
   { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
-  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true },
   { key: 'contributors', name: 'field_kb_contributors', multiple: true, reference: true },
   { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true },
@@ -29,7 +29,7 @@ describe('projectMarkdown', () => {
     const values: FieldValues = {
       title: 'ignored — not a frontmatter field',
       type: 'adr',
-      summary: 'A short summary.',
+      description: 'A short description.',
       owner: { id: 'u-1', label: 'admin' },
       contributors: [{ id: 'u-2', label: 'alice' }],
       tags: [{ id: 't-1', label: 'architecture' }, { id: 't-2', label: 'ops' }],
@@ -42,7 +42,7 @@ describe('projectMarkdown', () => {
 
     const parsed = parseYaml(frontmatter) as Record<string, unknown>
     // Key order follows the specs, not the values object.
-    expect(Object.keys(parsed)).toEqual(['type', 'summary', 'owner', 'contributors', 'tags'])
+    expect(Object.keys(parsed)).toEqual(['type', 'description', 'owner', 'contributors', 'tags'])
     expect(parsed.type).toBe('adr')
     expect(parsed.owner).toEqual({ id: 'u-1', label: 'admin' })
     // The node title is not part of the frontmatter contract.
@@ -65,10 +65,10 @@ describe('projectMarkdown', () => {
   it('reflects the exposure contract with zero code change (field removed)', () => {
     const without = SPECS.filter(spec => spec.key !== 'type')
     const parsed = parseYaml(
-      splitDocument(projectMarkdown(without, { type: 'adr', summary: 's' }, BODY)).frontmatter,
+      splitDocument(projectMarkdown(without, { type: 'adr', description: 's' }, BODY)).frontmatter,
     ) as Record<string, unknown>
     expect(parsed).not.toHaveProperty('type')
-    expect(parsed).toHaveProperty('summary')
+    expect(parsed).toHaveProperty('description')
   })
 })
 
@@ -76,7 +76,7 @@ describe('projectFields', () => {
   it('defaults a missing scalar to null and a missing list to []', () => {
     expect(projectFields(SPECS, {})).toEqual({
       type: null,
-      summary: null,
+      description: null,
       owner: null,
       contributors: [],
       tags: [],

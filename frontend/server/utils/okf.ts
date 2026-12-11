@@ -126,7 +126,6 @@ export async function buildOkfDocument(page: OkfPageInput, resolvers: OkfResolve
  * as an extension key.
  *
  * - `type` and `tags` are plain strings: a reference contributes its label.
- * - `summary` is OKF's `description`.
  * - A user reference reads as the user's name.
  */
 export function okfFrontmatter(
@@ -136,11 +135,11 @@ export function okfFrontmatter(
   moderationState: string | null,
 ): Record<string, unknown> {
   const type = plainValues(values.type)[0] ?? DEFAULT_TYPE
-  const description = plainValues(values.summary)[0]
+  const description = plainValues(values.description)[0]
   const tags = plainValues(values.tags)
   const extensions: Record<string, unknown> = {}
   for (const spec of specs) {
-    if (spec.key === 'type' || spec.key === 'summary' || spec.key === 'tags') continue
+    if (spec.key === 'type' || spec.key === 'description' || spec.key === 'tags') continue
     const plain = plainValues(values[spec.key])
     if (plain.length === 0) continue
     extensions[OKF_EXTENSION_PREFIX + spec.key] = spec.multiple ? plain : plain[0]

@@ -80,7 +80,7 @@ async function versionOf(doc: Y.Doc, id: string): Promise<string> {
 const ACTOR: AgentActor = { token: 'tok-1', uid: 7, name: 'fago', via: 'Claude', agent: 'c1a0de00-0000-4000-8000-000000000001' }
 
 const SPECS: FieldSpec[] = [
-  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
 ]
 
@@ -141,22 +141,22 @@ describe('agent identity + presence', () => {
 describe('applyFieldValues', () => {
   it('writes whole keys and skips values that already match', async () => {
     const doc = new Y.Doc()
-    doc.getMap('fields').set('summary', 'old')
+    doc.getMap('fields').set('description', 'old')
     doc.getMap('fields').set('tags', [{ id: 'u-1', label: 'One' }])
 
     const written = applyFieldValues(doc, {
-      summary: 'new',
+      description: 'new',
       tags: [{ id: 'u-1', label: 'One' }],
     })
 
-    expect(written).toEqual(['summary'])
-    expect(doc.getMap('fields').get('summary')).toBe('new')
+    expect(written).toEqual(['description'])
+    expect(doc.getMap('fields').get('description')).toBe('new')
   })
 
   it('leaves keys the ops do not mention alone', async () => {
     const doc = new Y.Doc()
     doc.getMap('fields').set('title', 'Kept')
-    applyFieldValues(doc, { summary: 'set' })
+    applyFieldValues(doc, { description: 'set' })
     expect(doc.getMap('fields').get('title')).toBe('Kept')
   })
 })
@@ -196,11 +196,11 @@ describe('validateFieldOps', () => {
 
   it('refuses a cardinality mismatch in either direction', async () => {
     expect(Object.keys(validateFieldOps(SPECS, { tags: 'one' }))).toEqual(['tags'])
-    expect(Object.keys(validateFieldOps(SPECS, { summary: ['a', 'b'] }))).toEqual(['summary'])
+    expect(Object.keys(validateFieldOps(SPECS, { description: ['a', 'b'] }))).toEqual(['description'])
   })
 
   it('accepts the title (a base field, outside the schema) and valid shapes', async () => {
-    expect(validateFieldOps(SPECS, { title: 'A title', summary: 'x', tags: [] })).toEqual({})
+    expect(validateFieldOps(SPECS, { title: 'A title', description: 'x', tags: [] })).toEqual({})
     expect(validateFieldOps(SPECS, { title: 42 })).toEqual({ title: ['The title must be a string.'] })
   })
 })
@@ -764,9 +764,9 @@ describe('openAgentSession', () => {
     document.on('afterTransaction', tr => origins.push(tr.origin))
 
     const session = await openAgentSession(host, 1, ACTOR, noTimers)
-    const result = await session.apply({ fields: { summary: 'new' }, blocks: [{ markdown: 'after' }] })
+    const result = await session.apply({ fields: { description: 'new' }, blocks: [{ markdown: 'after' }] })
 
-    expect(result).toMatchObject({ fields: ['summary'], unchanged: [], removed: [] })
+    expect(result).toMatchObject({ fields: ['description'], unchanged: [], removed: [] })
     expect(Object.keys(result.blocks)).toHaveLength(1)
     // The block the agent authored carries a minted id, exactly as a browser
     // peer's tracker would have given it.
@@ -797,13 +797,13 @@ describe('openAgentSession', () => {
     const session = await openAgentSession(host, 1, ACTOR, noTimers)
     await session.apply({ files: { attachments: { add: [A] } } })
 
-    await expect(session.apply({ fields: { summary: 'new' }, files: { attachments: { names: { [A]: 'Report', [B]: 'Chart' } } } }))
+    await expect(session.apply({ fields: { description: 'new' }, files: { attachments: { names: { [A]: 'Report', [B]: 'Chart' } } } }))
       .rejects.toThrow(UnlistedFileError)
     await expect(session.apply({ files: { attachments: { remove: [A], names: { [A]: 'Report' } } } }))
       .rejects.toThrow(UnlistedFileError)
     expect(liveFileNames(document)).toEqual({})
     expect(liveFileLists(document).attachments).toEqual([A])
-    expect(document.getMap('fields').get('summary')).toBeUndefined()
+    expect(document.getMap('fields').get('description')).toBeUndefined()
 
     await session.apply({ files: { attachments: { add: [B], names: { [B]: 'Chart' } } } })
     expect(liveFileNames(document)).toEqual({ [B]: 'Chart' })
@@ -876,7 +876,7 @@ describe('openAgentSession', () => {
     const before = Y.encodeStateAsUpdate(document)
 
     await expect(session.apply({
-      fields: { summary: 'would have been written' },
+      fields: { description: 'would have been written' },
       blocks: [{ id: 'b-1', expect: 'deadbeef0000', markdown: 'rewritten' }],
     })).rejects.toThrow(StaleBlockError)
 

@@ -64,7 +64,7 @@ describe('publishWorkingCopy', () => {
 
 describe('publishedContent', () => {
   const SPECS: FieldSpec[] = [
-    { key: 'summary', name: 'field_kb_summary', label: 'Summary', type: 'string' } as FieldSpec,
+    { key: 'description', name: 'field_kb_description', label: 'Description', type: 'string' } as FieldSpec,
   ]
 
   const LIVE_CHANGED = 1785000000
@@ -88,11 +88,11 @@ describe('publishedContent', () => {
     return stubFetch({
       // Matched before the canonical read — its URL contains that one.
       '/ce-api/node/7/latest': cePage(
-        { title: 'Draft title', body: 'draft body', changed: DRAFT_CHANGED, summary: 'draft summary' },
+        { title: 'Draft title', body: 'draft body', changed: DRAFT_CHANGED, description: 'draft description' },
         ['Edit'],
       ),
       '/ce-api/node/7': cePage(
-        { title: 'Live title', body: 'live body', changed: LIVE_CHANGED, summary: 'live summary' },
+        { title: 'Live title', body: 'live body', changed: LIVE_CHANGED, description: 'live description' },
         ['Edit', 'Latest version'],
       ),
     })
@@ -117,14 +117,14 @@ describe('publishedContent', () => {
 
     expect(content.payload.attributes).toMatchObject({
       title: 'Live title',
-      field_kb_summary: 'live summary',
+      field_kb_description: 'live description',
     })
   })
 
   it('asks for no working copy where the page carries no draft to read', async () => {
     const calls = stubFetch({
       '/ce-api/node/7': cePage(
-        { title: 'Live title', body: 'live body', changed: LIVE_CHANGED, summary: 'live summary' },
+        { title: 'Live title', body: 'live body', changed: LIVE_CHANGED, description: 'live description' },
         ['Edit'],
       ),
     })

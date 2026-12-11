@@ -4,7 +4,7 @@ import { stubFetch } from '../test-support/h3'
 
 const SCHEMA = {
   properties: {
-    summary: { type: 'string', 'x-field-name': 'field_kb_summary' },
+    description: { type: 'string', 'x-field-name': 'field_kb_description' },
     owner: {
       type: 'object',
       'x-entity-reference': { entity_type: 'user' },
@@ -35,7 +35,7 @@ describe('createFieldSource', () => {
     stubFetch({ '/openkb/schema': { body: SCHEMA } })
 
     expect(await createFieldSource('http://drupal.test/').fetchSpecs()).toEqual([
-      { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+      { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
       { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
     ])
   })

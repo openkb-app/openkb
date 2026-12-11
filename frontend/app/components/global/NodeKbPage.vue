@@ -41,7 +41,7 @@ const props = defineProps<{
   path?: string
   /** The moderation state of the revision shown. */
   moderationState?: string
-  summary?: string
+  description?: string
   changed?: string | number
   owner?: CeEntityReference
   tags?: CeEntityReference[]
@@ -216,7 +216,7 @@ function editBlockAt(event: MouseEvent): void {
 const body = computed(() => liftTitleBlockId(props.bodyTree ?? []))
 const fences = computed(() => readFences(body.value.nodes))
 provide(readFencesKey, () => fences.value)
-const summary = computed(() => props.summary?.trim() || undefined)
+const description = computed(() => props.description?.trim() || undefined)
 
 /**
  * A frontmatter field as the live Details form holds it, or undefined outside
@@ -553,7 +553,7 @@ useHead(() => ({
 
       <div class="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
         <article class="min-w-0">
-          <!-- A print render shows title, print line, summary, body and
+          <!-- A print render shows title, print line, description, body and
                attachments. -->
           <ViewPageMetaStrip
             class="print:hidden"
@@ -606,8 +606,8 @@ useHead(() => ({
 
           <NodeRevisionNotice v-if="revision" :revision="revision" class="print:hidden" />
 
-          <p v-if="summary" class="mb-5 max-w-[60ch] text-[15px] leading-relaxed text-muted">
-            {{ summary }}
+          <p v-if="description" class="mb-5 max-w-[60ch] text-[15px] leading-relaxed text-muted">
+            {{ description }}
           </p>
 
           <ViewPageAuthorMeta

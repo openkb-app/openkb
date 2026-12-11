@@ -41,7 +41,7 @@ describe('updateFields', () => {
     const updateFields = (await client.listTools()).tools.find(t => t.name === 'updateFields')!
     const fields = (updateFields.inputSchema as Record<string, any>).properties.fields
     // Writable keys track the form display — no field list in the tool.
-    expect(Object.keys(fields.properties).sort()).toEqual(['owner', 'summary'])
+    expect(Object.keys(fields.properties).sort()).toEqual(['description', 'owner'])
   })
 
   it('updateFields keeps the shapes Drupal accepts and drops the widget rendering details', async () => {
@@ -53,8 +53,8 @@ describe('updateFields', () => {
     // Form concerns — rows, placeholders, autocomplete match limits — stay
     // server-side; nothing an agent writes with is lost.
     expect(JSON.stringify(fields)).not.toContain('x-widget')
-    expect(fields.properties.summary).toEqual({ type: 'string', 'x-field-name': 'field_kb_summary' })
-    expect(fields.required).toEqual(['summary'])
+    expect(fields.properties.description).toEqual({ type: 'string', 'x-field-name': 'field_kb_description' })
+    expect(fields.required).toEqual(['description'])
 
     // And the same schema feeds the read tool's projection, so neither payload
     // carries the hints.
@@ -67,19 +67,19 @@ describe('updateFields', () => {
     const { client } = await connect()
     const res = await client.callTool({
       name: 'updateFields',
-      arguments: { path: 'intro', fields: { summary: 'A new summary.' } },
+      arguments: { path: 'intro', fields: { description: 'A new description.' } },
     })
 
     expect(res.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { fields: { summary: 'A new summary.' } },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { fields: { description: 'A new description.' } },
     )
     expect(res.structuredContent).toEqual({
       ok: true,
       nid: 7,
       entry: 'started',
       observers: 0,
-      applied: { fields: ['summary'], blocks: {} },
+      applied: { fields: ['description'], blocks: {} },
     })
   })
 
@@ -202,17 +202,17 @@ describe('updateFields', () => {
   })
 
   it('a rejected value comes back as a structured per-field refusal', async () => {
-    routeAgentEdit.mockRejectedValue(new AgentOpsError({ summary: ['Too long.'] }))
+    routeAgentEdit.mockRejectedValue(new AgentOpsError({ description: ['Too long.'] }))
     const { client } = await connect()
     const res = await client.callTool({
       name: 'updateFields',
-      arguments: { path: 'intro', fields: { summary: 'x'.repeat(500) } },
+      arguments: { path: 'intro', fields: { description: 'x'.repeat(500) } },
     })
 
     expect(res.isError).toBe(true)
     // Structured, not prose: the agent can act on the per-field messages, and
     // the client validates them against the tool's declared output schema.
-    expect(res.structuredContent).toMatchObject({ ok: false, errors: { summary: ['Too long.'] } })
+    expect(res.structuredContent).toMatchObject({ ok: false, errors: { description: ['Too long.'] } })
     expect(firstText(res)).toContain('nothing was written')
   })
 

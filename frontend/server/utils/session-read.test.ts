@@ -18,7 +18,7 @@ const useHocuspocus = vi.fn(() => ({ documents }))
 vi.mock('./hocuspocus', () => ({ useHocuspocus: () => useHocuspocus() }))
 
 const SPECS: FieldSpec[] = [
-  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
 ]
 
@@ -43,14 +43,14 @@ describe('liveContent', () => {
   it('serializes the open document as a commit would write it', async () => {
     documents.clear()
     const doc = docWithText('Typed but not checkpointed.')
-    doc.getMap('fields').set('summary', 'Live summary.')
+    doc.getMap('fields').set('description', 'Live description.')
     documents.set('node:7', doc)
 
     const live = await liveContent(7)
     expect(live?.body.trim()).toBe('Typed but not checkpointed.')
     // Only the exposed keys, and only the ones the document actually carries —
     // a key it lacks must stay the revision's, not become null.
-    expect(live?.fields).toEqual({ summary: 'Live summary.' })
+    expect(live?.fields).toEqual({ description: 'Live description.' })
   })
 
   it('tells edits no checkpoint wrote from a body Drupal holds', async () => {
@@ -68,11 +68,11 @@ describe('liveContent', () => {
     const doc = docWithText('Checkpointed.')
     documents.set('node:7', doc)
     doc.getMap('_meta').set('last_commit_hash', contentHash((await liveContent(7))!.body))
-    doc.getMap('_meta').set('fields_baseline', { summary: 'Committed summary.' })
-    doc.getMap('fields').set('summary', 'Committed summary.')
+    doc.getMap('_meta').set('fields_baseline', { description: 'Committed description.' })
+    doc.getMap('fields').set('description', 'Committed description.')
     expect((await liveContent(7))?.uncommitted).toBe(false)
 
-    doc.getMap('fields').set('summary', 'Edited summary.')
+    doc.getMap('fields').set('description', 'Edited description.')
     expect((await liveContent(7))?.uncommitted).toBe(true)
   })
 

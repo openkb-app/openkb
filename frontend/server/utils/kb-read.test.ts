@@ -67,7 +67,7 @@ vi.mock('./moderation', () => ({
 
 const SPECS = fieldSpecs({
   properties: {
-    summary: { type: 'string', 'x-field-name': 'field_kb_summary' },
+    description: { type: 'string', 'x-field-name': 'field_kb_description' },
     tags: {
       type: 'array',
       items: { type: 'object', 'x-entity-reference': { entity_type: 'taxonomy_term' } },
@@ -93,7 +93,7 @@ const CE_PAGE = {
   },
   props: {
     title: 'Getting started',
-    summary: 'An abstract.',
+    description: 'An abstract.',
     tags: [{ uuid: 't-1', label: 'platform' }],
   },
   canEdit: false,
@@ -136,8 +136,8 @@ describe('getKbPage', () => {
     expect(page).toEqual({
       path: '/team-wiki/getting-started',
       title: 'Getting started',
-      frontmatter: { summary: 'An abstract.', tags: [{ id: 't-1', label: 'platform' }] },
-      markdown: expect.stringContaining('summary: An abstract.'),
+      frontmatter: { description: 'An abstract.', tags: [{ id: 't-1', label: 'platform' }] },
+      markdown: expect.stringContaining('description: An abstract.'),
       // What an updateBlocks op sends back as `expect` (OKB-164).
       versions: { 'b-1': expect.stringMatching(/^[0-9a-f]{12}$/) },
     })
@@ -150,14 +150,14 @@ describe('getKbPage', () => {
     const editable = { ...CE_PAGE, canEdit: true }
     fetchCePage.mockResolvedValue(editable)
     fetchCeWorkingCopy.mockResolvedValue(
-      workingCopy({ body: 'Draft body.' }, { summary: 'Draft abstract.', tags: [] }),
+      workingCopy({ body: 'Draft body.' }, { description: 'Draft abstract.', tags: [] }),
     )
 
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy' })
 
     expect(page).toMatchObject({
       markdown: expect.stringContaining('Draft body.'),
-      frontmatter: { summary: 'Draft abstract.', tags: [] },
+      frontmatter: { description: 'Draft abstract.', tags: [] },
     })
     // The path read is handed over, so the live revision is not fetched twice.
     expect(fetchCeWorkingCopy).toHaveBeenCalledWith({}, 7, editable)
@@ -184,7 +184,7 @@ describe('getKbPage', () => {
     // caller's own Bearer would be refused where the collab server's is not.
     fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
     fetchCeWorkingCopy.mockResolvedValue(
-      workingCopy({ body: 'Draft body.' }, { summary: 'Draft.', tags: [] }),
+      workingCopy({ body: 'Draft body.' }, { description: 'Draft.', tags: [] }),
     )
     liveThreads.mockResolvedValue(null)
     fetchInlineComments.mockResolvedValue({ messages: [] })
@@ -203,7 +203,7 @@ describe('getKbPage', () => {
   it('raises a failed conversation read rather than reporting no threads', async () => {
     fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
     fetchCeWorkingCopy.mockResolvedValue(
-      workingCopy({ body: 'Draft body.' }, { summary: 'Draft.', tags: [] }),
+      workingCopy({ body: 'Draft body.' }, { description: 'Draft.', tags: [] }),
     )
     liveThreads.mockResolvedValue(null)
     fetchInlineComments.mockRejectedValue(Object.assign(new Error('Boom'), { statusCode: 500 }))
@@ -217,15 +217,15 @@ describe('getKbPage', () => {
   it('lets an open collab session speak for the working copy', async () => {
     fetchCePage.mockResolvedValue({ ...CE_PAGE, canEdit: true })
     fetchCeWorkingCopy.mockResolvedValue(
-      workingCopy({ body: 'Committed draft.' }, { summary: 'Committed.', tags: [] }),
+      workingCopy({ body: 'Committed draft.' }, { description: 'Committed.', tags: [] }),
     )
-    liveContent.mockResolvedValue({ body: 'Live body.', fields: { summary: 'Live.' } })
+    liveContent.mockResolvedValue({ body: 'Live body.', fields: { description: 'Live.' } })
 
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy' })
 
     expect(page).toMatchObject({
       markdown: expect.stringContaining('Live body.'),
-      frontmatter: { summary: 'Live.' },
+      frontmatter: { description: 'Live.' },
     })
   })
 
@@ -279,7 +279,7 @@ describe('getKbPage', () => {
     // The draft address and `getPageForEditing` are the editing surfaces'
     // reads. A reader is refused rather than served the published body under
     // a draft address, and nothing is read on their behalf.
-    liveContent.mockResolvedValue({ body: 'Live body.', fields: { summary: 'Live.' } })
+    liveContent.mockResolvedValue({ body: 'Live body.', fields: { description: 'Live.' } })
 
     await expect(getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy' }))
       .rejects.toMatchObject({ statusCode: 403 })

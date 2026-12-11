@@ -304,7 +304,7 @@ describe('seedFromDrupal', () => {
 describe('seedFromDrupal — fields lane', () => {
   const drupalFields = {
     title: 'Getting started',
-    summary: 'One paragraph.',
+    description: 'One paragraph.',
     owner: { id: 'uuid-marta', label: 'Marta Vogel' },
     tags: [{ id: 'uuid-search', label: 'search' }],
   }
@@ -331,11 +331,11 @@ describe('seedFromDrupal — fields lane', () => {
     const meta = doc.getMap('_meta')
     meta.set('drupal_changed', 100)
     meta.set('last_commit_hash', contentHash(await markdownFor(doc)))
-    doc.getMap('fields').set('summary', 'what the previous session left')
+    doc.getMap('fields').set('description', 'what the previous session left')
 
     await seedFromDrupal('node:1', doc, fieldDeps(100, await markdownFor(doc), drupalFields))
 
-    expect(doc.getMap('fields').get('summary')).toBe('One paragraph.')
+    expect(doc.getMap('fields').get('description')).toBe('One paragraph.')
     expect(fieldsBaseline(doc)).toEqual(drupalFields)
   })
 
@@ -345,10 +345,10 @@ describe('seedFromDrupal — fields lane', () => {
     let updates = 0
     doc.getMap('fields').observe(() => { updates += 1 })
 
-    await seedFromDrupal('node:1', doc, fieldDeps(100, 'hello\n', { ...drupalFields, summary: 'Rewritten.' }))
+    await seedFromDrupal('node:1', doc, fieldDeps(100, 'hello\n', { ...drupalFields, description: 'Rewritten.' }))
 
     expect(updates).toBe(1)
-    expect(doc.getMap('fields').get('summary')).toBe('Rewritten.')
+    expect(doc.getMap('fields').get('description')).toBe('Rewritten.')
     expect(doc.getMap('fields').get('owner')).toEqual(drupalFields.owner)
   })
 
@@ -376,7 +376,7 @@ describe('seedFromDrupal — fields lane', () => {
     const outcome = await seedFromDrupal('node:1', doc, fieldDeps(200, 'fresh\n', null))
 
     expect(outcome).toBe('reset')
-    expect(doc.getMap('fields').get('summary')).toBe('One paragraph.')
+    expect(doc.getMap('fields').get('description')).toBe('One paragraph.')
     expect(fieldsBaseline(doc)).toEqual(drupalFields)
   })
 

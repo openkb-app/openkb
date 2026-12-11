@@ -267,7 +267,7 @@ describe('okfTrust', () => {
 describe('okfFrontmatter', () => {
   const specs: FieldSpec[] = [
     { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
-    { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+    { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
     { key: 'owner', name: 'field_kb_owner', multiple: true, reference: true, entityType: 'user' },
     { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term' },
   ]
@@ -275,7 +275,7 @@ describe('okfFrontmatter', () => {
   it('maps the fields to OKF keys, references to their labels, the rest to extension keys', () => {
     const values = {
       type: 'guide',
-      summary: 'How to start.',
+      description: 'How to start.',
       owner: [{ id: 'u-1', label: 'Ada' }],
       tags: [{ id: 't-1', label: 'onboarding' }, { id: 't-2', label: 'basics' }],
     }
@@ -291,7 +291,7 @@ describe('okfFrontmatter', () => {
   })
 
   it('falls back to a type, and leaves empty fields out', () => {
-    expect(okfFrontmatter('Notes', specs, { type: null, summary: '', owner: [], tags: [] }, 'archived')).toEqual({
+    expect(okfFrontmatter('Notes', specs, { type: null, description: '', owner: [], tags: [] }, 'archived')).toEqual({
       type: 'Page',
       title: 'Notes',
       status: 'deprecated',

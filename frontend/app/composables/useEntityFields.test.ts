@@ -73,14 +73,14 @@ function fieldsOf(ydoc: Y.Doc, provider?: Ref<HocuspocusProvider | null>) {
 describe('useEntityFields', () => {
   it('exposes the server-seeded map, no field names of its own', () => {
     const ydoc = new Y.Doc()
-    ydoc.getMap('fields').set('summary', 'seeded from Drupal')
+    ydoc.getMap('fields').set('description', 'seeded from Drupal')
     ydoc.getMap('fields').set('owner', { id: 'uuid-marta', label: 'Marta Vogel' })
 
     const { fields, seeded } = fieldsOf(ydoc)
 
     expect(seeded.value).toBe(true)
     expect(fields.value).toEqual({
-      summary: 'seeded from Drupal',
+      description: 'seeded from Drupal',
       owner: { id: 'uuid-marta', label: 'Marta Vogel' },
     })
   })
@@ -91,59 +91,59 @@ describe('useEntityFields', () => {
 
   it('writes through to the Y.Map and reflects remote writes back', async () => {
     const ydoc = new Y.Doc()
-    ydoc.getMap('fields').set('summary', 'first')
+    ydoc.getMap('fields').set('description', 'first')
     const { fields, field } = fieldsOf(ydoc)
 
-    field('summary').value = 'typed locally'
-    expect(ydoc.getMap('fields').get('summary')).toBe('typed locally')
+    field('description').value = 'typed locally'
+    expect(ydoc.getMap('fields').get('description')).toBe('typed locally')
 
-    ydoc.getMap('fields').set('summary', 'from a peer')
+    ydoc.getMap('fields').set('description', 'from a peer')
     await nextTick()
-    expect(fields.value.summary).toBe('from a peer')
-    expect(field('summary').value).toBe('from a peer')
+    expect(fields.value.description).toBe('from a peer')
+    expect(field('description').value).toBe('from a peer')
   })
 
   it('does not re-broadcast a value it just received', async () => {
     const ydoc = new Y.Doc()
-    ydoc.getMap('fields').set('summary', 'x')
+    ydoc.getMap('fields').set('description', 'x')
     const { field } = fieldsOf(ydoc)
     let updates = 0
     ydoc.getMap('fields').observe(() => { updates += 1 })
 
-    field('summary').value = 'x'
+    field('description').value = 'x'
 
     expect(updates).toBe(0)
   })
 
   it('two peers editing different fields both survive', async () => {
     const [docA, docB] = connectedDocs()
-    docA.getMap('fields').set('summary', 'seed')
+    docA.getMap('fields').set('description', 'seed')
     docA.getMap('fields').set('type', 'article')
     const a = fieldsOf(docA)
     const b = fieldsOf(docB)
 
-    a.field('summary').value = 'written by A'
+    a.field('description').value = 'written by A'
     b.field('type').value = 'adr'
     await nextTick()
 
     for (const peer of [a, b]) {
-      expect(peer.fields.value.summary).toBe('written by A')
+      expect(peer.fields.value.description).toBe('written by A')
       expect(peer.fields.value.type).toBe('adr')
     }
   })
 
   it('two peers editing the same field converge last-writer-wins', async () => {
     const [docA, docB] = connectedDocs()
-    docA.getMap('fields').set('summary', 'seed')
+    docA.getMap('fields').set('description', 'seed')
     const a = fieldsOf(docA)
     const b = fieldsOf(docB)
 
-    a.field('summary').value = 'A wrote first'
-    b.field('summary').value = 'B wrote last'
+    a.field('description').value = 'A wrote first'
+    b.field('description').value = 'B wrote last'
     await nextTick()
 
-    expect(a.fields.value.summary).toBe(b.fields.value.summary)
-    expect(b.fields.value.summary).toBe('B wrote last')
+    expect(a.fields.value.description).toBe(b.fields.value.description)
+    expect(b.fields.value.description).toBe('B wrote last')
   })
 
   it('a multi-value field merges whole, never item by item', async () => {
@@ -164,11 +164,11 @@ describe('useEntityFields', () => {
     const { focusField } = fieldsOf(new Y.Doc(), providerRef(awareness))
     await nextTick()
 
-    focusField('summary')
+    focusField('description')
 
     expect(awareness.getStates().get(1)).toEqual({
       user: { name: 'You', color: '#0ea5e9' },
-      editingField: 'summary',
+      editingField: 'description',
     })
   })
 
@@ -176,15 +176,15 @@ describe('useEntityFields', () => {
     const awareness = fakeAwareness(1)
     const { peersByField, focusField } = fieldsOf(new Y.Doc(), providerRef(awareness))
     await nextTick()
-    focusField('summary')
+    focusField('description')
 
-    awareness.setPeerState(2, { user: { name: 'Marta', color: '#f00' }, editingField: 'summary' })
+    awareness.setPeerState(2, { user: { name: 'Marta', color: '#f00' }, editingField: 'description' })
     awareness.setPeerState(3, { user: { name: 'Jo', color: '#0f0' }, editingField: 'tags' })
     awareness.setPeerState(4, { user: { name: 'Idle', color: '#00f' } })
 
-    expect(peersByField.value.summary).toEqual([{ clientId: 2, name: 'Marta', color: '#f00' }])
+    expect(peersByField.value.description).toEqual([{ clientId: 2, name: 'Marta', color: '#f00' }])
     expect(peersByField.value.tags).toEqual([{ clientId: 3, name: 'Jo', color: '#0f0' }])
-    expect(Object.keys(peersByField.value)).toEqual(['summary', 'tags'])
+    expect(Object.keys(peersByField.value)).toEqual(['description', 'tags'])
   })
 
   it('stops announcing the focused field when the editor unmounts', async () => {
@@ -194,7 +194,7 @@ describe('useEntityFields', () => {
       provider: providerRef(awareness),
     }))
     await nextTick()
-    result.focusField('summary')
+    result.focusField('description')
 
     unmount()
 

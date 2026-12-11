@@ -112,7 +112,7 @@ export const EVENT = {
 } as unknown as H3Event
 
 export const SPECS = [
-  { key: 'summary', name: 'field_kb_summary', multiple: false, reference: false },
+  { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
 ]
 
@@ -120,16 +120,16 @@ export const APPLIED = {
   nid: 7,
   entry: 'started',
   observers: 0,
-  applied: { fields: ['summary'], blocks: {}, written: {}, unchanged: [], removed: [] },
+  applied: { fields: ['description'], blocks: {}, written: {}, unchanged: [], removed: [] },
 }
 
 export const SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
   properties: {
-    summary: {
+    description: {
       type: 'string',
-      'x-field-name': 'field_kb_summary',
+      'x-field-name': 'field_kb_description',
       'x-widget': { type: 'string_textarea', settings: { rows: 3, placeholder: 'One-paragraph abstract.' } },
     },
     owner: {
@@ -138,7 +138,7 @@ export const SCHEMA = {
       'x-widget': { type: 'entity_reference_autocomplete', settings: { match_limit: 10, size: 60 } },
     },
   },
-  required: ['summary'],
+  required: ['description'],
   additionalProperties: false,
 }
 
@@ -146,7 +146,7 @@ export const SCHEMA = {
 export const PAGE = {
   path: 'intro',
   title: 'Intro',
-  frontmatter: { summary: 'An abstract.', owner: null },
+  frontmatter: { description: 'An abstract.', owner: null },
   markdown: '---\nsummary: An abstract.\nowner: null\n---\n\n# Intro {#b-1}',
   versions: { 'b-1': '05b561c1ae22' },
 }
