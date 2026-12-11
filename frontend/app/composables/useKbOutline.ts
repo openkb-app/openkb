@@ -29,6 +29,9 @@ const shown = shallowRef<KbSpaceDetail | null>(null)
  * - The page's own space, where the page named it for this path.
  * - Else the first path segment, page aliases nesting under their space's,
  *   when it is one of the listed spaces; an empty list checks nothing.
+ * - Else the space the last page named, when that page's path shares the
+ *   route's first segment: pages under a prefix that is not a space slug keep
+ *   their space while the next page loads.
  * - None off the page and space routes.
  */
 export function spaceSlugOf(
@@ -38,9 +41,15 @@ export function spaceSlugOf(
 ): string | null {
   if (route.name !== 'slug') return null
   if (pageSpace?.path === route.path) return pageSpace.slug
-  const segment = route.path.split('/')[1] || null
-  if (segment && listed.length && !listed.some(space => space.slug === segment)) return null
-  return segment
+  const segment = firstSegment(route.path)
+  if (!segment || !listed.length || listed.some(space => space.slug === segment)) return segment
+  if (pageSpace && firstSegment(pageSpace.path) === segment) return pageSpace.slug
+  return null
+}
+
+/** The first segment of a path, or null for the root. */
+function firstSegment(path: string): string | null {
+  return path.split('/')[1] || null
 }
 
 /**

@@ -243,6 +243,15 @@ describe('the space of a route', () => {
     expect(spaceSlugOf({ name: 'slug', path: '/general/a' }, null, [{ slug: 'general' }])).toBe('general')
   })
 
+  it('keeps the named space for pages under the same unlisted prefix', () => {
+    const listed = [{ slug: 'lupus-decoupled-docs' }]
+    const named = { path: '/lupus-decoupled/drupal', slug: 'lupus-decoupled-docs' }
+    expect(spaceSlugOf({ name: 'slug', path: '/lupus-decoupled/drupal/blocks' }, named, listed)).toBe('lupus-decoupled-docs')
+    expect(spaceSlugOf({ name: 'slug', path: '/user/2' }, named, listed)).toBeNull()
+    expect(spaceSlugOf({ name: 'slug', path: '/lupus-decoupled-docs' }, named, listed)).toBe('lupus-decoupled-docs')
+    expect(spaceSlugOf({ name: 'slug', path: '/lupus-decoupled/x' }, { path: '/lupus-decoupled/x', slug: 'other' }, listed)).toBe('other')
+  })
+
   it('is none off the page route', () => {
     expect(spaceSlugOf({ name: 'index', path: '/' }, null)).toBeNull()
     expect(spaceSlugOf({ name: 'search', path: '/search' }, null)).toBeNull()
