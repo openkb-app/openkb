@@ -86,7 +86,7 @@ default:
 
         ## Revoking a client {#b-7117e546}
 
-        On "Agents & API clients", click "Revoke" next to the client and confirm. Its tokens stop working. The row stays, marked "Revoked", so that what it wrote keeps its attribution. {#b-67db634d}
+        On "Agents & API clients", click "Revoke" next to the client and confirm. Its tokens stop working. The row stays, marked "Revoked", so that what it wrote keeps its attribution. Its name is free again: a client you connect next can take it. {#b-67db634d}
 
         ## Related topics {#b-b47b6c82}
 

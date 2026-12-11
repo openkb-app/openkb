@@ -85,7 +85,7 @@ display:
       access:
         type: perm
         options:
-          perm: 'administer openkb_space'
+          perm: 'manage all spaces'
       cache:
         type: tag
       empty:
@@ -186,6 +186,8 @@ display:
         type: fields
       query:
         type: views_query
+        options:
+          disable_sql_rewrite: true
       display_extenders: {  }
     cache_metadata:
       max-age: -1

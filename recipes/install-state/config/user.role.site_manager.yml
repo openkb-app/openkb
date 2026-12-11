@@ -5,6 +5,8 @@ dependencies:
     - administerusersbyrole
     - ai
     - navigation
+    - node
+    - openkb_space
     - system
 id: site_manager
 label: 'Site manager'
@@ -12,6 +14,7 @@ weight: 5
 is_admin: false
 permissions:
   - 'access administration pages'
+  - 'access content overview'
   - 'access navigation'
   - 'access site reports'
   - 'access users overview'
@@ -20,6 +23,7 @@ permissions:
   - 'cancel users by role'
   - 'create users'
   - 'edit users by role'
+  - 'manage all spaces'
   - 'role-assign users by role'
   - 'select account cancellation method'
   - 'view the administration theme'
