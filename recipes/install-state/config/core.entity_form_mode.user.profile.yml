@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - user
+id: user.profile
+label: 'Profile screen'
+description: 'The account form in the frontend: username, password and picture.'
+targetEntityType: user
+cache: true

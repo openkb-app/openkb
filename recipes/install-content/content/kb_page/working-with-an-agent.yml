@@ -85,6 +85,8 @@ default:
 
         An agent that was not connected finds the thread later: mention it, and it reads the thread with `tool_api__list_assignments` on its next connection. {#b-90d3c906}
 
+        Ask the agent to name a person, for example "make Oliver the owner of this decision": it finds the account with `tool_api__find_users`, which answers the names and user IDs you could pick yourself, nothing else. {#b-58e1abc2}
+
         ## Related topics {#b-2eec5673}
 
         ::block{#b-25f2c4e1}

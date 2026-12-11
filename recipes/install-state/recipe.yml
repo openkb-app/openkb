@@ -34,6 +34,7 @@ install:
   - easy_email_theme
   - editor
   - field
+  - field_group
   - field_ui
   - file
   - filter
@@ -96,6 +97,7 @@ install:
   - path_alias
   - pathauto
   - redirect
+  - redis
   - rest
   - rest_menu_items
   - search_api
@@ -438,6 +440,7 @@ config:
     user.role.site_manager:
       grantPermissions:
         - 'access administration pages'
+        - 'access content overview'
         - 'access navigation'
         - 'access site reports'
         - 'access users overview'
@@ -446,6 +449,7 @@ config:
         - 'cancel users by role'
         - 'create users'
         - 'edit users by role'
+        - 'manage all spaces'
         - 'role-assign users by role'
         - 'select account cancellation method'
         - 'view the administration theme'

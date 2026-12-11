@@ -6,7 +6,63 @@ dependencies:
     - field.field.openkb_space.openkb_space.field_kb_agent_review
     - field.field.openkb_space.openkb_space.field_kb_moderation
   module:
+    - field_group
     - openkb_space
+third_party_settings:
+  field_group:
+    group_access:
+      children:
+        - read_access
+        - managers
+        - members
+        - viewers
+      label: Access
+      region: content
+      parent_name: ''
+      weight: 10
+      format_type: details
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        open: true
+        description: ''
+        required_fields: true
+    group_review:
+      children:
+        - field_kb_moderation
+        - field_kb_agent_review
+      label: Review
+      region: content
+      parent_name: ''
+      weight: 20
+      format_type: details
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        open: true
+        description: ''
+        required_fields: true
+    group_record:
+      children:
+        - uid
+        - created
+      label: Record
+      region: content
+      parent_name: ''
+      weight: 30
+      format_type: details
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        open: false
+        description: ''
+        required_fields: true
 id: openkb_space.openkb_space.default
 targetEntityType: openkb_space
 bundle: openkb_space
@@ -70,7 +126,7 @@ content:
     third_party_settings: {  }
   read_access:
     type: options_select
-    weight: 20
+    weight: 9
     region: content
     settings: {  }
     third_party_settings: {  }
