@@ -117,14 +117,17 @@ export const WRITE_OUTPUT_SCHEMA: JsonSchema = {
         'Whether your session found a live editing session and joined it, or '
         + 'started one because nobody had the page open. It describes the '
         + 'session, which outlives this call, so later writes on it keep '
-        + 'reporting what it found when it opened.',
+        + 'reporting what it found when it opened. While you keep working you '
+        + 'stay in the page as a peer: the blocks your last write touched show as '
+        + 'yours to whoever has the page open. That reserves nothing.',
     },
     observers: {
       type: 'integer',
       description:
         'Humans connected to the document in a browser while the write was '
         + 'applied. Never counts you, and can be zero while you are still in the '
-        + 'page — an agent session outlives the humans in the room.',
+        + 'page — an agent session outlives the humans in the room. Above zero, '
+        + 'keep edits small and expect blocks to move under you.',
     },
     applied: {
       type: 'object',
