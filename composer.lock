@@ -2918,8 +2918,7 @@
             "homepage": "https://www.drupal.org/project/custom_elements",
             "support": {
                 "source": "https://git.drupalcode.org/project/custom_elements"
-            },
-            "published-time": "2026-11-13T16:02:17+00:00"
+            }
         },
         {
             "name": "drupal/easy_email",
@@ -3210,6 +3209,86 @@
                 "source": "https://git.drupalcode.org/project/easy_email_types_default"
             },
             "time": "2025-06-16T14:10:36+00:00"
+        },
+        {
+            "name": "drupal/field_group",
+            "version": "4.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://git.drupalcode.org/project/field_group.git",
+                "reference": "4.0.0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://ftp.drupal.org/files/projects/field_group-4.0.0.zip",
+                "reference": "4.0.0",
+                "shasum": "d3ff81d8a64b6ac392989b668cfa417be5101642"
+            },
+            "require": {
+                "drupal/core": "^10.3 || ^11"
+            },
+            "require-dev": {
+                "drupal/jquery_ui_accordion": "*"
+            },
+            "type": "drupal-module",
+            "extra": {
+                "drupal": {
+                    "version": "4.0.0",
+                    "datestamp": "1745478894",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "anybody",
+                    "homepage": "https://www.drupal.org/user/291091"
+                },
+                {
+                    "name": "grevil",
+                    "homepage": "https://www.drupal.org/user/3668491"
+                },
+                {
+                    "name": "hydra",
+                    "homepage": "https://www.drupal.org/user/647364"
+                },
+                {
+                    "name": "joevagyok",
+                    "homepage": "https://www.drupal.org/user/2876343"
+                },
+                {
+                    "name": "jyve",
+                    "homepage": "https://www.drupal.org/user/591438"
+                },
+                {
+                    "name": "nils.destoop",
+                    "homepage": "https://www.drupal.org/user/361625"
+                },
+                {
+                    "name": "Stalski",
+                    "homepage": "https://www.drupal.org/user/322618"
+                },
+                {
+                    "name": "swentel",
+                    "homepage": "https://www.drupal.org/user/107403"
+                }
+            ],
+            "description": "Provides the field_group module.",
+            "homepage": "https://www.drupal.org/project/field_group",
+            "keywords": [
+                "Content editing experience",
+                "Minimally maintained"
+            ],
+            "support": {
+                "source": "https://git.drupalcode.org/project/field_group",
+                "issues": "https://www.drupal.org/project/issues/field_group"
+            }
         },
         {
             "name": "drupal/field_validation",
@@ -4437,7 +4516,7 @@
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/openkb.git",
-                "reference": "6faecdd605a9c93f33b5e1fba3a743f935a87bf3"
+                "reference": "1165dd517e2dfd219869aa62232295ab3df0be03"
             },
             "require": {
                 "drupal/ai": "^1.5.3",
@@ -4446,6 +4525,7 @@
                 "drupal/custom_elements": "^3.5.0",
                 "drupal/easy_email": "^3.0.10",
                 "drupal/easy_email_theme": "^1.2.0",
+                "drupal/field_group": "^4.0.0",
                 "drupal/jsonapi_role_access": "^2.0.2",
                 "drupal/key": "^1.22.0",
                 "drupal/lupus_ce_renderer": "^2.8.1",
@@ -4523,7 +4603,7 @@
             "support": {
                 "source": "https://github.com/openkb-app/openkb"
             },
-            "time": "2026-12-10T20:54:36+00:00"
+            "time": "2026-12-11T08:02:45+00:00"
         },
         {
             "name": "drupal/pathauto",
@@ -4726,8 +4806,7 @@
             ],
             "support": {
                 "source": "https://git.drupalcode.org/project/redis"
-            },
-            "published-time": "2025-11-09T11:47:21+00:00"
+            }
         },
         {
             "name": "drupal/rest_menu_items",
@@ -5059,8 +5138,7 @@
             ],
             "support": {
                 "source": "https://git.drupalcode.org/project/simple_oauth"
-            },
-            "published-time": "2026-11-25T14:03:09+00:00"
+            }
         },
         {
             "name": "drupal/symfony_mailer_lite",
@@ -6052,8 +6130,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T17:25:01+00:00",
-            "published-time": "2026-12-10T17:25:51+00:00"
+            "time": "2026-12-10T17:25:01+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -6137,8 +6214,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-21T03:45:23+00:00",
-            "published-time": "2026-11-21T03:46:19+00:00"
+            "time": "2026-11-21T03:45:23+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
@@ -6257,8 +6333,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-06T00:13:21+00:00",
-            "published-time": "2026-12-06T00:14:32+00:00"
+            "time": "2026-12-06T00:13:21+00:00"
         },
         {
             "name": "html2text/html2text",
