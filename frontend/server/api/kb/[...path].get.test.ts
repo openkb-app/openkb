@@ -23,8 +23,10 @@ vi.mock('../../utils/drupal', () => ({
 }))
 
 const exportPageHtml = vi.fn()
+const exportPageOkf = vi.fn()
 vi.mock('../../utils/page-export', () => ({
   exportPageHtml: (...a: unknown[]) => exportPageHtml(...a),
+  exportPageOkf: (...a: unknown[]) => exportPageOkf(...a),
 }))
 
 const liveContent = vi.fn()
@@ -53,6 +55,7 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
     liveContent.mockReset().mockReturnValue(null)
     exportPageHtml.mockReset().mockResolvedValue('<!DOCTYPE html>')
+    exportPageOkf.mockReset().mockResolvedValue('---\ntype: guide\n---\n')
   })
 
   it('404s when the page is missing', async () => {
@@ -148,5 +151,12 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     const slugged = event('team-wiki/draft.html')
     await handler(slugged)
     expect(exportPageHtml).toHaveBeenCalledWith(slugged, 'team-wiki/draft', 'default')
+  })
+
+  it('.okf.md → the OKF markdown of the published page', async () => {
+    const ev = event('team-wiki/getting-started.okf.md')
+    expect(await handler(ev)).toBe('---\ntype: guide\n---\n')
+    expect(exportPageOkf).toHaveBeenCalledWith(ev, 'team-wiki/getting-started')
+    expect(fetchCePage).not.toHaveBeenCalled()
   })
 })

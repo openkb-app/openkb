@@ -1,10 +1,9 @@
 /**
- * Puts a page's `.md` projection on the clipboard — the frontmatter block
- * and the comark body, exactly the bytes `GET /api/kb/<path>.md` serves.
+ * Puts the bytes a page's Markdown address serves on the clipboard, the
+ * frontmatter block included.
  *
- * The endpoint is the source, never the rendered DOM, so a reader's paste and
- * an agent's `tool_api__get_page` are the same document. It costs one request, which
- * also scopes the copy to what the session is allowed to see.
+ * The endpoint is the source, never the rendered DOM. It costs one request,
+ * which also scopes the copy to what the session is allowed to see.
  */
 export function useCopyMarkdown(href: MaybeRefOrGetter<string | undefined>) {
   const toast = useToast()

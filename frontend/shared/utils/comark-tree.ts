@@ -933,8 +933,8 @@ function dissolveBlockFences(nodes: ComarkNode[]): ComarkNode[] {
 /** The components that show a page file. */
 const FILE_TAGS = new Set(['image', 'attachment', 'embed'])
 
-/** The page files `::attachment{file}`, `::image{file}` and `::embed{file}` name, once each. */
-function collectFileUuids(nodes: ComarkNode[], out: Set<string> = new Set()): string[] {
+/** Collects the page files `::attachment{file}`, `::image{file}` and `::embed{file}` name, once each. */
+export function collectFileUuids(nodes: ComarkNode[], out: Set<string> = new Set()): string[] {
   for (const node of nodes) {
     if (typeof node === 'string') continue
     const [tag, props, ...children] = node
@@ -944,8 +944,8 @@ function collectFileUuids(nodes: ComarkNode[], out: Set<string> = new Set()): st
   return [...out]
 }
 
-/** The pages a body cites, once each. An external citation resolves nothing. */
-function collectCiteNids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
+/** Collects the pages a body cites, once each. An external citation resolves nothing. */
+export function collectCiteNids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
   for (const node of nodes) {
     if (typeof node === 'string') continue
     const [tag, props, ...children] = node
@@ -958,8 +958,8 @@ function collectCiteNids(nodes: ComarkNode[], out: Set<number> = new Set()): num
   return [...out]
 }
 
-/** The uids the component props typed `UserRefs` name, once each. */
-function collectUserRefUids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
+/** Collects the uids the component props typed `UserRefs` name, once each. */
+export function collectUserRefUids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
   for (const node of nodes) {
     if (typeof node === 'string') {
       continue
@@ -999,7 +999,8 @@ function userNamesProp(tag: string, props: ComarkProps, users: UserNames): { use
   return Object.keys(names).length > 0 ? { userNames: names } : {}
 }
 
-function collectDocNids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
+/** Collects the pages a body links to with `:doc`, once each. */
+export function collectDocNids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
   for (const node of nodes) {
     if (typeof node === 'string') continue
     const [tag, props, ...children] = node
@@ -1008,6 +1009,18 @@ function collectDocNids(nodes: ComarkNode[], out: Set<number> = new Set()): numb
       if (target) out.add(target.nid)
     }
     collectDocNids(children, out)
+  }
+  return [...out]
+}
+
+/** Collects the accounts a body mentions with `:mention{uid}`, once each. */
+export function collectMentionUids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
+  for (const node of nodes) {
+    if (typeof node === 'string') continue
+    const [tag, props, ...children] = node
+    const uid = Number(props?.uid)
+    if (tag === 'mention' && Number.isInteger(uid) && uid > 0) out.add(uid)
+    collectMentionUids(children, out)
   }
   return [...out]
 }

@@ -10,6 +10,7 @@
 // by its own vitest suite outside a Nuxt app.
 import { computed } from 'vue'
 import { absoluteDate, changedToMs, lastUpdatedLabel } from '#shared/utils/kb-meta'
+import { okfMarkdownHref } from '#shared/utils/export-name'
 
 const props = defineProps<{
   typeLabel?: string
@@ -40,9 +41,10 @@ const now = useKbNow()
 const updatedLabel = computed(() => lastUpdatedLabel(changedMs.value, now.value))
 const updatedTitle = computed(() => absoluteDate(changedMs.value) ?? undefined)
 
-// The `.md` affordance is two acts on one address: follow it, or take it. Both
-// sit here rather than in the page menu, which read-only sessions never get.
-const { copy: copyPublished, copying } = useCopyMarkdown(() => props.rawHref)
+// The `.md` link is for agents; the copy takes the page as OKF Markdown, the
+// format for other tools. Both sit here rather than in the page menu, which
+// read-only sessions never get.
+const { copy: copyPublished, copying } = useCopyMarkdown(() => props.rawHref && okfMarkdownHref(props.rawHref))
 const { copy: copyPlain } = useCopyText()
 
 const copyLabel = computed(() =>

@@ -1,7 +1,7 @@
 import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { findKbPageByPath } from '../../utils/drupal'
 import { getKbPage } from '../../utils/kb-read'
-import { exportPageHtml } from '../../utils/page-export'
+import { exportPageHtml, exportPageOkf } from '../../utils/page-export'
 
 /**
  * GET /api/kb/<space>/<slug>(.md|.html) and /api/kb/<space>/<slug>/draft.(md|html)
@@ -19,6 +19,8 @@ import { exportPageHtml } from '../../utils/page-export'
  *  - `<path>.md` → the *published* comark body with a YAML frontmatter
  *    projection above it (text/markdown), the same projection Drupal's
  *    `tool_api__get_page` tool serves. Draft writes are invisible here by design.
+ *  - `<path>.okf.md` → the published page as an OKF Markdown document, the
+ *    format for outside systems (server/utils/okf.ts).
  *  - `<path>.html` and `<path>/draft.html` → the same two versions as one
  *    self-contained print HTML file, a download (server/utils/page-export.ts).
  *  - `<path>` (no suffix) → a small JSON view of the published page.
@@ -39,6 +41,10 @@ export default defineEventHandler(async (event) => {
   }
   if (path.endsWith('.html')) {
     return exportPageHtml(event, path.slice(0, -'.html'.length), 'default')
+  }
+
+  if (path.endsWith('.okf.md')) {
+    return exportPageOkf(event, path.slice(0, -'.okf.md'.length))
   }
 
   const draftStem = path.replace(/\/draft\.md$/, '')

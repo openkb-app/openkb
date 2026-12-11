@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 // Explicit, not auto-imported: the component's vitest suite renders it outside
 // a Nuxt app.
 import { computed, nextTick, ref } from 'vue'
-import { pageExportFileName } from '#shared/utils/export-name'
+import { okfMarkdownHref, pageExportFileName } from '#shared/utils/export-name'
 
 /**
  * The page's own action menu — actions about the page rather than about its
@@ -113,11 +113,20 @@ const items = computed<DropdownMenuItem[][]>(() => {
       icon: 'i-lucide-download',
       children: [
         {
-          label: 'Markdown',
+          label: 'Markdown (OKF)',
+          description: 'Open Knowledge Format, for other tools and AI agents',
           icon: 'i-lucide-file-text',
-          to: props.markdownHref,
-          // The `.md` route answers inline; the attribute makes it a file.
+          to: okfMarkdownHref(props.markdownHref),
+          // The routes answer inline; the attribute makes it a file.
           download: pageExportFileName(props.markdownHref.replace(/\.md$/, ''), 'md'),
+          external: true,
+        },
+        {
+          label: 'Markdown (OpenKB)',
+          description: 'OpenKB\'s own format, with block ids and components',
+          icon: 'i-lucide-file-code-2',
+          to: props.markdownHref,
+          download: pageExportFileName(props.markdownHref.replace(/\.md$/, ''), 'openkb.md'),
           external: true,
         },
         {

@@ -1,11 +1,19 @@
 import { createError, getRequestURL, setResponseHeaders, type H3Event } from 'h3'
 import { useNitroApp } from 'nitropack/runtime'
-import { drupalBaseUrl, fetchCePage, publicDrupalBaseUrl } from './drupal'
+import { drupalBaseUrl, fetchCePage, fetchFrontmatterSpecs, publicDrupalBaseUrl } from './drupal'
 import { forwardedAuthHeaders } from './actor'
 import { exportRenderHeaders } from './export-render'
 import { fetchUpstream } from './upstream'
 import { buildPrintHtml, EXPORT_CSP } from './print-html'
+import { fetchAccountNames } from './account-names'
+import { resolveDocNids } from './doc-links'
+import { resolveFileUuids } from './files'
+import { decodePageEntities } from './comark-entities'
+import { buildOkfDocument } from './okf'
+import { mapCeFieldValues } from '#shared/entity-fields'
+import { parseBlockMeta } from '#shared/page-blocks'
 import { pageExportFileName } from '#shared/utils/export-name'
+import { changedToMs } from '#shared/utils/kb-meta'
 import type { PageVersion } from './drupal'
 
 /** How long the page files of one export may take to download, together. */
@@ -49,6 +57,50 @@ export async function exportPageHtml(event: H3Event, path: string, version: Page
     'X-Content-Type-Options': 'nosniff',
   })
   return html
+}
+
+/**
+ * The published page at `path` as an OKF Markdown document (OKB-780).
+ *
+ * Access is the `.md` route's. Links, citations, files and names resolve
+ * under the caller's carrier, as on the read page, to absolute URLs.
+ */
+export async function exportPageOkf(event: H3Event, path: string): Promise<string> {
+  const found = await fetchCePage(event, path)
+  if (!found) {
+    throw createError({ statusCode: 404, statusMessage: 'Page not found' })
+  }
+  const { page, props } = found
+  const auth = forwardedAuthHeaders(event)
+  const specs = await fetchFrontmatterSpecs(event)
+  const origin = getRequestURL(event).origin
+  const document = await buildOkfDocument({
+    title: page.title,
+    body: decodePageEntities(page.body),
+    specs,
+    values: mapCeFieldValues(specs, props),
+    moderationState: typeof props.moderationState === 'string' ? props.moderationState : null,
+    blockMeta: parseBlockMeta(page.blockMeta),
+    names: page.blockMetaNames,
+    changed: pageChangedSeconds(props.changed),
+  }, {
+    pages: nids => resolveDocNids(auth, nids),
+    users: async uids => Object.fromEntries(await fetchAccountNames(uids, run => run(auth))),
+    files: uuids => resolveFileUuids(auth, uuids),
+    href: (target, block) => `${origin}${target.path}${block ? `#${block}` : ''}`,
+  })
+  setResponseHeaders(event, {
+    'Content-Type': 'text/markdown; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
+  return document
+}
+
+/** Returns the page's changed time in seconds, as the CE read carries it. */
+function pageChangedSeconds(value: unknown): number | null {
+  const ms = changedToMs(typeof value === 'string' || typeof value === 'number' ? value : null)
+  return ms === null ? null : ms / 1000
 }
 
 /** The read page at `path` as this server renders it for the caller. */

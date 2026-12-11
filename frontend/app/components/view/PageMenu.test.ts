@@ -60,12 +60,13 @@ describe('the page menu', () => {
     const groups = await mountMenu({ markdownHref: MD_HREF })
 
     expect(labels(groups)).toEqual([
-      ['Versions', 'View as Markdown', { Export: ['Markdown', 'HTML'] }, 'Print…'],
+      ['Versions', 'View as Markdown', { Export: ['Markdown (OKF)', 'Markdown (OpenKB)', 'HTML'] }, 'Print…'],
       ['Shortcuts'],
     ])
     expect(entry(groups, 'View as Markdown')).toMatchObject({ to: MD_HREF, target: '_blank' })
     expect(entry(groups, 'View as Markdown')).not.toHaveProperty('download')
-    expect(entry(groups, 'Markdown')).toMatchObject({ to: MD_HREF, download: 'getting-started.md' })
+    expect(entry(groups, 'Markdown (OKF)')).toMatchObject({ to: '/api/kb/general/getting-started.okf.md', download: 'getting-started.md' })
+    expect(entry(groups, 'Markdown (OpenKB)')).toMatchObject({ to: MD_HREF, download: 'getting-started.openkb.md' })
     expect(entry(groups, 'HTML')).toMatchObject({ to: '/api/kb/general/getting-started.html' })
   })
 

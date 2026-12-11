@@ -53,11 +53,16 @@ export async function serializeDocToMarkdown(doc: ProseNode | JSONContent): Prom
   return markdown.replace(/\n+$/, '')
 }
 
-/** Writes comark nodes as markdown with comark's renderer, attributes on one line. */
-export async function renderComarkNodesToMarkdown(nodes: ComarkNode[]): Promise<string> {
+/**
+ * Writes comark nodes as markdown with comark's renderer, attributes on one line.
+ *
+ * @param components
+ *   Extra render handlers, such as a comark plugin's stringify handler.
+ */
+export async function renderComarkNodesToMarkdown(nodes: ComarkNode[], components: Record<string, unknown> = {}): Promise<string> {
   if (nodes.length === 0) return ''
   const { renderMarkdown } = await import('comark/render')
-  const markdown = await renderMarkdown({ nodes } as never, { maxInlineAttributes: Infinity } as never)
+  const markdown = await renderMarkdown({ nodes } as never, { components, maxInlineAttributes: Infinity } as never)
   return markdown.replace(/\n+$/, '')
 }
 

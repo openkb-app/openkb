@@ -5,7 +5,7 @@ import PageMetaStrip from './PageMetaStrip.vue'
 
 const RAW_HREF = '/api/kb/general/getting-started.md'
 
-interface Copies { published: number, plain: [string, string][] }
+interface Copies { published: number, publishedHref?: string, plain: [string, string][] }
 
 /**
  * The strip in a bare Vue app, with the two copy composables and `useKbNow`
@@ -21,8 +21,11 @@ function mount(props: {
   const copies: Copies = { published: 0, plain: [] }
   const edited: string[] = []
   vi.stubGlobal('useKbNow', () => ref(Date.now()))
-  vi.stubGlobal('useCopyMarkdown', () => ({
-    copy: () => { copies.published++ },
+  vi.stubGlobal('useCopyMarkdown', (href: () => string | undefined) => ({
+    copy: () => {
+      copies.published++
+      copies.publishedHref = href()
+    },
     copying: ref(false),
   }))
   vi.stubGlobal('useCopyText', () => ({
@@ -49,12 +52,13 @@ function mount(props: {
 afterEach(() => { vi.unstubAllGlobals() })
 
 /**
- * Read mode hands out the published page at its `.md` address; edit mode has no
+ * Read mode links the published page's `.md` address and copies its OKF
+ * markdown; edit mode has no
  * address for the document being edited, so it hands out the editor's own
  * markdown and leaves the link out.
  */
 describe('the page meta strip', () => {
-  it('offers the .md address and copies it, reading a published page', async () => {
+  it('offers the .md address and copies the OKF markdown, reading a published page', async () => {
     const { root, copies } = mount({ typeLabel: 'Guide', rawHref: RAW_HREF })
 
     expect(root.querySelector(`a[href="${RAW_HREF}"]`)).not.toBeNull()
@@ -63,6 +67,7 @@ describe('the page meta strip', () => {
     expect(copy.getAttribute('aria-label')).toBe('Copy as Markdown')
     copy.click()
     expect(copies.published).toBe(1)
+    expect(copies.publishedHref).toBe('/api/kb/general/getting-started.okf.md')
     expect(copies.plain).toEqual([])
   })
 
