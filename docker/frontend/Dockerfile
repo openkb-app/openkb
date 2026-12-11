@@ -6,7 +6,7 @@
 # - release: the published image, without npm, corepack or yarn.
 # - development: release plus npm, for docker-compose.development.yml.
 
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS base
+FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS base
 
 # curl serves the healthcheck and scripts/dev-server.sh.
 RUN apk --no-cache upgrade \
