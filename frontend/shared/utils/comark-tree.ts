@@ -40,12 +40,14 @@
  *   component's fence a `fence` node (shared/utils/fences.ts).
  * - Read path only: every id-bearing top-level block gets a ¶ link.
  *
- * Three parser plugins, for every reader including the editor:
+ * Four parser plugins, for every reader including the editor:
  * - {@link dataImages} widens the parser's `data:` check.
  * - {@link inlineComponents} reads an inline component glued to a word
  *   (`see:doc[A]{nid="1"}`) as the component comark writes it.
  * - {@link unterminatedComments} reads an unterminated `<!--` as text, so it
  *   does not hide the rest of the body.
+ * - {@link schemeLinks} links only text that says it is a URL, so a bare
+ *   domain or a file name stays text.
  */
 import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 import { comarkComponentDeclarations, listChipComponentDeclarations, readBooleanPropBindings } from '#shared/utils/comark-components'
@@ -415,6 +417,46 @@ function unterminatedComment(state: BlockState, startLine: number, endLine: numb
   return true
 }
 
+/** A linkify-it schema: how far a link runs from `pos`, and the URL it gets. */
+interface LinkifySchema {
+  validate: (text: string, pos: number, self: { re: Record<string, string> }) => number
+  normalize: (match: { url: string }) => void
+}
+
+/** What {@link schemeLinks} touches on the markdown-it instance: its linkify-it. */
+interface LinkifyHost {
+  linkify: {
+    set: (options: { fuzzyLink: boolean }) => unknown
+    add: (schema: string, definition: LinkifySchema) => unknown
+  }
+}
+
+/**
+ * Links only text that says it is a URL: one with a scheme, `www.…` or an
+ * email. linkify-it's fuzzy links also take a bare domain whose ending is on a
+ * short list, so the file name `README.md` became a link.
+ */
+export const schemeLinks = {
+  name: 'openkb-scheme-links',
+  // markdown-it's types do not declare its linkify-it instance.
+  markdownItPlugins: [(instance: unknown) => {
+    const { linkify } = instance as LinkifyHost
+    let host: RegExp | undefined
+    linkify.set({ fuzzyLink: false })
+    linkify.add('www.', {
+      validate: (text, pos, { re }) => {
+        // `foo.www.example.com` is no `www.` link: the characters linkify-it refuses before a fuzzy link.
+        if (/[.:/@-]/.test(text[pos - 5] ?? '')) return 0
+        host ??= new RegExp(`^(?:(?:${re.src_domain})\\.)+${re.src_domain_root}${re.src_port}${re.src_host_terminator}${re.src_path}`, 'i')
+        return host.exec(text.slice(pos))?.[0].length ?? 0
+      },
+      normalize: (match) => {
+        match.url = `http://${match.url}`
+      },
+    })
+  }],
+}
+
 /** The page body, or one chat answer, as the page renders it. */
 export async function markdownToTree(
   markdown: string,
@@ -439,7 +481,7 @@ export async function parseComark(
   // the server already built, and only the chat surfaces and the editor parse
   // in the browser.
   const { parseMarkdown } = await import('comark')
-  const parsed = await parseMarkdown(markdown, { plugins: [dataImages, inlineComponents, unterminatedComments], autoClose: streaming, headingIds })
+  const parsed = await parseMarkdown(markdown, { plugins: [dataImages, inlineComponents, unterminatedComments, schemeLinks], autoClose: streaming, headingIds })
   return dissolveBlockFences(parsed.nodes as ComarkNode[])
 }
 

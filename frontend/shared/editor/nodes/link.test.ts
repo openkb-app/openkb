@@ -40,6 +40,15 @@ function markNamesOnTextHolding(text: string): string[] {
   return names
 }
 
+/** The href of the link on the text node that holds `text`, or null when it has none. */
+function linkOnTextHolding(text: string): string | null {
+  let href: string | null = null
+  editor.state.doc.descendants((node) => {
+    if (node.isText && node.text!.includes(text)) href = node.marks.find(mark => mark.type.name === 'link')?.attrs.href ?? null
+  })
+  return href
+}
+
 afterEach(() => editor?.destroy())
 
 describe('ArrowRight at the end of a paragraph', () => {
@@ -85,5 +94,42 @@ describe('typing after a link inside bold', () => {
     await openEditorAtEnd('See [**the guide**](https://example.com)')
     for (const character of ' more') typeAtCaret(character)
     expect(await serializedMarkdown()).toBe('See [**the guide**](https://example.com) **more**')
+  })
+})
+
+describe('autolink', () => {
+  /** Types ` text ` after "See", one character at a time: the space after it is what autolinks. */
+  async function typeAfterSee(text: string): Promise<void> {
+    await openEditorAtEnd('See')
+    for (const character of ` ${text} `) typeAtCaret(character)
+  }
+
+  it.each([
+    ['https://example.com/a', 'https://example.com/a'],
+    ['http://example.dev', 'http://example.dev'],
+    ['www.example.dev', 'http://www.example.dev'],
+    ['a@example.com', 'mailto:a@example.com'],
+  ])('links typed %s to %s', async (text, href) => {
+    await typeAfterSee(text)
+    expect(linkOnTextHolding(text)).toBe(href)
+  })
+
+  it.each(['example.ai', 'example.com', 'README.md', 'docs.example.dev', 'foo.www.example.dev'])('keeps typed %s as text', async (text) => {
+    await typeAfterSee(text)
+    expect(linkOnTextHolding(text)).toBeNull()
+  })
+
+  it.each(['example.ai', 'README.md', 'docs.example.dev'])('keeps pasted %s as text', async (text) => {
+    await openEditorAtEnd('See')
+    typeAtCaret(' ')
+    editor.view.pasteText(text)
+    expect(linkOnTextHolding(text)).toBeNull()
+  })
+
+  it('links a pasted https URL', async () => {
+    await openEditorAtEnd('See')
+    typeAtCaret(' ')
+    editor.view.pasteText('https://example.com/a')
+    expect(linkOnTextHolding('https://example.com/a')).toBe('https://example.com/a')
   })
 })

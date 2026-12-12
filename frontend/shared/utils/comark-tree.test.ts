@@ -1420,3 +1420,23 @@ describe('a block’s references', () => {
     expect(await refsOf('Plain words. {#b-1}')).toEqual({})
   })
 })
+
+describe('bare URLs', () => {
+  it.each([
+    ['https://example.com/a', 'https://example.com/a'],
+    ['http://example.dev', 'http://example.dev'],
+    ['www.example.dev', 'http://www.example.dev'],
+    ['www.example.com/path?q=1', 'http://www.example.com/path?q=1'],
+    ['a@example.com', 'mailto:a@example.com'],
+  ])('links %s to %s', async (text, href) => {
+    expect(await parseComark(text)).toEqual([['p', {}, ['a', { href }, text]]])
+  })
+
+  it.each(['example.ai', 'example.com', 'README.md', 'docs.example.dev', 'example.app', 'config.json', 'www.example', 'foo.www.example.dev'])('keeps %s as text', async (text) => {
+    expect(await parseComark(text)).toEqual([['p', {}, text]])
+  })
+
+  it('ends a www. link before the full stop that ends the sentence', async () => {
+    expect(await parseComark('See www.example.dev.')).toEqual([['p', {}, 'See ', ['a', { href: 'http://www.example.dev' }, 'www.example.dev'], '.']])
+  })
+})
