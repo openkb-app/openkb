@@ -25,6 +25,16 @@ export interface SearchSection {
   score: number
   /** The page path with the section's anchor. */
   path: string
+  /** The attachment the section is text of; absent for the page body. */
+  file?: SearchSectionFile
+}
+
+/** A page attachment a section was found in. */
+export interface SearchSectionFile {
+  uuid: string
+  name: string
+  /** The download URL, on the Drupal origin. */
+  url: string
 }
 
 /** One row: a page, and every section of it the query matched. */
@@ -159,6 +169,7 @@ export function subSections(page: SearchPage): SearchSection[] {
  * one line above, so a lead is named for what it is.
  */
 export function sectionLabel(section: SearchSection, page: SearchPage): string {
+  if (section.file) return section.file.name
   const heading = section.headingPath.at(-1)
   if (!heading || (section.headingPath.length === 1 && heading === page.title)) return 'Introduction'
   return heading

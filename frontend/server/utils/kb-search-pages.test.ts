@@ -52,7 +52,7 @@ const ANSWER = {
 const reply = (over: Reply = {}) => stubFetch({ '': { body: ANSWER, ...over } })
 
 beforeEach(() => {
-  vi.stubGlobal('useRuntimeConfig', () => ({ drupalBaseUrl: 'http://drupal.test/' }))
+  vi.stubGlobal('useRuntimeConfig', () => ({ drupalBaseUrl: 'http://drupal.test/', public: { drupalBaseUrl: 'http://drupal.public/' } }))
 })
 
 afterEach(() => {
@@ -118,6 +118,23 @@ describe('searchPageSections', () => {
         ],
       }],
     })
+  })
+
+  it('names the attachment a section was found in, downloadable from the browser', async () => {
+    const section = {
+      block_id: '',
+      heading_path: ['runbook.pdf'],
+      excerpt: 'Escalate after an hour.',
+      score: 0.8,
+      path: '/team-wiki/rotation-notes',
+      file: { uuid: 'f-1', name: 'runbook.pdf', url: '/system/files/2026-10/runbook.pdf' },
+    }
+    reply({ body: { ...ANSWER, pages: [{ ...ANSWER.pages[0], sections: [section, { ...section, file: { uuid: 'f-2', name: 'x', url: 'https://elsewhere.test/x' } }] }] } })
+    const [best, other] = (await searchPageSections(makeEvent(), { q: 'escalate' })).pages[0]!.sections
+    expect(best!.file).toEqual({ uuid: 'f-1', name: 'runbook.pdf', url: 'http://drupal.public/system/files/2026-10/runbook.pdf' })
+    expect(best!.path).toBe('/team-wiki/rotation-notes')
+    // Only a root-relative URL is Drupal's own.
+    expect(other!.file).toBeUndefined()
   })
 
   it('drops a row that names no page to link to', async () => {

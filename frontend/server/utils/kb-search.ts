@@ -1,9 +1,9 @@
 import type { H3Event } from 'h3'
 import { createError } from 'h3'
 import { fetchUpstream, UPSTREAM_UNAVAILABLE } from './upstream'
-import { drupalBaseUrl } from './drupal'
+import { drupalBaseUrl, publicDrupalBaseUrl } from './drupal'
 import { forwardedAuthHeaders } from './actor'
-import type { PageSearchResponse, SearchPage, SearchSection } from '#shared/utils/kb-search'
+import type { PageSearchResponse, SearchPage, SearchSection, SearchSectionFile } from '#shared/utils/kb-search'
 
 /**
  * Knowledge-base search, as Drupal answers it.
@@ -226,5 +226,22 @@ function toSection(row: Record<string, unknown>, pagePath: string): SearchSectio
       .filter((entry): entry is string => typeof entry === 'string' && entry !== ''),
     score: typeof row.score === 'number' ? row.score : 0,
     path: typeof row.path === 'string' && row.path !== '' ? row.path : pagePath,
+    file: toSectionFile(row.file),
+  }
+}
+
+/**
+ * The attachment a section is text of, undefined for the page body.
+ *
+ * Drupal answers the download URL root-relative; the browser downloads from
+ * the Drupal origin with the shared session cookie.
+ */
+function toSectionFile(file: unknown): SearchSectionFile | undefined {
+  const { uuid, name, url } = (file ?? {}) as Record<string, unknown>
+  if (typeof uuid !== 'string' || uuid === '' || typeof url !== 'string' || !url.startsWith('/')) return undefined
+  return {
+    uuid,
+    name: typeof name === 'string' ? name : '',
+    url: `${publicDrupalBaseUrl()}${url}`,
   }
 }

@@ -3,6 +3,7 @@ import type { UIMessage, ReasoningUIPart } from 'ai'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { backendUrl } from '#shared/utils/user'
 import type { PageSearchResponse } from '#shared/utils/kb-search'
+import { fileDownloadUrl } from '#shared/utils/files'
 import { rowLink, rowExcerptParts, excerptParts, subSections, sectionLabel, sectionsLabel, UPDATED_RANGES } from '#shared/utils/kb-search'
 import type { TitleSuggestion } from '~/composables/useTitleSuggest'
 import { fieldOptions, optionLabel, type FrontmatterReferenceTarget } from '../editor/frontmatter-model'
@@ -663,6 +664,25 @@ onMounted(() => {
                 </div>
               </NuxtLink>
 
+              <!-- A match in an attachment's text: the file, downloadable.
+                   Outside the row link, which cannot hold a second link. -->
+              <p
+                v-if="page.sections[0]?.file"
+                class="mt-0.5 flex items-center gap-1.5 pl-[46px] text-[12px] text-muted"
+                data-testid="search-row-file"
+              >
+                <UIcon name="i-lucide-paperclip" class="size-3 shrink-0" />
+                <span class="shrink-0">In</span>
+                <a
+                  :href="fileDownloadUrl(page.sections[0].file)"
+                  class="truncate font-medium text-toned underline-offset-2 hover:text-primary hover:underline"
+                  data-testid="search-row-file-download"
+                  download
+                  target="_blank"
+                  rel="noopener"
+                >{{ page.sections[0].file.name }}</a>
+              </p>
+
               <!-- The page's other matching sections, each landing on its own
                    block. The first is the excerpt above, so it is not repeated. -->
               <div v-if="page.sections.length > 1" class="mt-1 pl-[46px]">
@@ -670,13 +690,20 @@ onMounted(() => {
                   {{ sectionsLabel(page) }}
                 </p>
                 <ul class="flex flex-col gap-0.5">
-                  <li v-for="section in subSections(page)" :key="section.block || section.path">
+                  <li
+                    v-for="section in subSections(page)"
+                    :key="section.file?.uuid || section.block || section.path"
+                    class="flex items-center gap-1"
+                  >
                     <NuxtLink
                       :to="section.path"
-                      class="flex items-baseline gap-2 rounded px-1.5 py-1 text-[12.5px] hover:bg-elevated"
+                      class="flex min-w-0 flex-1 items-baseline gap-2 rounded px-1.5 py-1 text-[12.5px] hover:bg-elevated"
                       data-testid="search-section-link"
                     >
-                      <UIcon name="i-lucide-corner-down-right" class="size-3 shrink-0 self-center text-dimmed" />
+                      <UIcon
+                        :name="section.file ? 'i-lucide-paperclip' : 'i-lucide-corner-down-right'"
+                        class="size-3 shrink-0 self-center text-dimmed"
+                      />
                       <span class="truncate font-medium text-toned">
                         {{ sectionLabel(section, page) }}
                       </span>
@@ -687,6 +714,18 @@ onMounted(() => {
                         </template>
                       </span>
                     </NuxtLink>
+                    <a
+                      v-if="section.file"
+                      :href="fileDownloadUrl(section.file)"
+                      :aria-label="`Download ${section.file.name}`"
+                      class="inline-flex size-6 shrink-0 items-center justify-center rounded text-dimmed hover:bg-elevated hover:text-primary"
+                      data-testid="search-section-download"
+                      download
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <UIcon name="i-lucide-download" class="size-3.5" />
+                    </a>
                   </li>
                 </ul>
               </div>

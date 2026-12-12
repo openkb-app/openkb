@@ -3,9 +3,11 @@
 
 FROM dunglas/frankenphp:1.14.1-php8.4-alpine@sha256:ea2f9583764127c80e7d1889cacc8ac88a7b112fd237d71cb1270ede51b285c4 AS base
 
+# poppler-utils: AI File to Text reads PDFs with its pdftotext, in far less
+# PHP memory than its PHP parser takes.
 RUN install-php-extensions apcu gd intl opcache pdo_mysql redis-6.3.0 zip \
  && apk --no-cache upgrade \
- && apk add --no-cache bash curl git mariadb-client netcat-openbsd openssl patch supercronic
+ && apk add --no-cache bash curl git mariadb-client netcat-openbsd openssl patch poppler-utils supercronic
 
 COPY --from=composer:2@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f /usr/bin/composer /usr/local/bin/composer
 

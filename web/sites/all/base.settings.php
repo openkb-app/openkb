@@ -72,3 +72,8 @@ if (getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL')) {
 // AI output keeps every URL, so a chat-written comment or page keeps its
 // links. The frontend's tree pass and CSP decide what a browser loads.
 $settings['ai_output']['full_trust_mode'] = TRUE;
+
+// Attachment text: limits Word and Excel inflation.
+// - A file declaring more unpacked bytes is not read and counts as no text.
+// - A file that still ends PHP is given up by AttachmentText's read counter.
+$settings['ai_file_to_text_max_archive_uncompressed'] = 64 * 1024 * 1024;

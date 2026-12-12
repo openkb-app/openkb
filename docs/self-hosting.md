@@ -231,6 +231,17 @@ docker compose exec drupal drush cset -y openkb_files.settings upload_quota ''  
 
 Every upload passes core's file validation (`FileValidationEvent`), and the contrib [clamav](https://www.drupal.org/project/clamav) module scans there. OpenKB ships no scanner: to scan uploads, run a `clamd` container next to the stack, `composer require drupal/clamav`, enable `clamav` and point it at `clamd` (daemon mode, TCP, host and port) at `/admin/config/media/clamav`.
 
+## Attachment text
+
+The text of page attachments is searchable and readable by agents ([attachments.md](attachments.md#search-and-agents)). Drupal reads it in PHP, with [Document Loader](https://www.drupal.org/project/document_loader) and [AI File to Text](https://www.drupal.org/project/ai_file_to_text) as its loader: PDF, Word, Excel, OpenDocument, CSV, text, Markdown and HTML files.
+
+- Limits, in `openkb_search.settings`: `attachment.max_bytes` (50 MB, larger files are not read; the upload limit of `field_kb_attachments`, so every uploaded file is read. A site raising the upload limit raises this one with it), `attachment.max_chars` (100,000 characters kept per file) and `attachment.max_chunks` (20 chunks indexed per file).
+- Word and Excel files that declare more than 64 MB unpacked are not read (`$settings['ai_file_to_text_max_archive_uncompressed']` in `web/sites/all/base.settings.php`). This limits their inflation; parsing can still need several times the unpacked size, and a file that ends PHP falls back to the retry rule below.
+- PDFs: the `openkb-drupal` image carries poppler, and AI File to Text reads with its `pdftotext`. Measured on text-heavy PDFs, the read alone: 20 MB takes 41 MB of PHP memory and 11 s, 50 MB 96 MB and 29 s, 100 MB 187 MB and 66 s; the `pdftotext` process stays under 40 MB. Memory grows with the text, not the file: a compressed PDF holds more text per MB. Pages index on save and on cron, so 50 MB fits the image's `memory_limit = 256M` and `max_execution_time = 90`; 100 MB does not leave room for Drupal.
+- Files are read per file after the save answers; when several large files on one page outrun `max_execution_time`, the rest are read on the next cron run, and the page is found by them from then on.
+- A file whose read ends the PHP process (memory, time) is tried twice, then kept as having no text; it is read again once it changes.
+- PowerPoint is not read by the default loader. A host that runs an [Apache Tika](https://tika.apache.org/) server can read it, and every other type, with [Document Loader Tika](https://www.drupal.org/project/document_loader_tika): `composer require drupal/document_loader_tika`, enable it, point it at the server and select it as the default loader for the document types at `/admin/config/media/document-loader`. OpenKB ships no Tika service; it does not fit the 4 GB host. Document Loader Tika is not covered by the drupal.org security advisory policy.
+
 ## Resources and logs
 
 Host sizing and image sizes are in the [README](../README.md#requirements): 4 GB of RAM free for the stack. `OPENSEARCH_JAVA_OPTS` sets the OpenSearch heap; the default, 512 MB, fits in it.

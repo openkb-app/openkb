@@ -48,8 +48,7 @@
                 "issues": "https://github.com/Ahmaadkhader/pdf-to-html/issues",
                 "source": "https://github.com/Ahmaadkhader/pdf-to-html/tree/1.0.2"
             },
-            "time": "2026-08-13T01:34:48+00:00",
-            "published-time": "2026-08-13T01:56:37+00:00"
+            "time": "2026-08-13T01:34:48+00:00"
         },
         {
             "name": "asm89/stack-cors",
@@ -1944,8 +1943,7 @@
             "homepage": "https://www.drupal.org/project/ai_file_to_text",
             "support": {
                 "source": "https://git.drupalcode.org/project/ai_file_to_text"
-            },
-            "published-time": "2026-10-21T17:40:17+00:00"
+            }
         },
         {
             "name": "drupal/ai_logging",
@@ -3185,8 +3183,7 @@
             "support": {
                 "source": "https://www.drupal.org/project/document_loader",
                 "issues": "https://www.drupal.org/project/issues/document_loader"
-            },
-            "published-time": "2026-09-29T06:53:13+00:00"
+            }
         },
         {
             "name": "drupal/easy_email",
@@ -5910,8 +5907,7 @@
                 "source": "https://git.drupalcode.org/project/views_bulk_operations",
                 "issues": "https://www.drupal.org/project/issues/views_bulk_operations?version=any_4.",
                 "docs": "https://www.drupal.org/docs/contributed-modules/views-bulk-operations-vbo"
-            },
-            "published-time": "2026-12-11T13:44:34+00:00"
+            }
         },
         {
             "name": "drush/drush",
@@ -7069,8 +7065,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T23:24:15+00:00",
-            "published-time": "2026-12-10T23:24:35+00:00"
+            "time": "2026-12-10T23:24:15+00:00"
         },
         {
             "name": "league/config",
@@ -7786,8 +7781,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-04-11T18:38:28+00:00",
-            "published-time": "2026-04-11T18:40:08+00:00"
+            "time": "2026-04-11T18:38:28+00:00"
         },
         {
             "name": "makinacorpus/php-lucene",
@@ -7964,8 +7958,7 @@
                 "issues": "https://github.com/MarkBaker/PHPComplex/issues",
                 "source": "https://github.com/MarkBaker/PHPComplex/tree/3.0.2"
             },
-            "time": "2022-12-06T16:21:08+00:00",
-            "published-time": "2022-12-06T16:27:52+00:00"
+            "time": "2022-12-06T16:21:08+00:00"
         },
         {
             "name": "markbaker/matrix",
@@ -8021,8 +8014,7 @@
                 "issues": "https://github.com/MarkBaker/PHPMatrix/issues",
                 "source": "https://github.com/MarkBaker/PHPMatrix/tree/3.0.1"
             },
-            "time": "2022-12-02T22:17:43+00:00",
-            "published-time": "2022-12-02T22:55:17+00:00"
+            "time": "2022-12-02T22:17:43+00:00"
         },
         {
             "name": "masterminds/html5",
@@ -10014,8 +10006,7 @@
                 "issues": "https://github.com/PHPOffice/Math/issues",
                 "source": "https://github.com/PHPOffice/Math/tree/0.3.0"
             },
-            "time": "2025-05-29T08:31:49+00:00",
-            "published-time": "2025-05-29T08:32:19+00:00"
+            "time": "2025-05-29T08:31:49+00:00"
         },
         {
             "name": "phpoffice/phpspreadsheet",
@@ -10121,8 +10112,7 @@
                 "issues": "https://github.com/PHPOffice/PhpSpreadsheet/issues",
                 "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/2.4.10"
             },
-            "time": "2026-11-22T15:42:37+00:00",
-            "published-time": "2026-11-22T18:52:37+00:00"
+            "time": "2026-11-22T15:42:37+00:00"
         },
         {
             "name": "phpoffice/phpword",
@@ -10230,8 +10220,7 @@
                 "issues": "https://github.com/PHPOffice/PHPWord/issues",
                 "source": "https://github.com/PHPOffice/PHPWord/tree/1.4.0"
             },
-            "time": "2025-06-05T10:32:36+00:00",
-            "published-time": "2025-06-05T10:55:10+00:00"
+            "time": "2025-06-05T10:32:36+00:00"
         },
         {
             "name": "phpowermove/docblock",
@@ -11578,8 +11567,7 @@
                 "issues": "https://github.com/smalot/pdfparser/issues",
                 "source": "https://github.com/smalot/pdfparser/tree/v2.15.0"
             },
-            "time": "2026-12-07T11:19:25+00:00",
-            "published-time": "2026-12-07T11:25:04+00:00"
+            "time": "2026-12-07T11:19:25+00:00"
         },
         {
             "name": "steverhoades/oauth2-openid-connect-server",

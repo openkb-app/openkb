@@ -64,6 +64,11 @@ describe('search result rows', () => {
       .toBe('Rotation notes')
   })
 
+  it('names a section in an attachment after its file', () => {
+    const file = { uuid: 'f-1', name: 'runbook.pdf', url: 'http://drupal.test/system/files/runbook.pdf' }
+    expect(sectionLabel(section({ headingPath: ['runbook.pdf'], file }), page([]))).toBe('runbook.pdf')
+  })
+
   it('counts the sections listed under the label, not the excerpt’s', () => {
     expect(sectionsLabel(page([section(), section()]))).toBe('1 more matching section')
     expect(sectionsLabel(page([section(), section(), section()]))).toBe('2 more matching sections')
