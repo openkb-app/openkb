@@ -7,7 +7,7 @@ RUN install-php-extensions apcu gd intl opcache pdo_mysql redis-6.3.0 zip \
  && apk --no-cache upgrade \
  && apk add --no-cache bash curl git mariadb-client netcat-openbsd openssl patch supercronic
 
-COPY --from=composer:2@sha256:a5f59b9fd2faf31218632be4809dc6491761085e8064c31dc3b84378c48c248b /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f /usr/bin/composer /usr/local/bin/composer
 
 WORKDIR /app
 
