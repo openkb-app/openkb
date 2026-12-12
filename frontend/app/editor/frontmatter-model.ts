@@ -21,6 +21,8 @@ interface SchemaItem {
   enum?: string[]
   'x-enum-labels'?: Record<string, string>
   'x-entity-reference'?: { entity_type?: string, bundles?: string[] }
+  /** On the page type: whether pages of each type are skills by default. */
+  'x-skill-defaults'?: Record<string, boolean>
 }
 
 /** Widget hint carried from the form-display component. */
@@ -49,7 +51,8 @@ export interface FrontmatterSchema {
 export type FrontmatterWidget = 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'reference'
 
 export interface FrontmatterSelectOption {
-  value: string
+  /** `null` for the empty choice of a select that is not required. */
+  value: string | null
   label: string
 }
 
@@ -104,9 +107,11 @@ function resolveWidget(item: SchemaItem, widget: WidgetHint | undefined): Frontm
   }
 }
 
-function enumOptions(item: SchemaItem): FrontmatterSelectOption[] {
+/** The options of a select: its enum, after the empty choice "Default" when optional. */
+function enumOptions(item: SchemaItem, optional: boolean): FrontmatterSelectOption[] {
   const labels = item['x-enum-labels'] ?? {}
-  return (item.enum ?? []).map(value => ({ value, label: labels[value] ?? value }))
+  const options: FrontmatterSelectOption[] = (item.enum ?? []).map(value => ({ value, label: labels[value] ?? value }))
+  return optional ? [{ value: null, label: 'Default' }, ...options] : options
 }
 
 function referenceTarget(item: SchemaItem): FrontmatterReferenceTarget {
@@ -143,7 +148,7 @@ export function toFormModel(schema: FrontmatterSchema | null | undefined): Front
       required: required.has(key),
       multiple,
       widget,
-      options: widget === 'select' ? enumOptions(item) : [],
+      options: widget === 'select' ? enumOptions(item, !required.has(key) && !multiple) : [],
       reference: widget === 'reference' ? referenceTarget(item) : null,
       placeholder: typeof placeholder === 'string' && placeholder !== '' ? placeholder : undefined,
       rows: widget === 'textarea' && typeof rows === 'number' ? rows : undefined,
@@ -162,4 +167,11 @@ export function fieldOptions(schema: FrontmatterSchema | null | undefined, key: 
 export function optionLabel(schema: FrontmatterSchema | null | undefined, key: string, value: string): string {
   return fieldOptions(schema, key).find(option => option.value === value)?.label
     ?? value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+/** Whether a page is provided to agents as a skill: its own `skill` value, else its type's default. */
+export function isSkillPage(schema: FrontmatterSchema | null | undefined, type: string | undefined, skill: unknown): boolean {
+  if (skill === 'yes' || skill === 'no') return skill === 'yes'
+  const defaults = schema?.properties?.type?.['x-skill-defaults'] ?? {}
+  return type !== undefined && defaults[type] === true
 }

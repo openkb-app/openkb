@@ -352,6 +352,16 @@ describe('seedFromDrupal — fields lane', () => {
     expect(doc.getMap('fields').get('owner')).toEqual(drupalFields.owner)
   })
 
+  it('seeds an empty field, so the map and the baseline hold the same keys', async () => {
+    const doc = docWithText('hello')
+
+    await seedFromDrupal('node:1', doc, fieldDeps(100, 'hello\n', { ...drupalFields, skill: null }))
+
+    expect(doc.getMap('fields').has('skill')).toBe(true)
+    expect(doc.getMap('fields').get('skill')).toBeNull()
+    expect([...doc.getMap('fields').keys()].sort()).toEqual(Object.keys(fieldsBaseline(doc) ?? {}).sort())
+  })
+
   it('drops a key the exposure contract no longer carries', async () => {
     // The document was persisted while `space` was on the frontmatter form
     // display; Drupal now serves a narrower value set. Leaving the key in the

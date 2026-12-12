@@ -24,7 +24,7 @@ import { assignableOwnAgents, assigneeCandidates, defaultAssigneeForNextNewComme
 import { chatAssignee } from '~/editor/chat-comments'
 import { readFences, readFencesKey } from '~/editor/fence-renders'
 import { itemName, reviewMarkOf } from '~/editor/review-model'
-import { optionLabel } from '~/editor/frontmatter-model'
+import { isSkillPage, optionLabel } from '~/editor/frontmatter-model'
 import type { CommentAssignee } from '#shared/block-comments'
 import type { PageAttachment } from '#shared/utils/files'
 // Relative: the SFC type resolver does not read Nuxt's aliases.
@@ -42,6 +42,8 @@ const props = defineProps<{
   /** The moderation state of the revision shown. */
   moderationState?: string
   description?: string
+  /** The page's own skill setting: `yes`, `no`, or empty for its type's default. */
+  skill?: string | null
   changed?: string | number
   owner?: CeEntityReference
   tags?: CeEntityReference[]
@@ -239,6 +241,9 @@ function liveLabels(key: string): string[] | undefined {
 const { data: schema } = await useOpenkbSchema()
 const docType = computed(() => (liveField('type') as string | undefined) ?? props.type)
 const typeLabel = computed(() => docType.value ? optionLabel(schema.value, 'type', docType.value) : undefined)
+// In edit mode the form's value, where empty means the type's default.
+const skillValue = computed(() => mode.value === 'edit' && session.value ? session.value.frontmatter.field('skill').value : props.skill)
+const isSkill = computed(() => isSkillPage(schema.value, docType.value, skillValue.value))
 const owner = computed(() => (liveLabels('owner') ?? referenceLabels(props.owner))[0])
 const tags = computed(() => liveLabels('tags') ?? referenceLabels(props.tags))
 
@@ -558,6 +563,7 @@ useHead(() => ({
           <ViewPageMetaStrip
             class="print:hidden"
             :type-label="typeLabel"
+            :skill="isSkill"
             :changed="shownChanged"
             :raw-href="rawHref"
             :working-copy="mode === 'edit' && session ? session.markdown : undefined"

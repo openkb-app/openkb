@@ -17,6 +17,7 @@ function mount(props: {
   rawHref?: string
   workingCopy?: () => Promise<string>
   editable?: boolean
+  skill?: boolean
 }) {
   const copies: Copies = { published: 0, plain: [] }
   const edited: string[] = []
@@ -110,5 +111,17 @@ describe('the page meta strip', () => {
     expect(pill.getAttribute('aria-label')).toBe('Edit the page type: Guide')
     pill.click()
     expect(edited).toEqual(['type'])
+  })
+
+  it('says a page is provided to agents as a skill', () => {
+    const { root } = mount({ typeLabel: 'Runbook', skill: true })
+
+    expect(root.querySelector('[data-testid="skill-badge"]')?.textContent?.trim()).toBe('Provided to agents as a skill')
+  })
+
+  it('shows no skill badge for a page that is no skill', () => {
+    const { root } = mount({ typeLabel: 'Guide', skill: false })
+
+    expect(root.querySelector('[data-testid="skill-badge"]')).toBeNull()
   })
 })

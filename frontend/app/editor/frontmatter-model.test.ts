@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fieldOptions, optionLabel, toFormModel, type FrontmatterSchema } from './frontmatter-model'
+import { fieldOptions, isSkillPage, optionLabel, toFormModel, type FrontmatterSchema } from './frontmatter-model'
 
 /**
  * A schema shaped exactly like `GET /openkb/schema` for the v1 field set
@@ -86,6 +86,31 @@ describe('toFormModel', () => {
       { value: 'guide', label: 'Guide' },
       { value: 'runbook', label: 'Runbook' },
     ])
+  })
+
+  it('puts an empty choice "Default" first in a select that is not required', () => {
+    const skill = {
+      type: 'string',
+      enum: ['yes', 'no'],
+      'x-enum-labels': { yes: 'Yes', no: 'No' },
+      'x-field-name': 'field_kb_skill',
+    }
+    const [field] = toFormModel({ properties: { skill } })
+    expect(field!.options).toEqual([
+      { value: null, label: 'Default' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+    ])
+    expect(toFormModel({ properties: { skill }, required: ['skill'] })[0]!.options.map(o => o.value)).toEqual(['yes', 'no'])
+  })
+
+  it('makes a page a skill by its own value, else by its type\'s default', () => {
+    const schema = { properties: { type: { type: 'string', enum: ['runbook', 'guide'], 'x-skill-defaults': { runbook: true, guide: false } } } }
+    expect(isSkillPage(schema, 'runbook', null)).toBe(true)
+    expect(isSkillPage(schema, 'runbook', 'no')).toBe(false)
+    expect(isSkillPage(schema, 'guide', undefined)).toBe(false)
+    expect(isSkillPage(schema, 'guide', 'yes')).toBe(true)
+    expect(isSkillPage(null, 'runbook', null)).toBe(false)
   })
 
   it('marks a field listed in `required`', () => {

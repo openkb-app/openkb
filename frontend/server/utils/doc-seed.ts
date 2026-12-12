@@ -106,7 +106,8 @@ export interface SeedDeps {
  * set: a key a persisted document still holds from a wider contract — a field
  * since taken off the `frontmatter` form display — is dropped. Keeping it
  * would leave the map carrying a key the baseline lacks, which the commit
- * diff reads as a session edit to a field nothing can address.
+ * diff reads as a session edit to a field nothing can address. An empty
+ * (`null`) value is written too, so both hold the same key set.
  */
 export function seedFields(document: Y.Doc, values: FieldValues): void {
   const fields = document.getMap('fields')
@@ -118,7 +119,9 @@ export function seedFields(document: Y.Doc, values: FieldValues): void {
       for (const key of stale) fields.delete(key)
     }
     for (const [key, value] of Object.entries(values)) {
-      if (JSON.stringify(fields.get(key) ?? null) !== JSON.stringify(value ?? null)) {
+      const missing = !fields.has(key)
+      const differs = JSON.stringify(fields.get(key) ?? null) !== JSON.stringify(value ?? null)
+      if (missing || differs) {
         fields.set(key, value)
       }
     }

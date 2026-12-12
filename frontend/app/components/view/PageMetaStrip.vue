@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Top meta crumb row: document-type pill · last-updated · .md link + copy.
+// Top meta crumb row: document-type pill, skill badge · last-updated · .md
+// link + copy.
 //
 // `typeLabel` is the label of the page's type, as the schema names it;
 // `changed` is the node's own timestamp. The moderation state
@@ -27,6 +28,8 @@ const props = defineProps<{
    * Details form owns them and the pill is the way into it.
    */
   editable?: boolean
+  /** Whether agents get the page as a skill. */
+  skill?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -73,6 +76,16 @@ async function copyMarkdown() {
       @click="editable && emit('editField', 'type')"
     >
       {{ typeLabel }}
+    </UBadge>
+    <UBadge
+      v-if="skill"
+      color="primary"
+      variant="subtle"
+      size="sm"
+      icon="i-lucide-bot"
+      data-testid="skill-badge"
+    >
+      Provided to agents as a skill
     </UBadge>
     <span v-if="typeLabel && updatedLabel" class="text-dimmed">·</span>
     <span v-if="updatedLabel" :title="updatedTitle">
