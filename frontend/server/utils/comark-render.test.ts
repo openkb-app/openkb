@@ -54,6 +54,17 @@ describe('textChanged', () => {
     expect(await textChanged('Numbers like [1] are', 'Numbers like \\[1\\] are')).toBe(false)
   })
 
+  it('ignores what an OpenKB Markdown export writes beside an id', async () => {
+    const file = '0f8c4c2e-1111-4111-8111-111111111111'
+    expect(await textChanged('See :doc[Intro]{nid="1" href="/g/intro" title="Intro"}.', 'See :doc{nid="1"}.')).toBe(false)
+    expect(await textChanged(`::image{file="${file}" src="https://cms.example/pic.png" name="pic.png"}\n::`, `::image{file="${file}"}\n::`)).toBe(false)
+  })
+
+  it('names a doc label that differs from the title, and a changed image file', async () => {
+    expect(await textChanged('See :doc[Other]{nid="1" title="Intro"}.', 'See :doc{nid="1"}.')).toBe(true)
+    expect(await textChanged('::image{file="a" src="https://cms.example/pic.png"}\n::', '::image{file="b" src="https://cms.example/pic.png"}\n::')).toBe(true)
+  })
+
   it('names text that is lost or moved', async () => {
     expect(await textChanged('one two', 'one two two')).toBe(true)
     expect(await textChanged('one two', 'two one')).toBe(true)

@@ -1,7 +1,7 @@
 import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { findKbPageByPath } from '../../utils/drupal'
 import { getKbPage } from '../../utils/kb-read'
-import { exportPageHtml, exportPageOkf } from '../../utils/page-export'
+import { exportPageHtml, exportPageOkf, exportPageOpenKb } from '../../utils/page-export'
 
 /**
  * GET /api/kb/<space>/<slug>(.md|.html) and /api/kb/<space>/<slug>/draft.(md|html)
@@ -21,6 +21,8 @@ import { exportPageHtml, exportPageOkf } from '../../utils/page-export'
  *    `tool_api__get_page` tool serves. Draft writes are invisible here by design.
  *  - `<path>.okf.md` → the published page as an OKF Markdown document, the
  *    format for outside systems (server/utils/okf.ts).
+ *  - `<path>.openkb.md` → the published `.md` for use outside OpenKB: each
+ *    reference with what it points to beside its id (server/utils/okf.ts).
  *  - `<path>.html` and `<path>/draft.html` → the same two versions as one
  *    self-contained print HTML file, a download (server/utils/page-export.ts).
  *  - `<path>` (no suffix) → a small JSON view of the published page.
@@ -45,6 +47,9 @@ export default defineEventHandler(async (event) => {
 
   if (path.endsWith('.okf.md')) {
     return exportPageOkf(event, path.slice(0, -'.okf.md'.length))
+  }
+  if (path.endsWith('.openkb.md')) {
+    return exportPageOpenKb(event, path.slice(0, -'.openkb.md'.length))
   }
 
   const draftStem = path.replace(/\/draft\.md$/, '')

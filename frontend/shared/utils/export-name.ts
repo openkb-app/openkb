@@ -11,3 +11,8 @@ export function pageExportFileName(pagePath: string, extension: 'md' | 'openkb.m
 export function okfMarkdownHref(markdownHref: string): string {
   return markdownHref.replace(/\.md$/, '.okf.md')
 }
+
+/** The OpenKB Markdown export address of a page, from its `.md` address. */
+export function openKbMarkdownHref(markdownHref: string): string {
+  return markdownHref.replace(/\.md$/, '.openkb.md')
+}

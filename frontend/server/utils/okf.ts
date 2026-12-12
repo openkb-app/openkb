@@ -12,10 +12,16 @@
  *   into `sources`. The block version `v` has no OKF counterpart.
  * - Trust (§5.2, §5.3): the block sidecar rolled up to page level.
  * - Extension keys use the `x-openkb-` prefix (§4.1).
+ *
+ * The same pass, components kept ({@link OkfLowerOptions.simplify} off),
+ * exports the body as OpenKB Markdown: each reference keeps its id and gets
+ * what it resolves to beside it.
  */
 import { stringify as stringifyYaml } from 'yaml'
 import { parseMarkdownToComarkTree, renderComarkNodesToMarkdown } from '#shared/comark/markdown-engine'
 import { isRawHtml } from '#shared/comark/pm-mapper'
+import { escapeBareBraces, renderHandlers } from '#shared/comark/render-handlers'
+import { comarkComponentDeclarations } from '#shared/utils/comark-components'
 import { REVIEW_STEPS, reviewOf, type ActorNames, type BlockMetaMap, type Contributor } from '#shared/page-blocks'
 import { Footnote } from 'comark/plugins/footnotes'
 import {
@@ -33,7 +39,7 @@ import {
 } from '#shared/utils/comark-tree'
 import { DOC_LINK_TAG, docLinkTarget } from '#shared/utils/doc-links'
 import { CITATION_TAG, citeKey, citeTarget, citeUrlTitle, type CiteTarget } from '#shared/utils/citations'
-import { parseUserRefs } from '#shared/utils/comark-prop-types'
+import { isUserRefsSchema, parseUserRefs } from '#shared/utils/comark-prop-types'
 import type { FieldSpec, FieldValue, FieldValues } from '#shared/entity-fields'
 
 /** The prefix of OpenKB's own frontmatter keys. */
@@ -264,6 +270,15 @@ export interface OkfBody {
   sources: OkfSource[]
 }
 
+/** How a body is lowered. */
+export interface OkfLowerOptions {
+  /**
+   * Whether components become plain markdown, as OKF has them.
+   * Off: the body stays OpenKB Markdown, its references resolved.
+   */
+  simplify: boolean
+}
+
 /** What the lowering pass works with: everything resolved up front. */
 interface LowerContext {
   pages: Record<number, OkfPageRef>
@@ -321,8 +336,12 @@ const BLOCK_TAGS = new Set([
   'table', 'hr', 'details', 'div', 'section',
 ])
 
-/** Lowers a stored comark body to OKF's markdown subset. */
-export async function lowerOkfBody(body: string, resolvers: OkfResolvers): Promise<OkfBody> {
+/** Lowers a stored comark body to OKF's markdown subset, or resolves its references only. */
+export async function lowerOkfBody(
+  body: string,
+  resolvers: OkfResolvers,
+  options: OkfLowerOptions = { simplify: true },
+): Promise<OkfBody> {
   const tree = await parseMarkdownToComarkTree(body)
   const nids = new Set([...collectDocNids(tree), ...collectCiteNids(tree)])
   const uids = new Set([...collectMentionUids(tree), ...collectUserRefUids(tree)])
@@ -332,6 +351,10 @@ export async function lowerOkfBody(body: string, resolvers: OkfResolvers): Promi
     resolvers.files(collectFileUuids(tree)),
   ])
   const ctx: LowerContext = { pages, users, files, href: resolvers.href, sources: new Map() }
+  if (!options.simplify) {
+    const nodes = escapeBareBraces(tree.map(node => resolveNode(node, ctx)))
+    return { markdown: await renderComarkNodesToMarkdown(nodes, renderHandlers), sources: [] }
+  }
   const nodes = lowerBlocks(tree, ctx)
   const sources = [...ctx.sources.values()]
   if (sources.length > 0) {
@@ -603,4 +626,96 @@ function lowerFile(props: ComarkProps, children: ComarkNode[], ctx: LowerContext
   const link: ComarkNode[] = file ? [['a', { href: file.url }, ...words]] : words
   const description = stringProp(props.description)
   return description ? [...link, ` — ${description}`] : link
+}
+
+// ---------------------------------------------------------------------------
+// Components kept: references resolved beside their ids
+// ---------------------------------------------------------------------------
+
+/** The attributes a reference gets written beside its id, by component. */
+const RESOLVED_ATTRIBUTES: Record<string, readonly string[]> = {
+  [DOC_LINK_TAG]: ['href', 'title'],
+  mention: ['name'],
+  image: ['src', 'name'],
+  attachment: ['href', 'name'],
+  embed: ['href', 'name'],
+}
+
+/** The suffix of the attribute naming the accounts of a `UserRefs` prop. */
+const USER_REFS_NAME_SUFFIX = '-name'
+
+/**
+ * Writes what the references of a node point to beside their ids.
+ *
+ * - `:doc`: `href`; an empty label becomes the title, also written as `title`.
+ * - `:mention`: `name`. A prop typed `UserRefs`, e.g. a decision's `owner`: `<prop>-name`.
+ * - `:image{file}`: `src` and `name`. `:attachment`, `:embed`: `href` and `name`.
+ * - A target the reader may not see keeps its id only.
+ * - Values the body holds for these attributes are dropped: only resolved ones are written.
+ */
+function resolveNode(node: ComarkNode, ctx: LowerContext): ComarkNode {
+  if (typeof node === 'string' || isRawHtml(node)) return node
+  const [tag, props, ...children] = node
+  const kept = withoutResolvedAttributes(tag, props)
+  const resolvedChildren = children.map(child => resolveNode(child, ctx))
+  if (tag === DOC_LINK_TAG) {
+    return resolveDocLink(kept, resolvedChildren, ctx)
+  }
+  return [tag, { ...kept, ...resolvedAttributes(tag, kept, ctx) }, ...resolvedChildren]
+}
+
+/** Drops the attributes {@link resolveNode} writes; an external image keeps its `src`. */
+function withoutResolvedAttributes(tag: string, props: ComarkProps): ComarkProps {
+  const dropped = new Set(RESOLVED_ATTRIBUTES[tag] ?? [])
+  if (tag === 'image' && !props.file) dropped.delete('src')
+  for (const name of listUserRefsProps(tag)) dropped.add(name + USER_REFS_NAME_SUFFIX)
+  return Object.fromEntries(Object.entries(props).filter(([name]) => !dropped.has(name)))
+}
+
+/** Resolves `:doc`: its `href`, and the title where its label is empty. */
+function resolveDocLink(props: ComarkProps, children: ComarkNode[], ctx: LowerContext): ComarkNode {
+  const target = docLinkTarget(props)
+  const page = target ? ctx.pages[target.nid] : undefined
+  if (!target || !page) return [DOC_LINK_TAG, props, ...children]
+  const href = withoutBackslashes(ctx.href({ nid: target.nid, path: page.path }, target.block))
+  if (collectText(children).trim() !== '') return [DOC_LINK_TAG, { ...props, href }, ...children]
+  const title = withoutBackslashes(page.title)
+  return [DOC_LINK_TAG, { ...props, href, title }, title]
+}
+
+/** The resolved attributes of a component other than `:doc`. */
+function resolvedAttributes(tag: string, props: ComarkProps, ctx: LowerContext): Record<string, string> {
+  const added: Record<string, string> = {}
+  if (tag === 'mention') {
+    const name = ctx.users[Number(props.uid)]
+    if (name) added.name = withoutBackslashes(name)
+  }
+  const file = ctx.files[stringProp(props.file)]
+  if (file && (tag === 'image' || tag === 'attachment' || tag === 'embed')) {
+    added[tag === 'image' ? 'src' : 'href'] = withoutBackslashes(file.url)
+    added.name = withoutBackslashes(file.name)
+  }
+  for (const prop of listUserRefsProps(tag)) {
+    const names = parseUserRefs(stringProp(props[prop])).flatMap(uid => ctx.users[uid] ?? [])
+    if (names.length > 0) added[prop + USER_REFS_NAME_SUFFIX] = withoutBackslashes(names.join(', '))
+  }
+  return added
+}
+
+/**
+ * Strips `\` from a resolved value.
+ *
+ * comark's attribute writer escapes `"` but not `\`, so a `\` in a value lets it end the attribute.
+ */
+function withoutBackslashes(value: string): string {
+  return value.replaceAll('\\', '')
+}
+
+/** The props of a component typed `UserRefs`. */
+function listUserRefsProps(tag: string): string[] {
+  const declaration = comarkComponentDeclarations[tag]
+  if (!declaration) return []
+  return Object.entries(declaration.props)
+    .filter(([, prop]) => isUserRefsSchema(prop.schema))
+    .map(([name]) => name)
 }

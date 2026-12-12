@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 // Explicit, not auto-imported: the component's vitest suite renders it outside
 // a Nuxt app.
 import { computed, nextTick, ref } from 'vue'
-import { okfMarkdownHref, pageExportFileName } from '#shared/utils/export-name'
+import { okfMarkdownHref, openKbMarkdownHref, pageExportFileName } from '#shared/utils/export-name'
 
 /**
  * The page's own action menu — actions about the page rather than about its
@@ -125,7 +125,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
           label: 'Markdown (OpenKB)',
           description: 'Lossless, with block ids',
           icon: 'i-lucide-file-code-2',
-          to: props.markdownHref,
+          to: openKbMarkdownHref(props.markdownHref),
           download: pageExportFileName(props.markdownHref.replace(/\.md$/, ''), 'openkb.md'),
           external: true,
         },

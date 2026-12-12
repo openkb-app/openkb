@@ -9,9 +9,11 @@ import { fetchAccountNames } from './account-names'
 import { resolveDocNids } from './doc-links'
 import { resolveFileUuids } from './files'
 import { decodePageEntities } from './comark-entities'
-import { buildOkfDocument } from './okf'
+import { projectMarkdown } from './frontmatter'
+import { buildOkfDocument, lowerOkfBody, type OkfResolvers } from './okf'
 import { mapCeFieldValues } from '#shared/entity-fields'
 import { parseBlockMeta } from '#shared/page-blocks'
+import { docLinkHref } from '#shared/utils/doc-links'
 import { pageExportFileName } from '#shared/utils/export-name'
 import { changedToMs } from '#shared/utils/kb-meta'
 import type { PageVersion } from './drupal'
@@ -71,7 +73,6 @@ export async function exportPageOkf(event: H3Event, path: string): Promise<strin
     throw createError({ statusCode: 404, statusMessage: 'Page not found' })
   }
   const { page, props } = found
-  const auth = forwardedAuthHeaders(event)
   const specs = await fetchFrontmatterSpecs(event)
   const origin = getRequestURL(event).origin
   const document = await buildOkfDocument({
@@ -84,17 +85,51 @@ export async function exportPageOkf(event: H3Event, path: string): Promise<strin
     names: page.blockMetaNames,
     changed: pageChangedSeconds(props.changed),
   }, {
+    ...pageReferenceResolvers(forwardedAuthHeaders(event)),
+    href: (target, block) => `${origin}${target.path}${block ? `#${block}` : ''}`,
+  })
+  setMarkdownExportHeaders(event)
+  return document
+}
+
+/**
+ * The published page at `path` as OpenKB Markdown for use outside OpenKB:
+ * the `.md` read, each reference with what it points to beside its id.
+ *
+ * Access is the `.md` route's; references resolve under the caller's carrier.
+ * A page link's `href` is its path.
+ */
+export async function exportPageOpenKb(event: H3Event, path: string): Promise<string> {
+  const found = await fetchCePage(event, path)
+  if (!found) {
+    throw createError({ statusCode: 404, statusMessage: 'Page not found' })
+  }
+  const { page, props } = found
+  const specs = await fetchFrontmatterSpecs(event)
+  const { markdown } = await lowerOkfBody(decodePageEntities(page.body), {
+    ...pageReferenceResolvers(forwardedAuthHeaders(event)),
+    href: (target, block) => docLinkHref(target.nid, target.path, block),
+  }, { simplify: false })
+  setMarkdownExportHeaders(event)
+  return projectMarkdown(specs, mapCeFieldValues(specs, props), markdown)
+}
+
+/** The lookups of a body's pages, users and files, under the caller's carrier. */
+export function pageReferenceResolvers(auth: Record<string, string>): Omit<OkfResolvers, 'href'> {
+  return {
     pages: nids => resolveDocNids(auth, nids),
     users: async uids => Object.fromEntries(await fetchAccountNames(uids, run => run(auth))),
     files: uuids => resolveFileUuids(auth, uuids),
-    href: (target, block) => `${origin}${target.path}${block ? `#${block}` : ''}`,
-  })
+  }
+}
+
+/** Sets the headers of a Markdown export. */
+function setMarkdownExportHeaders(event: H3Event): void {
   setResponseHeaders(event, {
     'Content-Type': 'text/markdown; charset=utf-8',
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   })
-  return document
 }
 
 /** Returns the page's changed time in seconds, as the CE read carries it. */

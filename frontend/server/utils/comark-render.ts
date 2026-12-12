@@ -5,7 +5,8 @@ import { Node as ProseNode } from '@tiptap/pm/model'
 import { isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared'
 import { comarkTreeToJson, parseMarkdownToComarkTree } from '#shared/comark/markdown-engine'
 import { isRawHtml } from '#shared/comark/pm-mapper'
-import type { ComarkNode } from '#shared/utils/comark-tree'
+import { collectText, type ComarkNode } from '#shared/utils/comark-tree'
+import { DOC_LINK_TAG, docLinkStoredLabel } from '#shared/utils/doc-links'
 import { serializeCommitJSON, type ProseMirrorJSON } from './commit'
 import { editorSchema } from '#shared/editor/schema'
 import { splitTitleHeading, storedBody } from './title-heading'
@@ -123,8 +124,10 @@ async function textWithTokens(markdown: string): Promise<string> {
         continue
       }
       const [tag, props, ...children] = node
-      if (IMAGE_TAGS.has(tag)) parts.push(`\0image ${String(props.src ?? props.file ?? '')}\0`)
+      // A file image is its file, whatever `src` an export wrote beside it.
+      if (IMAGE_TAGS.has(tag)) parts.push(`\0image ${String(props.file ?? props.src ?? '')}\0`)
       if (tag === 'a') parts.push(`\0link ${String(props.href ?? '')}\0`)
+      if (tag === DOC_LINK_TAG && docLinkStoredLabel(props, collectText(children)) === '') continue
       // `[1]` in prose: brackets the editor keeps as text (pm-mapper).
       walk(tag === 'span' && Object.keys(props).length === 0 ? ['[', ...children, ']'] : children)
     }

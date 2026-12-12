@@ -10,7 +10,7 @@ import type { JSONContent } from '@tiptap/core'
 import { DROPPED_TAGS } from '#shared/utils/comark-tree'
 import type { ComarkNode, ComarkProps } from '#shared/utils/comark-tree'
 import { CITATION_TAG, citeTarget } from '#shared/utils/citations'
-import { DOC_LINK_TAG, docLinkTarget } from '#shared/utils/doc-links'
+import { DOC_LINK_TAG, docLinkStoredLabel, docLinkTarget } from '#shared/utils/doc-links'
 import { parseImageWidth } from '#shared/utils/image-width'
 import { WRAPPED_BLOCK_TYPES } from '#shared/page-blocks'
 import { comarkComponentDeclarations, listBlockComponentDeclarations, listChipComponentDeclarations, readNodeAttributesFromProps, writePropsFromNodeAttributes } from '#shared/utils/comark-components'
@@ -331,7 +331,7 @@ function mapInlineNode(node: ComarkNode, marks: Mark[]): JSONContent[] {
     case DOC_LINK_TAG: {
       const target = docLinkTarget(props)
       return target
-        ? [{ type: 'docLink', attrs: { nid: target.nid, block: target.block, label: textContentOf(children) } }]
+        ? [{ type: 'docLink', attrs: { nid: target.nid, block: target.block, label: docLinkStoredLabel(props, textContentOf(children)) } }]
         : mapInlineNodes(children, marks)
     }
     case CITATION_TAG: {
