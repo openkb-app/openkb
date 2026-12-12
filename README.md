@@ -75,21 +75,21 @@ The rest is as in [Try it in five minutes](#try-it-in-five-minutes). [`docs/self
 
 | Provider | In the image | To use it |
 |---|---|---|
-| [OpenAI](https://www.drupal.org/project/ai_provider_openai) | enabled, the default for chat and embeddings (`text-embedding-3-small`) | set `OPENAI_API_KEY` in `.env`, nothing to configure |
-| [Anthropic](https://www.drupal.org/project/ai_provider_anthropic) | enabled | set `ANTHROPIC_API_KEY` in `.env`, then select the provider in the defaults |
-| [Mistral AI](https://www.drupal.org/project/ai_provider_mistral) | enabled | set `MISTRAL_API_KEY` in `.env`, then select the provider in the defaults |
+| [OpenAI](https://www.drupal.org/project/ai_provider_openai) | enabled, the default for chat and embeddings (`text-embedding-3-small`) | set `AI_OPENAI_API_KEY` in `.env`, nothing to configure |
+| [Anthropic](https://www.drupal.org/project/ai_provider_anthropic) | enabled | set `AI_ANTHROPIC_API_KEY` in `.env`, then select the provider in the defaults |
+| [Mistral AI](https://www.drupal.org/project/ai_provider_mistral) | enabled | set `AI_MISTRAL_API_KEY` in `.env`, then select the provider in the defaults |
 | [amazee.ai](https://www.drupal.org/project/ai_provider_amazeeio) | in the image, not enabled | `drush en ai_provider_amazeeio`, paste the key at `/admin/config/system/keys`, pick it at `/admin/config/ai/providers/amazeeio`, then select the provider in the defaults. Each Drupal login then waits on a call to amazee.ai. |
 
 Any provider of the Drupal AI framework can be added; the [provider list](https://www.drupal.org/project/ai) has them. Docs for more providers follow.
 
-**The key.** With OpenAI, the key is read from the container's environment and never stored in the site:
+**The key.** A key in `.env` is read from the container's environment and never stored in the site; a Site manager can also add one in the admin backend:
 
 ```sh
-OPENAI_API_KEY=sk-...             # in .env
+AI_OPENAI_API_KEY=sk-...          # in .env
 docker compose up -d              # re-creates the containers that read it
 ```
 
-`/admin/config/ai/explorers` has a test form per operation to prove the key answers.
+**Who sets it up.** A Site manager, in the admin backend: the keys under *Configuration › AI › AI Infrastructure › Keys*, the provider that uses each, the default models at `/admin/config/ai/settings` and the assistants' own at `/admin/config/ai/ai-assistant`. A key in `.env` is already listed, so nobody needs to type it.
 
 **What it enables.** The **Ask OpenKnowledgebase** chat, grounded in your pages with citations, and the semantic half of search: each published block is embedded into the `kb_chunks` index and retrieved by meaning as well as by its words. Without a key, keyword search, editing, review and agents work unchanged; the chat reports that no provider answers.
 
@@ -100,13 +100,7 @@ docker compose exec drupal drush search-api:reset-tracker kb_chunks -y
 docker compose exec drupal drush search-api:index kb_chunks -y
 ```
 
-**Changing the embeddings provider or model** invalidates every stored vector: vectors are only comparable within one model. The engine is named on the search server at `/admin/config/search/search-api/server/ai_chunks`. After changing it, delete the collection and index again:
-
-```sh
-docker compose exec drupal curl -sf -X DELETE http://opensearch:9200/default_kb_chunks
-docker compose exec drupal drush search-api:reset-tracker kb_chunks -y
-docker compose exec drupal drush search-api:index kb_chunks -y
-```
+**Changing the embeddings provider or model** invalidates every stored vector: vectors are only comparable within one model. It is the *Embeddings* default at `/admin/config/ai/settings`. Saving another one asks for a confirmation, then empties the `kb_chunks` index and queues every page; cron embeds them again.
 
 **Cost and privacy.** The provider receives the text of every published block once per index run, and, per question, the question with the passages retrieved for it. Its pricing and data-use terms apply to that traffic. Nothing else leaves the stack.
 

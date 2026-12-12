@@ -67,7 +67,7 @@ pasted into Drupal, and no provider has to be picked: chat and embeddings
 already default to OpenAI.
 
 ```sh
-echo 'OPENAI_API_KEY=sk-...' >> .env   # creates .env when there is none
+echo 'AI_OPENAI_API_KEY=sk-...' >> .env   # creates .env when there is none
 docker compose up -d                   # re-creates the containers that read it
 ```
 

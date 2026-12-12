@@ -73,6 +73,13 @@ if (getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL')) {
 // links. The frontend's tree pass and CSP decide what a browser loads.
 $settings['ai_output']['full_trust_mode'] = TRUE;
 
+// OpenAI and Mistral call their default endpoints only. Site managers can
+// save a host (AI setup wizard, provider forms), and the provider sends the
+// API key to it. A provider added later with a host setting (Ollama,
+// LM Studio, Azure) needs the same pin.
+$config['ai_provider_openai.settings']['host'] = '';
+$config['ai_provider_mistral.settings']['host'] = '';
+
 // Attachment text: limits Word and Excel inflation.
 // - A file declaring more unpacked bytes is not read and counts as no text.
 // - A file that still ends PHP is given up by AttachmentText's read counter.

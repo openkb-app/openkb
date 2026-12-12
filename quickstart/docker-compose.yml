@@ -49,8 +49,7 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
-    # Every variable of an optional .env, so a secret such as an `*_API_KEY`
-    # needs no entry here. `environment:` wins over it.
+    # Every variable of an optional .env; `environment:` wins over it.
     env_file:
       - path: .env
         required: false
@@ -71,6 +70,11 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
       # Where the install finds the recipes, which the image ships.
       OPENKB_RECIPES_DIR: /app/recipes
+      # The AI keys. An .env with the unprefixed names (`OPENAI_API_KEY`, ...)
+      # still keys them.
+      AI_OPENAI_API_KEY: ${AI_OPENAI_API_KEY:-${OPENAI_API_KEY:-}}
+      AI_ANTHROPIC_API_KEY: ${AI_ANTHROPIC_API_KEY:-${ANTHROPIC_API_KEY:-}}
+      AI_MISTRAL_API_KEY: ${AI_MISTRAL_API_KEY:-${MISTRAL_API_KEY:-}}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:${DRUPAL_HTTP_PORT:-8643}/user/login"]
       interval: 10s

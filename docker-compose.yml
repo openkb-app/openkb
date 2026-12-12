@@ -55,6 +55,11 @@ x-drupal-environment:
     MAIL_FROM: ${MAIL_FROM:-}
     # The webserver's cap on page file upload bodies; above every field limit.
     WEBSERVER_UPLOAD_MAX_SIZE: ${WEBSERVER_UPLOAD_MAX_SIZE:-100MB}
+    # The AI keys. An .env with the unprefixed names (`OPENAI_API_KEY`, ...)
+    # still keys them.
+    AI_OPENAI_API_KEY: ${AI_OPENAI_API_KEY:-${OPENAI_API_KEY:-}}
+    AI_ANTHROPIC_API_KEY: ${AI_ANTHROPIC_API_KEY:-${ANTHROPIC_API_KEY:-}}
+    AI_MISTRAL_API_KEY: ${AI_MISTRAL_API_KEY:-${MISTRAL_API_KEY:-}}
 
 services:
   drupal:
@@ -73,8 +78,7 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
-    # Every variable of .env, so a secret such as an `*_API_KEY` needs no entry
-    # here. `environment:` wins over it.
+    # Every variable of .env; `environment:` wins over it.
     env_file:
       - path: .env
         required: false
