@@ -85,7 +85,7 @@ async function copyMarkdown() {
       icon="i-lucide-bot"
       data-testid="skill-badge"
     >
-      Provided to agents as a skill
+      Agent skill
     </UBadge>
     <span v-if="typeLabel && updatedLabel" class="text-dimmed">·</span>
     <span v-if="updatedLabel" :title="updatedTitle">

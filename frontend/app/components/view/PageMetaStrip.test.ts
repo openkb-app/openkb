@@ -116,7 +116,7 @@ describe('the page meta strip', () => {
   it('says a page is provided to agents as a skill', () => {
     const { root } = mount({ typeLabel: 'Runbook', skill: true })
 
-    expect(root.querySelector('[data-testid="skill-badge"]')?.textContent?.trim()).toBe('Provided to agents as a skill')
+    expect(root.querySelector('[data-testid="skill-badge"]')?.textContent?.trim()).toBe('Agent skill')
   })
 
   it('shows no skill badge for a page that is no skill', () => {

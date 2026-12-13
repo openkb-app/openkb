@@ -104,6 +104,19 @@ describe('toFormModel', () => {
     expect(toFormModel({ properties: { skill }, required: ['skill'] })[0]!.options.map(o => o.value)).toEqual(['yes', 'no'])
   })
 
+  it('names what the empty skill choice resolves to for the page\'s type', () => {
+    const schema = {
+      properties: {
+        type: { type: 'string', enum: ['runbook', 'guide'], 'x-skill-defaults': { runbook: true, guide: false } },
+        skill: { 'type': 'string', 'enum': ['yes', 'no'], 'x-enum-labels': { yes: 'Yes', no: 'No' }, 'x-field-name': 'field_kb_skill' },
+      },
+    }
+    const emptyChoice = (type: string) => toFormModel(schema, key => key === 'type' ? type : null)
+      .find(f => f.key === 'skill')!.options[0]!.label
+    expect(emptyChoice('runbook')).toBe('Default (yes)')
+    expect(emptyChoice('guide')).toBe('Default (no)')
+  })
+
   it('makes a page a skill by its own value, else by its type\'s default', () => {
     const schema = { properties: { type: { type: 'string', enum: ['runbook', 'guide'], 'x-skill-defaults': { runbook: true, guide: false } } } }
     expect(isSkillPage(schema, 'runbook', null)).toBe(true)

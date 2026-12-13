@@ -107,11 +107,28 @@ function resolveWidget(item: SchemaItem, widget: WidgetHint | undefined): Frontm
   }
 }
 
-/** The options of a select: its enum, after the empty choice "Default" when optional. */
-function enumOptions(item: SchemaItem, optional: boolean): FrontmatterSelectOption[] {
+/** Reads the page's current value of a frontmatter field. */
+export type FieldValueReader = (key: string) => unknown
+
+/**
+ * The options of a select: its enum, after the empty choice when optional.
+ *
+ * The empty choice reads "Default", or "Default (<value>)" when the value it
+ * resolves to is known.
+ */
+function enumOptions(item: SchemaItem, optional: boolean, resolved: string | undefined): FrontmatterSelectOption[] {
   const labels = item['x-enum-labels'] ?? {}
   const options: FrontmatterSelectOption[] = (item.enum ?? []).map(value => ({ value, label: labels[value] ?? value }))
-  return optional ? [{ value: null, label: 'Default' }, ...options] : options
+  if (!optional) return options
+  const label = resolved === undefined ? 'Default' : `Default (${(labels[resolved] ?? resolved).toLowerCase()})`
+  return [{ value: null, label }, ...options]
+}
+
+/** The value the empty choice of field `key` resolves to now, when known. */
+function resolvedDefault(schema: FrontmatterSchema, key: string, valueOf: FieldValueReader | undefined): string | undefined {
+  if (key !== 'skill' || !valueOf) return undefined
+  const type = valueOf('type')
+  return isSkillPage(schema, typeof type === 'string' ? type : undefined, null) ? 'yes' : 'no'
 }
 
 function referenceTarget(item: SchemaItem): FrontmatterReferenceTarget {
@@ -123,8 +140,11 @@ function referenceTarget(item: SchemaItem): FrontmatterReferenceTarget {
  * Turns the frontmatter JSON Schema into an ordered list of render
  * descriptors. The returned order is the schema's property order, which the
  * backend has already sorted by form-display weight.
+ *
+ * `valueOf` reads the page's values, which name what an empty choice resolves
+ * to.
  */
-export function toFormModel(schema: FrontmatterSchema | null | undefined): FrontmatterFormField[] {
+export function toFormModel(schema: FrontmatterSchema | null | undefined, valueOf?: FieldValueReader): FrontmatterFormField[] {
   const properties = schema?.properties ?? {}
   const required = new Set(schema?.required ?? [])
   const fields: FrontmatterFormField[] = []
@@ -148,7 +168,7 @@ export function toFormModel(schema: FrontmatterSchema | null | undefined): Front
       required: required.has(key),
       multiple,
       widget,
-      options: widget === 'select' ? enumOptions(item, !required.has(key) && !multiple) : [],
+      options: widget === 'select' ? enumOptions(item, !required.has(key) && !multiple, resolvedDefault(schema ?? {}, key, valueOf)) : [],
       reference: widget === 'reference' ? referenceTarget(item) : null,
       placeholder: typeof placeholder === 'string' && placeholder !== '' ? placeholder : undefined,
       rows: widget === 'textarea' && typeof rows === 'number' ? rows : undefined,

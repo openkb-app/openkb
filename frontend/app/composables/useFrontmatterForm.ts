@@ -52,7 +52,7 @@ export interface FrontmatterFormApi extends EntityFieldBindings {
 export function useFrontmatterForm(bindings: EntityFieldBindings): FrontmatterFormApi {
   const { data, pending, error, refresh } = useOpenkbSchema()
 
-  const model = computed(() => toFormModel(data.value))
+  const model = computed(() => toFormModel(data.value, key => bindings.field(key).value))
   const errorStatus = computed(
     () => Number((error.value as { statusCode?: number } | null)?.statusCode) || 503,
   )
