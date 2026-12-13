@@ -1,4 +1,6 @@
 import type { JsonSchema } from './types'
+import type { PresentPeer } from '../session-events'
+import { actorLabel } from '#shared/utils/attribution'
 
 /** Schema fragments more than one tool declares, and what is done to them. */
 
@@ -88,6 +90,45 @@ export function toProjectionSchema(schema: JsonSchema): JsonSchema {
   return mapProperties(rest, property => ({ anyOf: [property, { type: 'null' }] }))
 }
 
+/** Who else is in the page and where, as getPageForEditing and the writes answer it. */
+export const PEOPLE_SCHEMA: JsonSchema = {
+  type: 'array',
+  description:
+    'Who else is in the page right now, and the block each one is in: the '
+    + 'people waitForChanges reports joining and moving. Empty when nobody is. '
+    + 'Do not rewrite a block somebody is in; insert beside it, or wait until '
+    + 'they move on.',
+  items: {
+    type: 'object',
+    properties: {
+      who: {
+        type: 'object',
+        properties: {
+          uid: { type: ['integer', 'null'] },
+          name: { type: ['string', 'null'] },
+          via: {
+            type: ['string', 'null'],
+            description: 'The agent label — set exactly when the peer is an agent.',
+          },
+        },
+        required: ['uid', 'name', 'via'],
+        additionalProperties: false,
+      },
+      block: { type: ['string', 'null'], description: 'The block they are in; null when in none.' },
+      clientId: { type: 'integer' },
+    },
+    required: ['who', 'block', 'clientId'],
+    additionalProperties: false,
+  },
+}
+
+/** The people in a page as one line for the model; empty when nobody is there. */
+export function describePeople(people: PresentPeer[]): string {
+  if (people.length === 0) return ''
+  const named = people.map(({ who, block }) => `${actorLabel(who.name ?? 'someone', who.via)}${block ? ` in ${block}` : ''}`)
+  return `In the page now: ${named.join(', ')}. Do not rewrite a block somebody is in; insert beside it or wait.`
+}
+
 /**
  * What a write tool reports.
  *
@@ -129,6 +170,7 @@ export const WRITE_OUTPUT_SCHEMA: JsonSchema = {
         + 'page — an agent session outlives the humans in the room. Above zero, '
         + 'keep edits small and expect blocks to move under you.',
     },
+    people: PEOPLE_SCHEMA,
     applied: {
       type: 'object',
       properties: {

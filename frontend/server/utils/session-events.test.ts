@@ -14,6 +14,7 @@ import {
   changesSince,
   isAfterCursor,
   isCursorShaped,
+  peopleIn,
   stopAllWatches,
   watchSession,
   type ChangeEvent,
@@ -708,5 +709,37 @@ describe('session events', () => {
     // started the log may be gone while another still reads it.
     const log = watchSession({ documentName: 'node:1', doc, humanPeers: () => 4 }, FAST)
     expect(changesSince(log, undefined, ALL).editors).toBe(4)
+  })
+})
+
+describe('people in the page', () => {
+  it('names each peer with the block its caret is in, as a presence event does', () => {
+    const doc = documentWith([['b-1', 'first'], ['b-2', 'second']])
+    const fragment = doc.getXmlFragment('default')
+    const { doc: pm, mapping } = initProseMirrorDoc(fragment, editorSchema)
+    const anchor = absolutePositionToRelativePosition(pm.child(0).nodeSize + 2, fragment, mapping)
+    publishAwareness(doc, presenceCarrier(102), 102, {
+      user: { name: 'editor1', uid: 4 },
+      cursor: { anchor, head: anchor },
+    } as never, null)
+    joinPeer(doc, 103, 'fago', 'b-1', 'Codex')
+
+    expect(peopleIn(doc)).toEqual([
+      { who: { uid: 4, name: 'editor1', via: null }, block: 'b-2', clientId: 102 },
+      { who: { uid: 7, name: 'fago', via: 'Codex' }, block: 'b-1', clientId: 103 },
+    ])
+  })
+
+  it('is empty with nobody in the page', () => {
+    expect(peopleIn(documentWith([['b-1', 'first']]))).toEqual([])
+  })
+
+  it('leaves the reader out, by client id and by account and label', () => {
+    const doc = documentWith([['b-1', 'first']])
+    joinPeer(doc, 104, 'fago', 'b-1', 'Claude')
+    joinPeer(doc, 105, 'editor1', 'b-1')
+
+    expect(peopleIn(doc, { clientId: 105 }).map(peer => peer.clientId)).toEqual([104])
+    expect(peopleIn(doc, { clientId: 1, uid: 7, via: 'Claude' }).map(peer => peer.clientId)).toEqual([105])
   })
 })

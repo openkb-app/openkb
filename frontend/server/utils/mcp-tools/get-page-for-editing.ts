@@ -1,5 +1,6 @@
 import { getKbPage, type KbPage } from '../kb-read'
-import { toProjectionSchema } from './schemas'
+import { peopleInPage } from '../agent-write'
+import { PEOPLE_SCHEMA, toProjectionSchema } from './schemas'
 import { fetchAccountNames } from '../account-names'
 import { nameThreadCurrently, projectThreads, threadAccountUids, THREAD_SCHEMA } from './comment-threads'
 import { answered, refused, type JsonSchema, type KbTool } from './types'
@@ -146,6 +147,13 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
             additionalProperties: false,
           },
         },
+        people: {
+          ...PEOPLE_SCHEMA,
+          description:
+            `${PEOPLE_SCHEMA.description as string} Served, like \`status\`, `
+            + 'only to an account that may edit the page; reading opens no '
+            + 'editing session.',
+        },
         comments: {
           type: 'array',
           description:
@@ -185,15 +193,17 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
         )
       }
       if (!page) return refused(`No page found at path "${path}".`)
-      const { comments, parent, ...rest } = page
+      const { comments, parent, nid, ...rest } = page
       const names = comments ? await fetchAccountNames(comments.flatMap(threadAccountUids)) : new Map<number, string>()
       const threads = comments
         ? projectThreads(comments.map(thread => nameThreadCurrently(thread, names)), args.includeResolved === true)
         : undefined
+      const people = await peopleInPage(event, { nid, name: path })
       return answered(page.markdown, {
         ...rest,
         parent: parent ?? { path: '', nid: 0 },
         ...(threads ? { comments: threads } : {}),
+        ...(people ? { people } : {}),
       })
     },
   }

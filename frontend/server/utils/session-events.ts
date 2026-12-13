@@ -122,10 +122,12 @@ export interface WatchOptions {
   clearTimer?: (handle: ReturnType<typeof setTimeout>) => void
 }
 
-/** A peer as of the last presence settle. */
-interface WatchedPeer {
+/** Somebody in the page and the block they are in, as a presence event names them. */
+export interface PresentPeer {
   who: EventPeer
-  blockId: string | null
+  /** The block they are in, or null when they are in none. */
+  block: string | null
+  clientId: number
 }
 
 /** One document's log, and the observers feeding it. */
@@ -232,7 +234,7 @@ type DocView = { pm: PMNode, mapping: ReturnType<typeof initProseMirrorDoc>['map
  * against the document as it stands now. An agent has no caret and publishes
  * the blocks its last write touched; the first of them is where it is.
  */
-function blockOfState(doc: Y.Doc, view: DocView, state: PeerState): string | null {
+function blockOfState(doc: Y.Doc, view: DocViewCache, state: PeerState): string | null {
   const claimed = state.claim?.blocks?.[0]
   if (claimed) return claimed
   const anchor = state.cursor?.anchor
@@ -242,15 +244,49 @@ function blockOfState(doc: Y.Doc, view: DocView, state: PeerState): string | nul
       doc,
       doc.getXmlFragment('default'),
       Y.createRelativePositionFromJSON(anchor),
-      view.mapping,
+      view().mapping,
     )
-    return pos === null ? null : blockAtPosition(view.pm, pos)
+    return pos === null ? null : blockAtPosition(view().pm, pos)
   }
   catch {
     // A position anchored in content this document no longer holds resolves
     // nowhere; the peer is reported without a block rather than not at all.
     return null
   }
+}
+
+/** The document as ProseMirror, built on first use and kept until dropped. */
+type DocViewCache = () => DocView
+
+/** A fresh {@link DocViewCache} for one read of the document. */
+function docViewOf(doc: Y.Doc): DocViewCache {
+  let view: DocView | null = null
+  return () => {
+    if (!view) {
+      const { doc: pm, mapping } = initProseMirrorDoc(doc.getXmlFragment('default'), editorSchema)
+      view = { pm, mapping }
+    }
+    return view
+  }
+}
+
+/** Every peer in the document by awareness client id, with the block it is in. */
+function peersOf(doc: AwareDoc, view: DocViewCache): Map<number, PresentPeer> {
+  const current = new Map<number, PresentPeer>()
+  for (const [clientId, state] of doc.awareness.getStates()) {
+    const peer = (state ?? {}) as PeerState
+    current.set(clientId, { who: peerOfState(peer.user), block: blockOfState(doc, view, peer), clientId })
+  }
+  return current
+}
+
+/**
+ * Who is in the page right now and where, leaving out the reader itself — the
+ * people `waitForChanges` reports joining and moving, as one snapshot.
+ */
+export function peopleIn(doc: AwareDoc, reader: Reader = {}): PresentPeer[] {
+  return [...peersOf(doc, docViewOf(doc)).values()]
+    .filter(peer => peer.clientId !== reader.clientId && !isOwn(reader, peer.who))
 }
 
 /**
@@ -299,27 +335,13 @@ export function watchSession(target: WatchTarget, options: WatchOptions = {}): S
    * The conversion is this module's expensive step and both the block diff and
    * every caret resolution need it, so one is shared until the next edit.
    */
-  let view: DocView | null = null
-  const docView = (): DocView => {
-    if (!view) {
-      const { doc: pm, mapping } = initProseMirrorDoc(doc.getXmlFragment('default'), editorSchema)
-      view = { pm, mapping }
-    }
-    return view
-  }
+  let docView = docViewOf(doc)
 
   /** The body's block segments, read off the document when called. */
   const segments = (): Promise<Map<string, string>> =>
     blockSegmentsOfDoc(docView().pm.toJSON() as ProseMirrorJSON)
 
-  const peersNow = (): Map<number, WatchedPeer> => {
-    const current = new Map<number, WatchedPeer>()
-    for (const [clientId, state] of doc.awareness.getStates()) {
-      const peer = (state ?? {}) as PeerState
-      current.set(clientId, { who: peerOfState(peer.user), blockId: blockOfState(doc, docView(), peer) })
-    }
-    return current
-  }
+  const peersNow = (): Map<number, PresentPeer> => peersOf(doc, docView)
 
   // The blocks and peers already there are the baseline the diffs run against.
   // A failed render leaves none: the next settle's render becomes it.
@@ -396,10 +418,10 @@ export function watchSession(target: WatchTarget, options: WatchOptions = {}): S
     for (const [clientId, peer] of current) {
       const before = peers.get(clientId)
       if (!before) {
-        record(at, { kind: 'presence', event: 'joined', who: peer.who, block: peer.blockId, clientId })
+        record(at, { kind: 'presence', event: 'joined', who: peer.who, block: peer.block, clientId })
       }
-      else if (before.blockId !== peer.blockId) {
-        record(at, { kind: 'presence', event: 'moved', who: peer.who, block: peer.blockId, clientId })
+      else if (before.block !== peer.block) {
+        record(at, { kind: 'presence', event: 'moved', who: peer.who, block: peer.block, clientId })
       }
     }
     for (const [clientId, peer] of peers) {
@@ -441,7 +463,7 @@ export function watchSession(target: WatchTarget, options: WatchOptions = {}): S
    * a burst of edits is reported once it is quiet.
    */
   const onUpdate = (_update: Uint8Array, origin: unknown): void => {
-    view = null
+    docView = docViewOf(doc)
     const wrote = writerOfOrigin(origin)
     if (wrote && !writers.some(seen => isSameWriter(seen, wrote))) {
       writers.push(peerOfWriter(wrote))

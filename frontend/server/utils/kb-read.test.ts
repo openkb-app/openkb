@@ -134,6 +134,7 @@ describe('getKbPage', () => {
     // The page comes back once: the frontmatter block above the body, and the
     // fields structured. No second copy of the body beside it.
     expect(page).toEqual({
+      nid: expect.any(Number),
       path: '/team-wiki/getting-started',
       title: 'Getting started',
       frontmatter: { description: 'An abstract.', tags: [{ id: 't-1', label: 'platform' }] },

@@ -3,6 +3,7 @@ import { resolveWriteSubject, routeWrite } from '../agent-write'
 import { AgentJoinError, AgentOpsError, type AgentEditResult } from '../session-router'
 import { CommentRefusedError, DuplicatedBlockError, StaleBlockError, UnanchoredBlockError, UnchainedBlockError, UnknownBlockError, UnknownThreadError, UnlistedFileError, type AgentOps, type NotAcceptedFile, type WrittenBlock } from '../agent-peer'
 import { answered, refused, type ToolResult } from './types'
+import { describePeople } from './schemas'
 
 /**
  * The write tools' shared body: resolve the target, route the ops, report.
@@ -89,6 +90,7 @@ function writeResult(result: AgentEditResult): ToolResult {
     nid: result.nid,
     entry: result.entry,
     observers: result.observers,
+    people: result.people,
     applied,
     ...(unchanged.length ? { unchanged } : {}),
     ...(notAccepted.length ? { notAccepted } : {}),
@@ -98,7 +100,8 @@ function writeResult(result: AgentEditResult): ToolResult {
     : 'left to your open session, which persists it'
   const unchangedNote = unchanged.length ? ` Not changed: ${describeUnchangedBlocks(unchanged)}.` : ''
   const textChangedNote = describeTextChangedBlocks(written)
-  return answered(`Updated node ${result.nid} — ${changed || 'nothing changed'}; ${persisted}.${unchangedNote}${notAcceptedNote}${textChangedNote}`, data)
+  const peopleNote = result.people.length ? ` ${describePeople(result.people)}` : ''
+  return answered(`Updated node ${result.nid} — ${changed || 'nothing changed'}; ${persisted}.${peopleNote}${unchangedNote}${notAcceptedNote}${textChangedNote}`, data)
 }
 
 /** Names the written blocks text was lost from, with what they hold now. */

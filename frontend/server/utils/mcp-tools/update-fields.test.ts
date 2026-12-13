@@ -81,6 +81,7 @@ describe('updateFields', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: ['description'], blocks: {} },
     })
   })
@@ -146,6 +147,7 @@ describe('updateFields', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: ['attachments'], blocks: {}, written: {}, unchanged: [], removed: [], notAccepted: [{ list: 'attachments', file: FOREIGN }] },
     })
     const { client } = await connect()
@@ -170,6 +172,7 @@ describe('updateFields', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: [], notAccepted: [{ list: 'images', file: FOREIGN }] },
     })
     const { client } = await connect()

@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import * as Y from 'yjs'
+import { Awareness } from 'y-protocols/awareness'
+import { presenceCarrier, publishAwareness, type AwareDoc } from '../agent-awareness'
 import {
   connect,
   resetMocks,
@@ -9,6 +12,7 @@ import {
   pageExportMock,
   kbReadMock,
   sessionRouterMock,
+  joinAgentSession,
   EVENT,
   PAGE,
   fetchFrontmatterSchema,
@@ -24,13 +28,35 @@ import {
 vi.mock('../kb-read', () => kbReadMock)
 vi.mock('../drupal', () => drupalMock)
 vi.mock('../session-router', importOriginal => sessionRouterMock(importOriginal))
-vi.mock('../hocuspocus', () => hocuspocusMock)
+vi.mock('../hocuspocus', () => ({ ...hocuspocusMock, useAgentRouter: () => live.gate }))
 vi.mock('../page-export', () => pageExportMock)
+vi.mock('../session-read', () => ({ loadedDocument: async () => live.doc }))
+
+/** The page's live session, when a case opens one, and the gate it is behind. */
+const live = vi.hoisted(() => ({
+  doc: null as unknown,
+  gate: {
+    fetchIdentity: async () => ({ uid: 7, name: 'fago', via: 'Claude', agent: null, scopes: ['agent_write'] }),
+    checkNodeAccess: async () => ({ allowed: true, denied: [] as string[] }),
+  },
+}))
+
+/** A live document with editor1's caret claim in b-1. */
+function docWithEditor(): AwareDoc {
+  const doc = new Y.Doc() as AwareDoc
+  doc.awareness = new Awareness(doc)
+  doc.awareness.setLocalState(null)
+  publishAwareness(doc, presenceCarrier(41), 41, { user: { name: 'editor1', uid: 4 }, claim: { blocks: ['b-1'] } }, null)
+  return doc
+}
 vi.mock('../drupal-tools', () => drupalToolsMock)
 vi.mock('../tool-manifest', () => toolManifestMock)
 
 describe('getPageForEditing', () => {
-  beforeEach(resetMocks)
+  beforeEach(() => {
+    resetMocks()
+    live.doc = null
+  })
 
   it('documents `status` as the answer to whether a page is writable', async () => {
     // It is served only to an account that may edit (kb-read.ts), so its
@@ -72,7 +98,7 @@ describe('getPageForEditing', () => {
     const tool = (await client.listTools()).tools.find(t => t.name === 'getPageForEditing')!
     const output = tool.outputSchema as Record<string, any>
     expect(Object.keys(output.properties).sort())
-      .toEqual(['comments', 'files', 'frontmatter', 'markdown', 'parent', 'path', 'status', 'title', 'versions'])
+      .toEqual(['comments', 'files', 'frontmatter', 'markdown', 'parent', 'path', 'people', 'status', 'title', 'versions'])
     expect(output.required).not.toContain('body')
 
     // Enforced, not merely undeclared: the schema is closed, so a second copy
@@ -238,5 +264,46 @@ describe('getPageForEditing', () => {
     const markdown = (res.structuredContent as any).markdown as string
     expect(markdown).toContain('Wiki & AI {#b-1}')
     expect((res.content as any[])[0].text).toBe(markdown)
+  })
+
+  it('names who is in the page and the block each is in', async () => {
+    getKbPage.mockResolvedValue(PAGE)
+    live.doc = docWithEditor()
+    const { client } = await connect()
+    const res = await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
+
+    expect((res.structuredContent as any).people)
+      .toEqual([{ who: { uid: 4, name: 'editor1', via: null }, block: 'b-1', clientId: 41 }])
+    expect((res.content as any[])[0].text).toBe(PAGE.markdown)
+    expect(joinAgentSession).not.toHaveBeenCalled()
+  })
+
+  it('answers an empty snapshot for a page nobody has open', async () => {
+    getKbPage.mockResolvedValue(PAGE)
+    const { client } = await connect()
+    const res = await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
+
+    expect((res.structuredContent as any).people).toEqual([])
+    expect((res.content as any[])[0].text).toBe(PAGE.markdown)
+    expect(joinAgentSession).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['somebody is in the page', docWithEditor],
+    ['nobody has the page open', () => null],
+  ])('names nobody to a caller that may not watch the session, when %s', async (_, liveDoc) => {
+    getKbPage.mockResolvedValue(PAGE)
+    live.doc = liveDoc()
+    const scopes = live.gate.fetchIdentity
+    live.gate.fetchIdentity = async () => ({ uid: 7, name: 'fago', via: 'Claude', agent: null, scopes: ['agent_read'] })
+    try {
+      const { client } = await connect()
+      const res = await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
+      expect(res.structuredContent).not.toHaveProperty('people')
+      expect((res.content as any[])[0].text).toBe(PAGE.markdown)
+    }
+    finally {
+      live.gate.fetchIdentity = scopes
+    }
   })
 })

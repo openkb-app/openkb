@@ -40,6 +40,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-0d53e244': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -109,6 +110,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'joined',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -125,6 +127,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -143,6 +146,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-9f21': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -193,6 +197,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: ['b-0d53e244'], written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -248,6 +253,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -298,6 +304,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -314,6 +321,7 @@ describe('updateBlocks', () => {
       nid: 7,
       entry: 'started',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -350,6 +358,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 1,
+      people: [],
       applied: { fields: [], blocks: {}, written: {}, unchanged: ['b-4a5e25ad'], removed: [] },
     })
     const { client } = await connect()
@@ -372,7 +381,7 @@ describe('updateBlocks', () => {
     let written = false
     routeAgentEdit.mockImplementation(async () => {
       written = true
-      return { nid: 7, entry: 'joined', observers: 0, applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] } }
+      return { nid: 7, entry: 'joined', observers: 0, people: [], applied: { fields: [], blocks: { 'b-1': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] } }
     })
     findKbPageByPath.mockImplementation(async () => {
       if (written) afterWrite.push('findKbPageByPath')
@@ -412,6 +421,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 1,
+      people: [],
       applied: { fields: [], blocks: { 'b-4a5e25ad': '05b561c1ae22' }, written: {}, unchanged: [], removed: [] },
     })
     const { client } = await connect()
@@ -434,6 +444,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: { 'b-2': '05b561c1ae22' }, written: {}, unchanged: ['b-1', 'b-3'], removed: [] },
     })
     const { client } = await connect()
@@ -465,6 +476,7 @@ describe('updateBlocks', () => {
       nid: 39,
       entry: 'joined',
       observers: 0,
+      people: [],
       applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: ['b-1'] },
     })
     const { client } = await connect()

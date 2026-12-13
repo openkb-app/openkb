@@ -33,6 +33,7 @@ const POSTED = {
   nid: 7,
   entry: 'joined',
   observers: 1,
+  people: [],
   applied: { fields: [], blocks: {}, written: {}, unchanged: [], removed: [], comment: { threadId: 'c-1a2b', msgId: 'm-3c4d' } },
 }
 

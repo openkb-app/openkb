@@ -46,8 +46,15 @@ export const drupalMock = {
   findKbPageByPath: (...a: unknown[]) => findKbPageByPath(...a),
   fetchCeNode: (...a: unknown[]) => fetchCeNode(...a),
   fetchFrontmatterSpecs: (...a: unknown[]) => fetchFrontmatterSpecs(...a),
+  bearerAuthHeaders: (token: string) => ({ Authorization: `Bearer ${token}` }),
 }
-export const hocuspocusMock = { useAgentRouter: () => ({}) }
+/** The session gate admits the caller, so a read asks who is in the page. */
+export const hocuspocusMock = {
+  useAgentRouter: () => ({
+    fetchIdentity: async () => ({ uid: 7, name: 'fago', via: 'Claude', agent: null, scopes: ['agent_write'] }),
+    checkNodeAccess: async () => ({ allowed: true, denied: [] as string[] }),
+  }),
+}
 /** The page exports run Nitro's runtime, which these suites do not boot. */
 export const pageExportMock = { exportPageOkf: vi.fn() }
 
@@ -123,6 +130,7 @@ export const APPLIED = {
   nid: 7,
   entry: 'started',
   observers: 0,
+  people: [],
   applied: { fields: ['description'], blocks: {}, written: {}, unchanged: [], removed: [] },
 }
 
@@ -147,6 +155,7 @@ export const SCHEMA = {
 
 /** A page as the read layer projects it — one body, in the markdown. */
 export const PAGE = {
+  nid: 7,
   path: 'intro',
   title: 'Intro',
   frontmatter: { description: 'An abstract.', owner: null },

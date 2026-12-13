@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import type { AwareDoc } from './agent-awareness'
 import { contentHash, serializeYDoc, type CommitContext } from './commit'
 import { blockIdCommitHooks } from './commit-block-ids'
 import { dirtyFieldKeys } from './commit-fields'
@@ -47,7 +48,7 @@ export function documentName(nid: number): string {
 }
 
 /** The loaded document for a node, or `null` when no session holds one. */
-async function loadedDocument(nid: number): Promise<Y.Doc | null> {
+export async function loadedDocument(nid: number): Promise<AwareDoc | null> {
   let documents: Map<string, unknown> | undefined
   try {
     // Imported here, not at the top: the collab plugin's accessor reaches into
@@ -61,7 +62,7 @@ async function loadedDocument(nid: number): Promise<Y.Doc | null> {
     // No collab server in this process — nothing is live by definition.
     return null
   }
-  const doc = documents?.get(documentName(nid)) as (Y.Doc & { isLoading?: boolean }) | undefined
+  const doc = documents?.get(documentName(nid)) as (AwareDoc & { isLoading?: boolean }) | undefined
   return !doc || doc.isLoading ? null : doc
 }
 

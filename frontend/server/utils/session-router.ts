@@ -25,6 +25,8 @@ import {
   keepAgentSessionAlive,
 } from './agent-sessions'
 import { admits, joinAccessUrl, parseJoinAnswer } from './collab-join'
+import { peopleIn, type PresentPeer } from './session-events'
+import type { AwareDoc } from './agent-awareness'
 
 /**
  * Session router — the one way a write reaches OpenKB.
@@ -362,6 +364,8 @@ export interface AgentEditResult {
   entry: 'joined' | 'started'
   /** Browser peers connected while the ops were applied. */
   observers: number
+  /** Who else is in the page right now, and the block each one is in. */
+  people: PresentPeer[]
   applied: AgentOpsResult
 }
 
@@ -514,6 +518,34 @@ export async function joinAgentSession(
 }
 
 /**
+ * Who is in a page's live document (`null`: none loaded), as far as this
+ * carrier may know it.
+ *
+ * - The caller is told only what `waitForChanges` would tell it: it rides the
+ *   session it holds, or passes the same gate.
+ * - Refused, it is told nothing (`undefined`), whether or not anybody is there.
+ * - Nothing is opened either way.
+ */
+export async function peopleVisibleTo(
+  deps: GateDeps,
+  carrier: WriteCarrier,
+  subject: WriteSubject,
+  doc: AwareDoc | null,
+): Promise<PresentPeer[] | undefined> {
+  const held = await heldAgentSession(agentSessionKey(subject.nid, carrier))
+  let actor: AgentActor
+  try {
+    actor = held?.actor ?? await authorizeSessionWrite(deps, carrier, subject)
+  }
+  catch (err) {
+    if (err instanceof AgentJoinError) return undefined
+    throw err
+  }
+  if (!doc) return []
+  return peopleIn(doc, { clientId: held?.session.clientId, uid: actor.uid, via: actor.via })
+}
+
+/**
  * The files the ops add that the writer does not own, or may not download.
  * Only own uploads may be added to a page; the session withholds these unless
  * the page holds them already.
@@ -592,5 +624,6 @@ export async function routeAgentEdit(
   // under their own name before this session's ops join it in the document.
   await claimAgentWrites(key)
   const applied = await session.apply(ops, foreignFiles)
-  return { nid, entry: session.entry, observers: session.humanPeers(), applied }
+  const people = peopleIn(session.doc, { clientId: session.clientId, uid: session.actor.uid, via: session.actor.via })
+  return { nid, entry: session.entry, observers: session.humanPeers(), people, applied }
 }

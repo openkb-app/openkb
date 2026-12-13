@@ -16,12 +16,14 @@ import {
   authorizeSessionWrite,
   drupalGateDeps,
   joinAgentSession,
+  peopleVisibleTo,
   routeAgentEdit,
   type WriteRefusal,
   type AgentIdentity,
   type RouterDeps,
 } from './session-router'
-import { closeAgentSessions } from './agent-sessions'
+import { agentSessionKey, closeAgentSessions, heldAgentSession } from './agent-sessions'
+import { presenceCarrier, publishAwareness } from './agent-awareness'
 
 const SPECS: FieldSpec[] = [
   { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
@@ -265,6 +267,14 @@ describe('routeAgentEdit', () => {
     // Nothing was written to Drupal, and the peer is still in the room.
     expect(checkpoint).not.toHaveBeenCalled()
     expect(disconnect).not.toHaveBeenCalled()
+  })
+
+  it('answers who else is in the page, and where, leaving the writer out', async () => {
+    publishAwareness(doc as never, presenceCarrier(201), 201, { user: { name: 'editor1', uid: 4 }, claim: { blocks: [SEED_BLOCK] } }, null)
+
+    const result = await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'a description' } })
+
+    expect(result.people).toEqual([{ who: { uid: 4, name: 'editor1', via: null }, block: SEED_BLOCK, clientId: 201 }])
   })
 
   it('adds only the files the writer owns, and names the others', async () => {
@@ -579,5 +589,54 @@ describe('routeAgentEdit', () => {
   it('validates values under the carrier that will do the writing', async () => {
     await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'x' } })
     expect(deps.validateValues).toHaveBeenCalledWith(SPECS, { description: 'x' }, { Authorization: 'Bearer tok' })
+  })
+})
+
+describe('peopleVisibleTo', () => {
+  /** A live document with editor1 in the seed block. */
+  function liveDoc() {
+    const doc = docWith('live')
+    publishAwareness(doc as never, presenceCarrier(301), 301, { user: { name: 'editor1', uid: 4 }, claim: { blocks: [SEED_BLOCK] } }, null)
+    return doc
+  }
+
+  afterEach(async () => {
+    await closeAgentSessions({ persist: false })
+  })
+
+  /** Whether the caller holds a session on the page now. */
+  async function holdsSession(token: string): Promise<boolean> {
+    return (await heldAgentSession(agentSessionKey(SUBJECT.nid, { token }))) !== null
+  }
+
+  it('names the people a caller admitted to the session could watch, opening nothing', async () => {
+    const deps = gate(AGENT)
+    await expect(peopleVisibleTo(deps, { token: 'tok' }, SUBJECT, liveDoc() as never))
+      .resolves.toEqual([{ who: { uid: 4, name: 'editor1', via: null }, block: SEED_BLOCK, clientId: 301 }])
+    expect(await holdsSession('tok')).toBe(false)
+  })
+
+  it('names nobody to a caller the session gate refuses', async () => {
+    await expect(peopleVisibleTo(gate(AGENT, false), { token: 'tok' }, SUBJECT, liveDoc() as never)).resolves.toBeUndefined()
+    await expect(peopleVisibleTo(gate(AGENT), {}, SUBJECT, liveDoc() as never)).resolves.toBeUndefined()
+  })
+
+  it('answers a refused caller the same whether or not anybody is in the page', async () => {
+    const refused = gate(AGENT, false)
+    await expect(peopleVisibleTo(refused, { token: 'tok' }, SUBJECT, docWith('quiet') as never)).resolves.toBeUndefined()
+    await expect(peopleVisibleTo(refused, { token: 'tok' }, SUBJECT, null)).resolves.toBeUndefined()
+  })
+
+  it('answers an empty room or a page with no live document with nobody, opening nothing', async () => {
+    await expect(peopleVisibleTo(gate(AGENT), { token: 'tok' }, SUBJECT, docWith('quiet') as never)).resolves.toEqual([])
+    await expect(peopleVisibleTo(gate(AGENT), { token: 'tok' }, SUBJECT, null)).resolves.toEqual([])
+    expect(await holdsSession('tok')).toBe(false)
+  })
+
+  it('leaves the caller\'s own agent out', async () => {
+    const doc = liveDoc()
+    publishAwareness(doc as never, presenceCarrier(302), 302, { user: { name: 'fago', uid: 7, via: 'Claude' } }, null)
+    const people = await peopleVisibleTo(gate(AGENT), { token: 'tok' }, SUBJECT, doc as never)
+    expect(people?.map(peer => peer.clientId)).toEqual([301])
   })
 })

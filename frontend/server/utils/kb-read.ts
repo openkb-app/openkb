@@ -49,6 +49,7 @@ import { awaitingReview, canPublishNow, type ModerationStatus } from '#shared/ut
  * `getPageForEditing` need.
  */
 export interface KbPage {
+  nid: number
   /** The space-scoped alias this page is addressed by (`/team-wiki/x`). */
   path: string
   title: string
@@ -206,6 +207,7 @@ export async function getKbPage(
   if (options.version !== 'working-copy') {
     return project(
       specs,
+      page.nid,
       page.path,
       page.title,
       page.body,
@@ -229,6 +231,7 @@ export async function getKbPage(
   const live = await liveContent(page.nid, specs)
   const projected = project(
     specs,
+    page.nid,
     page.path,
     draft.page.title,
     live?.body ?? draft.page.body,
@@ -388,6 +391,7 @@ function pendingItem(id: string, block: PageBlock | undefined, step: ReviewStep,
 /** Projects one revision into a {@link KbPage}. */
 function project(
   specs: FieldSpec[],
+  nid: number,
   path: string,
   title: string,
   storedBody: string,
@@ -397,6 +401,7 @@ function project(
   parent?: PageRef,
 ): KbPage {
   return {
+    nid,
     path,
     title,
     frontmatter: projectFields(specs, values),

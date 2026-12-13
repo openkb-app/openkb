@@ -7,6 +7,7 @@ import { useAgentRouter } from './hocuspocus'
 import {
   AgentOpsError,
   joinAgentSession,
+  peopleVisibleTo,
   routeAgentEdit,
   type AgentEditResult,
   type JoinedAgentSession,
@@ -14,6 +15,8 @@ import {
   type WriteSubject,
 } from './session-router'
 import { StaleBlockError, type AgentOps } from './agent-peer'
+import { loadedDocument } from './session-read'
+import type { PresentPeer } from './session-events'
 import { decodePageEntities, encodePageEntities } from './comark-entities'
 import { encodeDataImageUris } from './comark-data-uri'
 import { fenceErrors } from './fences'
@@ -75,6 +78,15 @@ export async function resolveWriteSubject(event: H3Event, target: WriteTarget): 
  */
 export async function joinWriteSession(event: H3Event, subject: WriteSubject): Promise<JoinedAgentSession> {
   return joinAgentSession(useAgentRouter(), writeCarrier(event), subject)
+}
+
+/**
+ * Who is in the page and where, for a caller reading it: empty with nobody
+ * there, `undefined` for a caller `waitForChanges` would refuse. Opens no
+ * session.
+ */
+export async function peopleInPage(event: H3Event, subject: WriteSubject): Promise<PresentPeer[] | undefined> {
+  return peopleVisibleTo(useAgentRouter(), writeCarrier(event), subject, await loadedDocument(subject.nid))
 }
 
 /**
