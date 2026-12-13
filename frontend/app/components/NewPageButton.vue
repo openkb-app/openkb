@@ -21,8 +21,9 @@ import { fieldOptions } from '~/editor/frontmatter-model'
  * handle answers to.
  *
  * The author types a title and picks the document type. The server creates the
- * page and pathauto mints its `<space-slug>/<title>` alias, seeds a
- * `# <title>` body and lands it as a draft; this component then navigates to
+ * page, pathauto mints its alias from its nearest published ancestor's path,
+ * the server seeds a `# <title>` body and lands it as a draft; this component
+ * then navigates to
  * the new page in edit mode, so creating and writing are one continuous move
  * instead of a form submission followed by a hunt for the Edit button.
  */

@@ -7,17 +7,25 @@ import { makeEvent, type FakeEvent } from '../../test-support/h3'
  * The one catch-all serves three shapes off a space-scoped path: the published
  * `.md`, the working-copy `…/draft.md`, and a plain JSON view. These tests pin
  * only what this layer decides — which revision each address dispatches to, and
- * that the draft suffix is told apart from a page slugged `draft` by the
- * surviving slash. The markdown projection itself is `kb-read`'s to pin.
+ * that the draft suffix is told apart from a page slugged `draft`. The
+ * markdown projection itself is `kb-read`'s to pin.
  */
 
 const fetchCePage = vi.fn()
 const fetchCeWorkingCopy = vi.fn()
 const fetchFrontmatterSpecs = vi.fn()
+/** Paths ending in `/draft` that are pages of their own. */
+const draftSubpages = new Set<string>()
+/** Paths ending in `/draft` that are pages the account may not read. */
+const hiddenDraftSubpages = new Set<string>()
 
 vi.mock('../../utils/drupal', () => ({
   fetchCePage: (...a: unknown[]) => fetchCePage(...a),
-  findKbPageByPath: async (...a: unknown[]) => (await fetchCePage(...a))?.page ?? null,
+  findKbPageByPath: async (event: unknown, path: string) => {
+    if (hiddenDraftSubpages.has(path)) throw Object.assign(new Error('Forbidden'), { statusCode: 403 })
+    if (path.endsWith('/draft') && !draftSubpages.has(path)) return null
+    return (await fetchCePage(event, path))?.page ?? null
+  },
   fetchCeWorkingCopy: (...a: unknown[]) => fetchCeWorkingCopy(...a),
   fetchFrontmatterSpecs: (...a: unknown[]) => fetchFrontmatterSpecs(...a),
 }))
@@ -53,6 +61,8 @@ function event(path: string): FakeEvent {
 describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
   beforeEach(() => {
     fetchCePage.mockReset()
+    draftSubpages.clear()
+    hiddenDraftSubpages.clear()
     fetchCeWorkingCopy.mockReset()
     fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
     liveContent.mockReset().mockReturnValue(null)
@@ -112,6 +122,17 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     expect(fetchCeWorkingCopy).toHaveBeenCalledWith({}, 7, live)
   })
 
+  it('/draft.md → the working copy when a `draft` subpage is hidden from the account', async () => {
+    hiddenDraftSubpages.add('team-wiki/getting-started/draft')
+    const live = cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Published.' }, true)
+    fetchCePage.mockResolvedValue(live)
+    fetchCeWorkingCopy.mockResolvedValue(cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Draft.' }))
+
+    const ev = event('team-wiki/getting-started/draft.md')
+    expect(await handler(ev) as string).toContain('Draft.')
+    expect(ev.sent['X-OpenKB-Revision']).toBe('working-copy')
+  })
+
   it('/draft.md → 403 for an account that may not write the page', async () => {
     // The draft address is for the editing surfaces, so a reader is refused
     // rather than served the published body under it.
@@ -138,6 +159,20 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     await handler(ev)
     expect(fetchCePage).toHaveBeenCalledWith(ev, 'team-wiki/draft')
     expect(fetchCeWorkingCopy).not.toHaveBeenCalled()
+  })
+
+  it('a subpage titled `Draft` reads as a published page, not its parent\'s working copy', async () => {
+    draftSubpages.add('team-wiki/guide/draft')
+    fetchCePage.mockResolvedValue(cePage({ nid: 9, path: '/team-wiki/guide/draft', body: 'Subpage.' }, true))
+
+    const md = event('team-wiki/guide/draft.md')
+    expect(await handler(md) as string).toContain('Subpage.')
+    expect(md.sent['X-OpenKB-Revision']).toBeUndefined()
+    expect(fetchCeWorkingCopy).not.toHaveBeenCalled()
+
+    const html = event('team-wiki/guide/draft.html')
+    await handler(html)
+    expect(exportPageHtml).toHaveBeenCalledWith(html, 'team-wiki/guide/draft', 'default')
   })
 
   it('.html and /draft.html → the print HTML of the published page and of the working copy', async () => {

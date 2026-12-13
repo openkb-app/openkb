@@ -631,7 +631,7 @@ export interface CreatedKbPage {
  *     and an empty document would fail validation before the author ever sees
  *     the editor.
  *
- * The alias is not written here: pathauto generates `<space-slug>/<title>` (and
+ * The alias is not written here: pathauto generates `<parent path>/<title>` (and
  * uniquifies it) on save. It is not on the POST response — pathauto stamps it
  * after the entity saves — so the created path is read back with a by-nid fetch.
  *

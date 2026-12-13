@@ -1,4 +1,4 @@
-import { defineEventHandler, getRouterParam, createError, setResponseHeaders } from 'h3'
+import { defineEventHandler, getRouterParam, createError, setResponseHeaders, type H3Event } from 'h3'
 import { findKbPageByPath } from '../../utils/drupal'
 import { getKbPage } from '../../utils/kb-read'
 import { exportBundleOkf, exportPageHtml, exportPageMarkdown } from '../../utils/page-export'
@@ -39,18 +39,16 @@ const MARKDOWN_EXPORT_HEADERS = {
  * h3 decodes the path except `%25` and `%2F`; the param is decoded for those
  * too, so an alias holding `%` is found and a `%2F` reads as `/`.
  *
- * The draft suffix is told apart from a page literally slugged `draft` by
- * requiring a slash to survive the strip: a real draft path
- * `<space>/<slug>/draft.md` leaves `<space>/<slug>`, while `<space>/draft.md`
- * (the page `draft`'s published `.md`) leaves the bare space and falls
- * through to the published branch.
+ * A page slugged `draft` is told apart from the draft suffix
+ * ({@link workingCopyStem}): `<space>/draft.md` leaves no page path, and
+ * `<path>/draft.md` reads the published page when `<path>/draft` is a page.
  */
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path', { decode: true })
   if (!path) throw createError({ statusCode: 400, statusMessage: 'Missing path' })
 
-  const htmlDraftStem = path.replace(/\/draft\.html$/, '')
-  if (htmlDraftStem !== path && htmlDraftStem.includes('/')) {
+  const htmlDraftStem = await workingCopyStem(event, path, 'html')
+  if (htmlDraftStem) {
     return exportPageHtml(event, htmlDraftStem, 'working-copy')
   }
   if (path.endsWith('.html')) {
@@ -72,8 +70,8 @@ export default defineEventHandler(async (event) => {
     return document
   }
 
-  const draftStem = path.replace(/\/draft\.md$/, '')
-  if (draftStem !== path && draftStem.includes('/')) {
+  const draftStem = await workingCopyStem(event, path, 'md')
+  if (draftStem) {
     const page = await getKbPage(event, draftStem, { version: 'working-copy' })
     if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
     event.node.res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
@@ -98,3 +96,20 @@ export default defineEventHandler(async (event) => {
     body: page.body,
   }
 })
+
+/**
+ * The page path a working-copy address `<path>/draft.<extension>` names.
+ *
+ * - Undefined for any other path, and for `<space>/draft.<extension>`.
+ * - Undefined when `<path>/draft` is a page of its own: a subpage titled
+ *   "Draft" answers with its published branch.
+ */
+async function workingCopyStem(event: H3Event, path: string, extension: 'md' | 'html'): Promise<string | undefined> {
+  const suffix = `/draft.${extension}`
+  if (!path.endsWith(suffix)) return undefined
+  const stem = path.slice(0, -suffix.length)
+  if (!stem.includes('/')) return undefined
+  // A subpage the account may not read: its 403 would show that it exists.
+  if (await findKbPageByPath(event, `${stem}/draft`).catch(() => null)) return undefined
+  return stem
+}
