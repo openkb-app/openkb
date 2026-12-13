@@ -23,6 +23,7 @@ const formId = useId()
 const idFor = (name: string) => `${editing.value ? 'space-settings' : 'new-space'}-${name}`
 
 const toast = useToast()
+const { uid } = useCurrentUser()
 
 const nameInput = useTemplateRef<{ inputRef?: HTMLInputElement | null }>('nameInput')
 const name = ref('')
@@ -248,6 +249,11 @@ function describeFailure(e: unknown) {
         <!-- Its own form, outside this one: the roster saves per change, on the
              space that already exists. -->
         <SpaceMembers v-if="space" :space="space" :can-manage="canManage" @updated="value => emit('updated', value)" />
+
+        <p v-if="space && uid" class="text-sm text-muted">
+          Whether your agents use this space's skills is your own choice, under
+          <ULink :to="`/user/${uid}/skills`" class="underline" data-testid="space-settings-trust-skills">Trust &amp; Skills</ULink>.
+        </p>
 
         <UAlert
           v-if="error"

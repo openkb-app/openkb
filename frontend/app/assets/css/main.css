@@ -1302,6 +1302,55 @@ body {
 .drupal-form .form-item--error-message a {
   text-decoration: underline;
 }
+/* Drupal's class for a label only screen readers get, e.g. a table row's. */
+.drupal-form .visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  white-space: nowrap;
+}
+/* A Drupal table, styled like the app's own tables (the API clients page). */
+.drupal-form table {
+  width: 100%;
+  margin-top: 1.25rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.5rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.drupal-form thead th {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--ui-border);
+  background: color-mix(in oklab, var(--ui-bg-elevated) 40%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--ui-text-dimmed);
+}
+.drupal-form tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--ui-border);
+  vertical-align: middle;
+}
+.drupal-form tbody tr:last-child td {
+  border-bottom: 0;
+}
+.drupal-form tbody td:first-child {
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
+}
+.drupal-form tbody td .form-item {
+  margin-bottom: 0;
+}
+.drupal-form tbody td a:hover {
+  text-decoration: underline;
+}
 .drupal-form .form-actions {
   display: flex;
   flex-wrap: wrap;

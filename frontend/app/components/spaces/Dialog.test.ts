@@ -82,6 +82,10 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
       h('button', { type: props.type ?? 'button', form: props.form, disabled: props.disabled }, slots.default?.()),
   })
   app.component('SpacePolicyOptions', PolicyOptions)
+  app.component('ULink', {
+    props: ['to'],
+    setup: (props: { to?: string }, { slots, attrs }) => () => h('a', { 'href': props.to, 'data-testid': attrs['data-testid'] }, slots.default?.()),
+  })
   // The real one is a Reka switch: a button with `role="switch"` that flips
   // the model on click.
   app.component('USwitch', {
@@ -136,6 +140,7 @@ beforeEach(() => {
   vi.stubGlobal('refreshNuxtData', vi.fn())
   toastMock.mockReset()
   vi.stubGlobal('useToast', () => ({ add: toastMock }))
+  vi.stubGlobal('useCurrentUser', () => ({ uid: ref(7) }))
 })
 
 describe('SpaceDialog — editing a space', () => {
@@ -158,6 +163,11 @@ describe('SpaceDialog — editing a space', () => {
     expect(byTestId('space-members-stub')).not.toBeNull()
     // The roster brings its own form, so it sits beside this one, not in it.
     expect(byTestId('space-settings-form')!.querySelector('[data-testid="space-members-stub"]')).toBeNull()
+  })
+
+  it('links to the reader\'s own Trust & Skills screen', async () => {
+    await open(SPACE)
+    expect(byTestId('space-settings-trust-skills')?.getAttribute('href')).toBe('/user/7/skills')
   })
 
   it('PATCHes the space with the description and the policies', async () => {
