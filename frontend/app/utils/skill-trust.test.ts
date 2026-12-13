@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { saveFormOfChangedChoice } from './skill-trust'
 
 /**
- * The Trust & Skills table as Drupal renders it: per row the space and the
+ * The Agent skill trust table as Drupal renders it: per row the space and the
  * three choices, and one Save button for the form.
  */
 const ROWS = `
@@ -11,7 +11,7 @@ const ROWS = `
   <table><tbody>
     <tr>
       <td><a href="/demo-wiki">Demo wiki</a></td>
-      <td><label for="edit-spaces-6-skills">Skills of Demo wiki</label>
+      <td><label for="edit-spaces-6-skills">Agent skills of Demo wiki</label>
         <select id="edit-spaces-6-skills" name="spaces[6][skills]">
           <option value="use" selected="selected">Use</option>
           <option value="ask_first">Ask first</option>

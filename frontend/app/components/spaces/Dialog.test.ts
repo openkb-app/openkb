@@ -165,7 +165,7 @@ describe('SpaceDialog — editing a space', () => {
     expect(byTestId('space-settings-form')!.querySelector('[data-testid="space-members-stub"]')).toBeNull()
   })
 
-  it('links to the reader\'s own Trust & Skills screen', async () => {
+  it('links to the reader\'s own Agent skill trust screen', async () => {
     await open(SPACE)
     expect(byTestId('space-settings-trust-skills')?.getAttribute('href')).toBe('/user/7/skills')
   })

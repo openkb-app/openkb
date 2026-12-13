@@ -52,6 +52,11 @@ const { messages } = useKbCePage()
   color: var(--ui-text-toned);
 }
 
+/* Text above the fields, e.g. an invite's lines, keeps the fields' spacing. */
+.okb-auth-form :deep(p ~ .form-item) {
+  margin-top: 1rem;
+}
+
 /* The card's one action. */
 .okb-auth-form :deep(.form-actions :is(input[type='submit'], button)) {
   width: 100%;

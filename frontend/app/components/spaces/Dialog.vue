@@ -251,8 +251,8 @@ function describeFailure(e: unknown) {
         <SpaceMembers v-if="space" :space="space" :can-manage="canManage" @updated="value => emit('updated', value)" />
 
         <p v-if="space && uid" class="text-sm text-muted">
-          Whether your agents use this space's skills is your own choice, under
-          <ULink :to="`/user/${uid}/skills`" class="underline" data-testid="space-settings-trust-skills">Trust &amp; Skills</ULink>.
+          Whether your agents use this space's agent skills is your own choice, under
+          <ULink :to="`/user/${uid}/skills`" class="underline" data-testid="space-settings-trust-skills">Agent skill trust</ULink>.
         </p>
 
         <UAlert

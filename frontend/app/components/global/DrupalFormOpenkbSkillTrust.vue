@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Drupal's Trust & Skills form: per space, whether the person's agents use
+ * Drupal's Agent skill trust form: per space, whether the person's agents use
  * its skills.
  *
  * A changed choice saves right away; the Save button does the same without
