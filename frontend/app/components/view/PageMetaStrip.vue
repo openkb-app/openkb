@@ -44,10 +44,10 @@ const now = useKbNow()
 const updatedLabel = computed(() => lastUpdatedLabel(changedMs.value, now.value))
 const updatedTitle = computed(() => absoluteDate(changedMs.value) ?? undefined)
 
-// The `.md` link is for agents; the copy takes the page as OKF Markdown, the
-// format for other tools. Both sit here rather than in the page menu, which
-// read-only sessions never get.
-const { copy: copyPublished, copying } = useCopyMarkdown(() => props.rawHref && okfMarkdownHref(props.rawHref))
+// The `.md` link opens the page as OKF Markdown, the copy takes the same text.
+// Both sit here rather than in the page menu, which read-only sessions never get.
+const okfHref = computed(() => props.rawHref && okfMarkdownHref(props.rawHref))
+const { copy: copyPublished, copying } = useCopyMarkdown(() => okfHref.value)
 const { copy: copyPlain } = useCopyText()
 
 const copyLabel = computed(() =>
@@ -95,9 +95,9 @@ async function copyMarkdown() {
     <span v-if="rawHref || workingCopy" class="ml-auto inline-flex items-center gap-1">
       <a
         v-if="rawHref && !workingCopy"
-        :href="rawHref"
+        :href="okfHref"
         class="inline-flex items-center gap-1 rounded border border-default px-1.5 py-1 font-mono text-[12px] text-muted hover:bg-elevated hover:text-highlighted"
-        title="Raw markdown for agents"
+        title="The page as Markdown"
       >
         <UIcon name="i-lucide-file-down" class="size-3.5" />
         .md

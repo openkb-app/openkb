@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PrintHtmlSources } from './print-html'
 import { exportPageHtml } from './page-export'
 import { makeEvent } from '../test-support/h3'
@@ -51,6 +51,11 @@ describe('exportPageHtml', () => {
   beforeEach(() => {
     fetchCePage.mockReset()
     buildPrintHtml.mockReset().mockResolvedValue('<!DOCTYPE html>')
+    vi.stubEnv('DRUPAL_FRONTEND_BASE_URL', '')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('404s for a page the reader may not see', async () => {
@@ -58,7 +63,16 @@ describe('exportPageHtml', () => {
     await expect(exportPageHtml(exportEvent(), 'general/probe', 'default')).rejects.toMatchObject({ statusCode: 404 })
   })
 
-  it('names the public origin a proxy forwards', async () => {
+  it('links the configured public origin', async () => {
+    vi.stubEnv('DRUPAL_FRONTEND_BASE_URL', 'https://public.example/')
+    fetchCePage.mockResolvedValue(cePage(false, false))
+    const event = exportEvent()
+    event.node.req.headers['x-forwarded-host'] = 'kb.example'
+    await exportPageHtml(event, 'general/probe', 'default')
+    expect(buildPrintHtml.mock.calls[0]?.[0]).toMatchObject({ pageUrl: 'https://public.example/general/probe' })
+  })
+
+  it('links the origin a proxy forwards when none is configured', async () => {
     fetchCePage.mockResolvedValue(cePage(false, false))
     const event = exportEvent()
     event.node.req.headers['host'] = 'openkb-frontend:3000'

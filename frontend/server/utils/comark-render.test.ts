@@ -57,6 +57,7 @@ describe('textChanged', () => {
   it('ignores what an OpenKB Markdown export writes beside an id', async () => {
     const file = '0f8c4c2e-1111-4111-8111-111111111111'
     expect(await textChanged('See :doc[Intro]{nid="1" href="/g/intro" title="Intro"}.', 'See :doc{nid="1"}.')).toBe(false)
+    expect(await textChanged('A claim.:citation{nid="1" block="b-1" href="/g/intro#b-1" title="Intro"}', 'A claim.:citation{nid="1" block="b-1"}')).toBe(false)
     expect(await textChanged(`::image{file="${file}" src="https://cms.example/pic.png" name="pic.png"}\n::`, `::image{file="${file}"}\n::`)).toBe(false)
   })
 

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import PageMenu from './PageMenu.vue'
+import { okfMarkdownHref } from '#shared/utils/export-name'
 
 const MD_HREF = '/api/kb/general/getting-started.md'
 
@@ -67,13 +68,13 @@ describe('the page menu', () => {
     const groups = await mountMenu({ markdownHref: MD_HREF })
 
     expect(labels(groups)).toEqual([
-      ['Versions', 'View as Markdown', { Export: ['Markdown (OKF)', 'Markdown (OpenKB)', 'HTML'] }, 'Print…'],
+      ['Versions', 'View as Markdown', { Export: ['Markdown (OKF)', 'Markdown (OKF+Blocks)', 'HTML'] }, 'Print…'],
       ['Shortcuts'],
     ])
-    expect(entry(groups, 'View as Markdown')).toMatchObject({ to: MD_HREF, target: '_blank' })
+    expect(entry(groups, 'View as Markdown')).toMatchObject({ to: okfMarkdownHref(MD_HREF), target: '_blank' })
     expect(entry(groups, 'View as Markdown')).not.toHaveProperty('download')
     expect(entry(groups, 'Markdown (OKF)')).toMatchObject({ to: '/api/kb/general/getting-started.okf.md', download: 'getting-started.md' })
-    expect(entry(groups, 'Markdown (OpenKB)')).toMatchObject({ to: MD_HREF.replace(/\.md$/, '.openkb.md'), download: 'getting-started.openkb.md' })
+    expect(entry(groups, 'Markdown (OKF+Blocks)')).toMatchObject({ to: MD_HREF.replace(/\.md$/, '.openkb.md'), download: 'getting-started.openkb.md' })
     expect(entry(groups, 'HTML')).toMatchObject({ to: '/api/kb/general/getting-started.html' })
   })
 
@@ -83,7 +84,7 @@ describe('the page menu', () => {
     expect(labels(groups)[0]).toEqual([
       'Versions',
       'View as Markdown',
-      { Export: ['Markdown (OKF)', 'Markdown (OpenKB)', 'Markdown bundle (OKF, ZIP)', 'HTML'] },
+      { Export: ['Markdown (OKF)', 'Markdown (OKF+Blocks)', 'Markdown bundle (OKF, ZIP)', 'HTML'] },
       'Print…',
     ])
     expect(entry(groups, 'Markdown bundle (OKF, ZIP)')).toMatchObject({ to: '/api/kb/general/getting-started.okf.zip' })

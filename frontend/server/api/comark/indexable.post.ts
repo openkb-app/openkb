@@ -2,7 +2,7 @@ import { defineEventHandler, createError } from 'h3'
 import { markdownToIndexable } from '../../utils/comark-indexable'
 import { DEFAULT_CHUNK_OPTIONS, type ChunkOptions } from '../../utils/comark-chunks'
 import { bodyAllowedHtml } from '../../utils/comark-allowed-html'
-import { readCappedBody } from '../../utils/capped-body'
+import { PAGE_BODY_MAX_BYTES, readCappedBody } from '../../utils/capped-body'
 import { requireSidecarSecret } from '../../utils/sidecar-secret'
 
 /**
@@ -20,14 +20,12 @@ import { requireSidecarSecret } from '../../utils/sidecar-secret'
  * No JSON:API — Drupal already has the markdown and passes it in the request
  * body, with the key derived from the shared secret (`requireSidecarSecret`).
  *
- * The route is reachable from outside, so a body over {@link MAX_BODY_BYTES}
- * is a 413. The cap leaves room for `data:` images in a page.
+ * The route is reachable from outside, so a body over
+ * {@link PAGE_BODY_MAX_BYTES} is a 413.
  */
-export const MAX_BODY_BYTES = 8 * 1024 * 1024
-
 export default defineEventHandler(async (event) => {
   requireSidecarSecret(event)
-  const raw = await readCappedBody(event, MAX_BODY_BYTES)
+  const raw = await readCappedBody(event, PAGE_BODY_MAX_BYTES)
   let body: { markdown?: string, chunkOptions?: Partial<ChunkOptions> } | undefined
   try {
     body = raw.byteLength > 0 ? JSON.parse(raw.toString('utf8')) : undefined

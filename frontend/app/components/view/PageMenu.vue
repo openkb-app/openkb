@@ -110,7 +110,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
     docGroup.push({
       label: 'View as Markdown',
       icon: 'i-lucide-file-code-2',
-      to: props.markdownHref,
+      to: okfMarkdownHref(props.markdownHref),
       target: '_blank',
     })
     docGroup.push({
@@ -119,7 +119,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
       children: [
         {
           label: 'Markdown (OKF)',
-          description: 'For other tools and AI agents',
+          description: 'Open Knowledge Format.',
           icon: 'i-lucide-file-text',
           to: okfMarkdownHref(props.markdownHref),
           // The routes answer inline; the attribute makes it a file.
@@ -127,8 +127,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
           external: true,
         },
         {
-          label: 'Markdown (OpenKB)',
-          description: 'Lossless, with block ids',
+          label: 'Markdown (OKF+Blocks)',
+          description: 'With OpenKB block IDs.',
           icon: 'i-lucide-file-code-2',
           to: openKbMarkdownHref(props.markdownHref),
           download: pageExportFileName(props.markdownHref.replace(/\.md$/, ''), 'openkb.md'),

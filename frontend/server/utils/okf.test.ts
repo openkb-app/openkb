@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { parse as parseYaml } from 'yaml'
-import { buildOkfDocument, lowerOkfBody, okfFrontmatter, okfTrust, type OkfFileRef, type OkfPageInput, type OkfResolvers } from './okf'
-import { NO_ACTOR_NAMES, type BlockMetaMap } from '#shared/page-blocks'
+import { exportOkfBody, pageSources, type OkfFileRef, type OkfResolvers } from './okf'
 import { parseMarkdownToComarkTree, parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
-import type { FieldSpec } from '#shared/entity-fields'
 
 const FILE = '0f8c4c2e-1111-4111-8111-111111111111'
-const AGENT = '7a1d6c1e-2222-4222-8222-222222222222'
 
 /** Resolvers answering a fixed knowledge base: pages 42 and 43, users 3 and 4, one file. */
 const resolvers: OkfResolvers = {
@@ -19,319 +15,28 @@ const resolvers: OkfResolvers = {
     const known: Record<string, OkfFileRef> = { [FILE]: { url: 'https://cms.example/system/files/pic.png', name: 'pic.png' } }
     return Object.fromEntries(uuids.flatMap(uuid => known[uuid] ? [[uuid, known[uuid]]] : []))
   },
-  href: (page, block) => `https://kb.example${page.path}${block ? `#${block}` : ''}`,
+  href: (page, block) => `${page.path}${block ? `#${block}` : ''}`,
+  origin: 'https://kb.example',
 }
 
-/** Lowers a body and returns its markdown. */
-async function lowerToMarkdown(body: string): Promise<string> {
-  return (await lowerOkfBody(body, resolvers)).markdown
-}
+describe('pageSources', () => {
+  it('answers the sources the exported body names, absolute URLs on the origin', async () => {
+    const body = 'A claim.:citation{nid="42" block="b-2"} Gone.:citation{nid="99"} Web.:citation{url="https://example.com/x"} Notes.:citation{nid="43"} {#b-1}'
 
-describe('lowerOkfBody', () => {
-  it('drops block ids and keeps CommonMark and GFM tables as they are', async () => {
-    const markdown = await lowerToMarkdown([
-      'Some **bold** text. {#b-aaa}',
-      '',
-      '## Heading {#b-bbb}',
-      '',
-      '| a | b |',
-      '|---|---|',
-      '| 1 | 2 |',
-      '',
-      '```js',
-      'const x = 1',
-      '```',
-    ].join('\n'))
-
-    expect(markdown).not.toContain('{#')
-    expect(markdown).toContain('Some **bold** text.')
-    expect(markdown).toContain('## Heading')
-    expect(markdown).toMatch(/\| a +\| b +\|/)
-    expect(markdown).toContain('```js\nconst x = 1\n```')
-  })
-
-  it('writes a document link as a link to the page, and as its words where the reader may not see it', async () => {
-    const markdown = await lowerToMarkdown('See :doc[the guide]{nid="42" block="b-1"} and :doc[secret]{nid="99"}.')
-
-    expect(markdown).toBe('See [the guide](https://kb.example/general/getting-started#b-1) and secret.')
-  })
-
-  it('writes citations as footnotes whose targets are the sources, the version dropped', async () => {
-    const { markdown, sources } = await lowerOkfBody(
-      'A claim.:citation{nid="42" block="b-2" v="abc"} Another.:citation{url="https://example.com/x"} Again.:citation{nid="42" block="b-2" v="def"}',
-      resolvers,
-    )
-
-    expect(sources).toEqual([
+    expect(await pageSources(body, resolvers)).toEqual((await exportOkfBody(body, resolvers, { blockIds: true })).sources)
+    expect(await pageSources(body, resolvers)).toEqual([
       { id: 'getting-started-b-2', resource: 'https://kb.example/general/getting-started#b-2', title: 'Getting started' },
+      { id: 'node-99', resource: 'https://kb.example/node/99' },
       { id: 'example.com', resource: 'https://example.com/x', title: 'example.com' },
+      { id: 'release-notes', resource: 'https://kb.example/general/release-notes', title: 'Release notes' },
     ])
-    expect(markdown).toBe([
-      'A claim.[^getting-started-b-2] Another.[^example.com] Again.[^getting-started-b-2]',
-      '',
-      '[^getting-started-b-2]: [Getting started](https://kb.example/general/getting-started#b-2)',
-      '[^example.com]: [example.com](https://example.com/x)',
-    ].join('\n'))
-  })
-
-  it('names the users a mention and a decision refer to', async () => {
-    const markdown = await lowerToMarkdown([
-      'Ask :mention{uid="3"}.',
-      '',
-      '::decision{title="Use X" status="accepted" date="2026-01-02" owner="3, 4" #b-fff}',
-      'Because.',
-      '::',
-    ].join('\n'))
-
-    expect(markdown).toBe([
-      'Ask @Ada.',
-      '',
-      '> **Decision: Use X**',
-      '>',
-      '> Status: accepted · Date: 2026-01-02 · Owner: Ada, Bo',
-      '>',
-      '> Because.',
-    ].join('\n'))
-  })
-
-  it('lowers block components to plain markdown', async () => {
-    const markdown = await lowerToMarkdown([
-      '::callout{type="warning" #b-eee}',
-      'Careful.',
-      '::',
-      '',
-      '::details{summary="More" #b-ggg}',
-      'Hidden text.',
-      '::',
-      '',
-      `::image{file="${FILE}" alt="Pic" #b-hhh}`,
-      '::',
-    ].join('\n'))
-
-    expect(markdown).toBe([
-      '> **Warning**',
-      '>',
-      '> Careful.',
-      '',
-      '**More**',
-      '',
-      'Hidden text.',
-      '',
-      '![Pic](https://cms.example/system/files/pic.png)',
-    ].join('\n'))
-  })
-
-  it('lowers an infobox, an embed and a component nobody built', async () => {
-    const markdown = await lowerToMarkdown([
-      '::infobox{title="Facts" #b-iii}',
-      'Ten.',
-      '::',
-      '',
-      `::embed{file="${FILE}" title="The picture" description="As shot." #b-jjj}`,
-      '::',
-      '',
-      '::foo{bar="baz" #b-kkk}',
-      'Kept words.',
-      '::',
-    ].join('\n'))
-
-    expect(markdown).toBe([
-      '> **Facts**',
-      '>',
-      '> Ten.',
-      '',
-      '[The picture](https://cms.example/system/files/pic.png) — As shot.',
-      '',
-      'Kept words.',
-    ].join('\n'))
-  })
-
-  it('writes no MDC syntax: unknown tags give way to their words, attributes CommonMark cannot hold go', async () => {
-    const markdown = await lowerToMarkdown([
-      'A :badge[new]{color="red"} [styled]{.cls} [link](https://example.com){target="_blank"} and <sub>x</sub>.',
-      '',
-      '## Heading {#h-1}',
-      '',
-      '```js [file.js] {1}',
-      'x',
-      '```',
-      '',
-      '- [x] done',
-      '',
-      '| a | b |',
-      '|:-|-:|',
-      '| 1 | 2 |',
-    ].join('\n'))
-
-    expect(markdown).toBe([
-      'A new styled [link](https://example.com) and <sub>x</sub>.',
-      '',
-      '## Heading',
-      '',
-      '```js',
-      'x',
-      '```',
-      '',
-      '- [x] done',
-      '',
-      '| a   | b   |',
-      '| :-- | --: |',
-      '| 1   | 2   |',
-    ].join('\n'))
-  })
-
-  it('drops the raw HTML the read page drops', async () => {
-    const markdown = await lowerToMarkdown('Text <script>alert(1)</script><iframe src="https://x"></iframe> and <b>bold</b>.')
-
-    expect(markdown).toBe('Text  and <b>bold</b>.')
-  })
-
-  it('keeps an inline file inline: an attachment in a paragraph, an image in a table cell', async () => {
-    const markdown = await lowerToMarkdown([
-      `See :attachment[the picture]{file="${FILE}"} here.`,
-      '',
-      '| pic |',
-      '|---|',
-      `| :image{file="${FILE}" alt="Pic"} |`,
-    ].join('\n'))
-
-    expect(markdown).toBe([
-      'See [the picture](https://cms.example/system/files/pic.png) here.',
-      '',
-      '| pic                                              |',
-      '| ------------------------------------------------ |',
-      '| ![Pic](https://cms.example/system/files/pic.png) |',
-    ].join('\n'))
   })
 })
 
-describe('okfTrust', () => {
-  const names = { users: { 3: 'Ada', 4: 'Bo' }, agents: { [AGENT]: 'Claude Code' } }
-
-  it('rolls the latest contribution up to generated, and current sign-offs up to verified', () => {
-    const meta: BlockMetaMap = {
-      'b-1': {
-        'contributors': [{ uid: 3, agent: null, lastEdit: 1000 }],
-        'review:peer': { uid: 4, at: 1100, vid: 1 },
-      },
-      'b-2': {
-        'contributors': [{ uid: 3, agent: AGENT, lastEdit: 2000 }],
-        'review:agent': { uid: 3, at: 2100, vid: 2 },
-        'review:peer': { uid: 4, at: 2200, vid: 2 },
-      },
-    }
-
-    expect(okfTrust(meta, names, null)).toEqual({
-      generated: { 'by': 'claude-code/unknown', 'at': '1970-01-01T00:33:20Z', 'x-openkb-name': 'Ada via Claude Code' },
-      verified: [
-        { 'by': 'human:3', 'at': '1970-01-01T00:35:00Z', 'x-openkb-name': 'Ada' },
-        { 'by': 'human:4', 'at': '1970-01-01T00:36:40Z', 'x-openkb-name': 'Bo' },
-      ],
-    })
-  })
-
-  it('leaves out sign-offs older than the last change, and keeps one made at the same second (OKF §5.3)', () => {
-    const meta: BlockMetaMap = {
-      'b-1': { 'contributors': [{ uid: 3, agent: null, lastEdit: 5000 }], 'review:agent': { uid: 3, at: 5000, vid: 2 } },
-      'b-2': { 'contributors': [{ uid: 3, agent: null, lastEdit: 1000 }], 'review:peer': { uid: 4, at: 1100, vid: 1 } },
-    }
-
-    expect(okfTrust(meta, NO_ACTOR_NAMES, null)).toEqual({
-      generated: { by: 'human:3', at: '1970-01-01T01:23:20Z' },
-      verified: [{ by: 'human:3', at: '1970-01-01T01:23:20Z' }],
-    })
-  })
-
-  it('names a write without an account as a process, not a person', () => {
-    const meta: BlockMetaMap = { 'b-1': { contributors: [{ uid: 0, agent: null, lastEdit: 1000 }] } }
-
-    expect(okfTrust(meta, NO_ACTOR_NAMES, null)).toEqual({
-      generated: { by: 'process:openkb', at: '1970-01-01T00:16:40Z' },
-    })
-  })
-
-  it('counts no removed block, and writes nothing for a page without a record or a changed time', () => {
-    const meta: BlockMetaMap = {
-      'b-1': { deleted: true, contributors: [{ uid: 3, agent: null, lastEdit: 9000 }] },
-    }
-
-    expect(okfTrust(meta, NO_ACTOR_NAMES, null)).toEqual({})
-  })
-
-  it('takes the changed time for a page without a sidecar record, by the process', () => {
-    expect(okfTrust({}, NO_ACTOR_NAMES, 1000)).toEqual({
-      generated: { by: 'process:openkb', at: '1970-01-01T00:16:40Z' },
-    })
-  })
-})
-
-describe('okfFrontmatter', () => {
-  const specs: FieldSpec[] = [
-    { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
-    { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
-    { key: 'owner', name: 'field_kb_owner', multiple: true, reference: true, entityType: 'user' },
-    { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term' },
-  ]
-
-  it('maps the fields to OKF keys, references to their labels, the rest to extension keys', () => {
-    const values = {
-      type: 'guide',
-      description: 'How to start.',
-      owner: [{ id: 'u-1', label: 'Ada' }],
-      tags: [{ id: 't-1', label: 'onboarding' }, { id: 't-2', label: 'basics' }],
-    }
-
-    expect(okfFrontmatter('Getting started', specs, values, 'published')).toEqual({
-      'type': 'guide',
-      'title': 'Getting started',
-      'description': 'How to start.',
-      'tags': ['onboarding', 'basics'],
-      'status': 'stable',
-      'x-openkb-owner': ['Ada'],
-    })
-  })
-
-  it('falls back to a type, and leaves empty fields out', () => {
-    expect(okfFrontmatter('Notes', specs, { type: null, description: '', owner: [], tags: [] }, 'archived')).toEqual({
-      type: 'Page',
-      title: 'Notes',
-      status: 'deprecated',
-    })
-  })
-})
-
-describe('buildOkfDocument', () => {
-  it('writes the frontmatter as YAML above the body', async () => {
-    const page: OkfPageInput = {
-      title: 'Getting started',
-      body: 'A claim.:citation{url="https://example.com/x"} {#b-1}',
-      specs: [{ key: 'type', name: 'field_kb_type', multiple: false, reference: false }],
-      values: { type: 'guide' },
-      moderationState: 'published',
-      blockMeta: { 'b-1': { contributors: [{ uid: 3, agent: null, lastEdit: 1000 }] } },
-      names: { users: { 3: 'Ada' }, agents: {} },
-      changed: 900,
-    }
-
-    const document = await buildOkfDocument(page, resolvers)
-    const [, yaml, body] = document.split(/^---$/m)
-
-    expect(parseYaml(yaml!)).toEqual({
-      type: 'guide',
-      title: 'Getting started',
-      status: 'stable',
-      generated: { 'by': 'human:3', 'at': '1970-01-01T00:16:40Z', 'x-openkb-name': 'Ada' },
-      sources: [{ id: 'example.com', resource: 'https://example.com/x', title: 'example.com' }],
-    })
-    expect(body).toBe('\n\nA claim.[^example.com]\n\n[^example.com]: [example.com](https://example.com/x)\n')
-  })
-})
-
-describe('lowerOkfBody with components kept', () => {
-  /** Resolves a body's references, components kept, with page links as paths. */
+describe('exportOkfBody', () => {
+  /** Exports a body with its block ids and returns its markdown. */
   async function resolveToMarkdown(body: string): Promise<string> {
-    const { markdown } = await lowerOkfBody(body, { ...resolvers, href: (page, block) => `${page.path}${block ? `#${block}` : ''}` }, { simplify: false })
-    return markdown
+    return (await exportOkfBody(body, resolvers, { blockIds: true })).markdown
   }
 
   /** Imports markdown as the editor does, then writes it as it is stored. */
@@ -343,6 +48,26 @@ describe('lowerOkfBody with components kept', () => {
     const markdown = await resolveToMarkdown('See :doc[the guide]{nid="42" block="b-1"} and :doc{nid="43"}. {#b-aaa}')
 
     expect(markdown).toBe('See :doc[the guide]{nid="42" block="b-1" href="/general/getting-started#b-1"} and :doc[Release notes]{nid="43" href="/general/release-notes" title="Release notes"}. {#b-aaa}')
+  })
+
+  it('writes a cited page\'s link and title beside its id; a URL citation and a page the reader may not see stay as they are', async () => {
+    const markdown = await resolveToMarkdown('A claim.:citation{nid="42" block="b-1" v="abc"} Web.:citation{url="https://example.com/x"} Gone.:citation{nid="99"} {#b-aaa}')
+
+    expect(markdown).toBe('A claim.:citation{nid="42" block="b-1" v="abc" href="/general/getting-started#b-1" title="Getting started"} Web.:citation{url="https://example.com/x"} Gone.:citation{nid="99"} {#b-aaa}')
+  })
+
+  it('writes a top-level list and table plainly without block ids, in their `::block` wrapper with them', async () => {
+    const body = '::block{#b-list}\n- one\n- two\n::\n\n::block{#b-table}\n| a | b |\n| - | - |\n| 1 | 2 |\n::'
+
+    const withIds = (await exportOkfBody(body, resolvers, { blockIds: true })).markdown
+    const withoutIds = (await exportOkfBody(body, resolvers, { blockIds: false })).markdown
+
+    expect(withIds).toContain('::block{#b-list}')
+    expect(withIds).toContain('::block{#b-table}')
+    expect(withIds).not.toMatch(/::(ul|table)\b/)
+    expect(withoutIds).not.toContain('::')
+    expect(withoutIds).toContain('- one\n- two')
+    expect(withoutIds).toMatch(/\| a +\| b +\|/)
   })
 
   it('writes the names of a mention and a decision owner', async () => {
@@ -393,17 +118,17 @@ describe('lowerOkfBody with components kept', () => {
 
   it('strips backslashes from resolved values, so a title cannot break out of its attribute', async () => {
     const hostile = '\'\\" href=javascript:alert(1) nid=5 x=\\'
-    const { markdown } = await lowerOkfBody('See :doc{nid="42"} and :mention{uid="3"}. {#b-aaa}', {
+    const { markdown } = await exportOkfBody('See :doc{nid="42"} and :mention{uid="3"}. {#b-aaa}', {
       ...resolvers,
       pages: async () => ({ 42: { title: hostile, path: '/general/getting-started' } }),
       users: async () => ({ 3: hostile }),
-    }, { simplify: false })
+    }, { blockIds: true })
     const parsed = JSON.stringify(await parseMarkdownToComarkTree(markdown))
     const doc = /\["doc",(\{[^}]*\})/.exec(parsed)
     const mention = /\["mention",(\{[^}]*\})/.exec(parsed)
 
     expect(Object.keys(JSON.parse(doc![1]!)).sort()).toEqual(['href', 'nid', 'title'])
-    expect(JSON.parse(doc![1]!)).toMatchObject({ nid: '42', href: 'https://kb.example/general/getting-started' })
+    expect(JSON.parse(doc![1]!)).toMatchObject({ nid: '42', href: '/general/getting-started' })
     expect(Object.keys(JSON.parse(mention![1]!)).sort()).toEqual(['name', 'uid'])
     expect(JSON.parse(mention![1]!)).toMatchObject({ uid: '3' })
   })
@@ -434,6 +159,14 @@ describe('lowerOkfBody with components kept', () => {
       '| --- | --- |',
       '| 1 | 2 |',
       '',
+      '- one {#b-kkk}',
+      '- two',
+      '',
+      '::callout{type="info" #b-lll}',
+      '- in',
+      '- a callout',
+      '::',
+      '',
       '```js',
       'const x = 1',
       '```',
@@ -451,5 +184,60 @@ describe('lowerOkfBody with components kept', () => {
     const stored = await importAndStore('Plain **text**, a [link](https://example.com). {#b-aaa}\n\n- one {#b-bbb}\n- two {#b-ccc}')
 
     expect(await resolveToMarkdown(stored)).toBe(stored)
+  })
+
+  it('writes a list as a standard Markdown list, in a block component and with its block id', async () => {
+    const markdown = await resolveToMarkdown([
+      '::callout{type="info" #b-aaa}',
+      '- one',
+      '- two',
+      '::',
+      '',
+      '::block{#b-bbb}',
+      '- three',
+      '- four',
+      '::',
+    ].join('\n'))
+
+    expect(markdown).toBe([
+      '::callout{type="info" #b-aaa}',
+      '- one',
+      '- two',
+      '::',
+      '',
+      '::block{#b-bbb}',
+      '- three',
+      '- four',
+      '::',
+    ].join('\n'))
+  })
+
+  it('without block ids, drops the ids and their wrappers and nothing else', async () => {
+    const body = [
+      '# Title {#b-h1}',
+      '',
+      'See :doc{nid="42"}. {#b-aaa}',
+      '',
+      '::callout{type="info" #b-bbb}',
+      '- one',
+      '::',
+      '',
+      '::block{#b-ccc}',
+      '- two',
+      '::',
+    ].join('\n')
+    const { markdown } = await exportOkfBody(body, resolvers, { blockIds: false })
+
+    expect(markdown).toBe([
+      '# Title',
+      '',
+      'See :doc[Getting started]{nid="42" href="/general/getting-started" title="Getting started"}.',
+      '',
+      '::callout{type="info"}',
+      '- one',
+      '::',
+      '',
+      '- two',
+    ].join('\n'))
   })
 })

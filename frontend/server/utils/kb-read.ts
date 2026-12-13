@@ -10,7 +10,10 @@ import {
 import { forwardedAuthHeaders } from './actor'
 import { asCollabServer, collabIdentityConfigured } from './collab-identity'
 import { mapCeFieldValues, type FieldSpec, type FieldValues } from '#shared/entity-fields'
-import { projectFields, projectMarkdown } from './frontmatter'
+import { pageChangedSeconds, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
+import { pageSources } from './okf'
+import { resolveDocNids } from './doc-links'
+import { publicOrigin } from './public-origin'
 import { liveContent, liveThreads, type LiveContent } from './session-read'
 import { ceFileLists } from './commit-files'
 import { resolveFileUuids } from './files'
@@ -24,6 +27,8 @@ import {
   contributorsSince,
   fieldKeyOf,
   NO_ACTOR_NAMES,
+  parseBlockMeta,
+  type BlockMetaMap,
   TITLE_REVIEW_KEY,
   type ActorNames,
   type PageBlock,
@@ -53,12 +58,12 @@ export interface KbPage {
   /** The space-scoped alias this page is addressed by (`/team-wiki/x`). */
   path: string
   title: string
-  /** Exposed frontmatter fields, in form-display order (OKB-49 projection). */
+  /** Exposed fields, in form-display order, keyed as `updateFields` takes them. */
   frontmatter: Record<string, unknown>
   /**
-   * The whole page in the `.md` wire format: a YAML frontmatter block above
-   * the canonical comark/MDC body. The one carrier of the body — a reader
-   * that wants the body alone strips the block.
+   * The whole page in the `.md` format: the OKF frontmatter block
+   * (./frontmatter.ts) above the canonical comark/MDC body. The one carrier
+   * of the body — a reader that wants the body alone strips the block.
    *
    * The body is the stored one, canonical but for the exceptions ADR 0024
    * names.
@@ -205,17 +210,20 @@ export async function getKbPage(
   const parent = pageRef(props.parent)
 
   if (options.version !== 'working-copy') {
-    return project(
+    const published: RevisionRead = {
       specs,
-      page.nid,
-      page.path,
-      page.title,
-      page.body,
-      mapCeFieldValues(specs, props),
-      await pageStatus(event, options, found),
-      undefined,
-      parent,
-    )
+      nid: page.nid,
+      path: page.path,
+      title: page.title,
+      storedBody: page.body,
+      values: mapCeFieldValues(specs, props),
+      moderationState: props.moderationState,
+      blockMeta: parseBlockMeta(page.blockMeta),
+      names: page.blockMetaNames,
+      changed: props.changed,
+    }
+    const status = await pageStatus(event, options, found)
+    return project(event, published, status, undefined, parent)
   }
 
   if (!canEdit) {
@@ -229,17 +237,21 @@ export async function getKbPage(
   // ./session-read. The published read never does: what is live is by
   // definition uncommitted, so it cannot be part of the published resource.
   const live = await liveContent(page.nid, specs)
-  const projected = project(
+  const workingCopy: RevisionRead = {
     specs,
-    page.nid,
-    page.path,
-    draft.page.title,
-    live?.body ?? draft.page.body,
-    live ? { ...values, ...live.fields } : values,
-    await pageStatus(event, options, found, live, draft.page.blockMetaNames),
-    await pageComments(options, page.nid),
-    parent,
-  )
+    nid: page.nid,
+    path: page.path,
+    title: draft.page.title,
+    storedBody: live?.body ?? draft.page.body,
+    values: live ? { ...values, ...live.fields } : values,
+    moderationState: draft.props.moderationState,
+    blockMeta: live?.blockMeta ?? parseBlockMeta(draft.page.blockMeta),
+    names: draft.page.blockMetaNames,
+    changed: draft.props.changed,
+  }
+  const status = await pageStatus(event, options, found, live, draft.page.blockMetaNames)
+  const comments = await pageComments(options, page.nid)
+  const projected = await project(event, workingCopy, status, comments, parent)
   if (!options.withFiles) return projected
   const files = await downloadableFiles(forwardedAuthHeaders(event), live?.files ?? ceFileLists(draft.props))
   return { ...projected, files }
@@ -388,28 +400,54 @@ function pendingItem(id: string, block: PageBlock | undefined, step: ReviewStep,
   return { block: id, change, by, step }
 }
 
-/** Projects one revision into a {@link KbPage}. */
-function project(
-  specs: FieldSpec[],
-  nid: number,
-  path: string,
-  title: string,
-  storedBody: string,
-  values: FieldValues,
+/** One revision of a page, as a {@link KbPage} is built from it. */
+interface RevisionRead {
+  specs: FieldSpec[]
+  nid: number
+  path: string
+  title: string
+  storedBody: string
+  values: FieldValues
+  /** The CE props the frontmatter reads, as Drupal sent them. */
+  moderationState: unknown
+  changed: unknown
+  blockMeta: BlockMetaMap
+  names: ActorNames
+}
+
+/** Builds the {@link KbPage} of one revision. */
+async function project(
+  event: H3Event,
+  revision: RevisionRead,
   status?: PageStatus,
   comments?: CommentThread[],
   parent?: PageRef,
-): KbPage {
+): Promise<KbPage> {
+  // Whoever reads here reads source — a model over MCP, a person on the
+  // `.md` address — so the body carries characters, not entities a stored
+  // body may hold (ADR 0014). Frontmatter values are never markdown.
+  const body = decodePageEntities(revision.storedBody)
+  const fields = projectFields(revision.specs, revision.values)
+  const auth = forwardedAuthHeaders(event)
+  const frontmatter = pageFrontmatter({
+    title: revision.title,
+    fields,
+    moderationState: typeof revision.moderationState === 'string' ? revision.moderationState : null,
+    blockMeta: revision.blockMeta,
+    names: revision.names,
+    changed: pageChangedSeconds(revision.changed),
+    sources: await pageSources(body, {
+      pages: nids => resolveDocNids(auth, nids),
+      origin: publicOrigin(event),
+    }),
+  })
   return {
-    nid,
-    path,
-    title,
-    frontmatter: projectFields(specs, values),
-    // Whoever reads here reads source — a model over MCP, a person on the
-    // `.md` address — so the body carries characters, not entities a stored
-    // body may hold (ADR 0014). Frontmatter values are never markdown.
-    markdown: projectMarkdown(specs, values, decodePageEntities(storedBody)),
-    versions: blockVersions(storedBody),
+    nid: revision.nid,
+    path: revision.path,
+    title: revision.title,
+    frontmatter: fields,
+    markdown: pageMarkdown(frontmatter, body),
+    versions: blockVersions(revision.storedBody),
     ...(status ? { status } : {}),
     ...(comments ? { comments } : {}),
     ...(parent ? { parent } : {}),

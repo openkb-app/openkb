@@ -595,6 +595,11 @@ describe('getKbPage body projection', () => {
     },
   }
 
+  /** The body of a served page, below its frontmatter block. */
+  function bodyOf(markdown: string): string {
+    return markdown.replace(/^---\n[\s\S]*?\n---\n\n?/, '')
+  }
+
   /** A read of one stored body, split at the boundary the mappers split at. */
   async function read(stored: string) {
     fetchCePage.mockResolvedValue({
@@ -618,7 +623,7 @@ describe('getKbPage body projection', () => {
     it(`serves and versions ${name}`, async () => {
       const page = await read(expected.body)
 
-      expect(page.markdown).toBe(expected.markdown)
+      expect(bodyOf(page.markdown)).toBe(expected.markdown)
       expect(page.versions).toEqual(expected.versions)
     })
 

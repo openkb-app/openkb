@@ -8,13 +8,11 @@ import { makeEvent } from '../../test-support/h3'
  * The documents themselves are the exporters' to pin.
  */
 
-const exportPageOkf = vi.fn()
-const exportPageOpenKb = vi.fn()
+const exportPageMarkdown = vi.fn()
 const okfBundleScope = vi.fn()
 vi.mock('../page-export', () => ({
+  exportPageMarkdown: (...args: unknown[]) => exportPageMarkdown(...args),
   okfBundleScope: (...args: unknown[]) => okfBundleScope(...args),
-  exportPageOkf: (...args: unknown[]) => exportPageOkf(...args),
-  exportPageOpenKb: (...args: unknown[]) => exportPageOpenKb(...args),
 }))
 
 const getKbPage = vi.fn()
@@ -29,16 +27,16 @@ function run(args: Record<string, unknown>) {
 
 describe('getPageExport', () => {
   beforeEach(() => {
-    exportPageOkf.mockReset().mockResolvedValue('---\ntitle: Probe\n---\n')
-    exportPageOpenKb.mockReset().mockResolvedValue('Body :doc[Probe]{nid="1" href="/team-wiki/probe" title="Probe"} {#b-1}')
+    exportPageMarkdown.mockReset().mockImplementation(async (_event: unknown, _path: string, blockIds: boolean) =>
+      blockIds ? 'Body :doc[Probe]{nid="1" href="/team-wiki/probe" title="Probe"} {#b-1}' : '---\ntitle: Probe\n---\n')
     getKbPage.mockReset().mockResolvedValue({ markdown: 'Body {#b-1}', path: '/team-wiki/probe' })
     okfBundleScope.mockReset().mockImplementation((_event: unknown, path: string) => Promise.resolve({ path: `/${path}`, roots: [], meta: { title: 'Probe' } }))
   })
 
-  it('answers OKF Markdown from the OKF exporter', async () => {
+  it('answers OKF Markdown: the export without block ids', async () => {
     const result = await run({ path: 'team-wiki/probe', format: 'okf' })
 
-    expect(exportPageOkf).toHaveBeenCalledWith(expect.anything(), 'team-wiki/probe')
+    expect(exportPageMarkdown).toHaveBeenCalledWith(expect.anything(), 'team-wiki/probe', false)
     expect(result.text).toBe('---\ntitle: Probe\n---\n')
     expect(result.data).toEqual({
       path: '/team-wiki/probe',
@@ -48,10 +46,10 @@ describe('getPageExport', () => {
     })
   })
 
-  it('answers OpenKB Markdown from the OpenKB exporter', async () => {
+  it('answers OKF+Blocks Markdown: the export with block ids', async () => {
     const result = await run({ path: 'team-wiki/probe.md', format: 'openkb' })
 
-    expect(exportPageOpenKb).toHaveBeenCalledWith(expect.anything(), 'team-wiki/probe')
+    expect(exportPageMarkdown).toHaveBeenCalledWith(expect.anything(), 'team-wiki/probe', true)
     expect(result.text).toBe('Body :doc[Probe]{nid="1" href="/team-wiki/probe" title="Probe"} {#b-1}')
     expect(result.data).toMatchObject({ format: 'openkb', fileName: 'probe.openkb.md' })
   })
@@ -99,8 +97,7 @@ describe('getPageExport', () => {
   })
 
   it('refuses a page the caller gets none of', async () => {
-    exportPageOkf.mockRejectedValue(createError({ statusCode: 404 }))
-    exportPageOpenKb.mockRejectedValue(createError({ statusCode: 404 }))
+    exportPageMarkdown.mockRejectedValue(createError({ statusCode: 404 }))
     getKbPage.mockResolvedValue(null)
     okfBundleScope.mockResolvedValue(null)
 
@@ -111,8 +108,7 @@ describe('getPageExport', () => {
   })
 
   it('refuses a forbidden page as it refuses a missing one', async () => {
-    exportPageOkf.mockRejectedValue(createError({ statusCode: 403 }))
-    exportPageOpenKb.mockRejectedValue(createError({ statusCode: 403 }))
+    exportPageMarkdown.mockRejectedValue(createError({ statusCode: 403 }))
     getKbPage.mockRejectedValue(createError({ statusCode: 403 }))
 
     expect(await run({ path: 'team-wiki/secret', format: 'okf' })).toMatchObject({ failed: true, text: 'No published page at "team-wiki/secret".' })

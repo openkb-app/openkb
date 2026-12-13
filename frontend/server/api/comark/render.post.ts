@@ -1,10 +1,7 @@
 import { defineEventHandler, createError } from 'h3'
 import { renderStoredBody, textChanged } from '../../utils/comark-render'
-import { readCappedBody } from '../../utils/capped-body'
+import { PAGE_BODY_MAX_BYTES, readCappedBody } from '../../utils/capped-body'
 import { requireSidecarSecret } from '../../utils/sidecar-secret'
-
-/** The largest body taken: the cap `/api/comark/indexable` sets, room for `data:` images included. */
-const MAX_BODY_BYTES = 8 * 1024 * 1024
 
 /**
  * Re-spells a page body as comark writes it, for Drupal's
@@ -21,7 +18,7 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024
  */
 export default defineEventHandler(async (event) => {
   requireSidecarSecret(event)
-  const raw = await readCappedBody(event, MAX_BODY_BYTES)
+  const raw = await readCappedBody(event, PAGE_BODY_MAX_BYTES)
   let body: { markdown?: unknown } | undefined
   try {
     body = raw.byteLength > 0 ? JSON.parse(raw.toString('utf8')) : undefined

@@ -1,5 +1,8 @@
 import { createError, getRequestHeader, setResponseHeader, type H3Event } from 'h3'
 
+/** The largest body a comark sidecar route takes: room for `data:` images in a page. */
+export const PAGE_BODY_MAX_BYTES = 8 * 1024 * 1024
+
 /** How long the rest of an oversized body is read and dropped before the 413. */
 const DISCARD_MS = 10_000
 

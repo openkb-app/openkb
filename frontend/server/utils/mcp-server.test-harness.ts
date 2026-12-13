@@ -56,7 +56,7 @@ export const hocuspocusMock = {
   }),
 }
 /** The page exports run Nitro's runtime, which these suites do not boot. */
-export const pageExportMock = { exportPageOkf: vi.fn() }
+export const pageExportMock = { exportPageMarkdown: vi.fn() }
 
 /**
  * The Drupal tools are relayed over MCP (drupal-tools.ts, covered there);

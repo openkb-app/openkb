@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import { bundleHref, bundleIndexes, bundleLayout, bundlePageHref, findPage, publishedPages, zipBundle } from './okf-bundle'
-import { lowerOkfBody } from './okf'
+import { exportOkfBody } from './okf'
 import type { KbNavNode } from '#shared/utils/kb-outline'
 
 /** A tree node of the space read. */
@@ -78,14 +78,15 @@ describe('the OKF bundle', () => {
 
   it('links a page in the bundle relatively and one outside by its URL', async () => {
     const layout = bundleLayout(publishedPages(TREE))
-    const { markdown } = await lowerOkfBody(':doc[Setup]{nid="1"} and :doc[Other]{nid="2" block="b-1"}', {
+    const { markdown } = await exportOkfBody(':doc[Setup]{nid="1"} and :doc[Other]{nid="2" block="b-1"}', {
       pages: async () => ({ 1: { title: 'Setup', path: '/s/setup' }, 2: { title: 'Other', path: '/o/other' } }),
       users: async () => ({}),
       files: async () => ({}),
+      origin: 'https://kb.example',
       href: bundlePageHref(layout, 'guide/faq.md', 'https://kb.example'),
-    })
+    }, { blockIds: false })
 
-    expect(markdown).toBe('[Setup](./setup.md) and [Other](https://kb.example/o/other#b-1)')
+    expect(markdown).toBe(':doc[Setup]{nid="1" href="./setup.md"} and :doc[Other]{nid="2" block="b-1" href="https://kb.example/o/other#b-1"}')
   })
 
   it('finds the subtree of a page', () => {

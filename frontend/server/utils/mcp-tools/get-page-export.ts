@@ -1,5 +1,5 @@
 import { getKbPage } from '../kb-read'
-import { exportPageOkf, exportPageOpenKb, okfBundleScope } from '../page-export'
+import { exportPageMarkdown, okfBundleScope } from '../page-export'
 import { resourceOrigin } from '../oauth-metadata'
 import { pageExportFileName } from '#shared/utils/export-name'
 import type { H3Event } from 'h3'
@@ -104,8 +104,7 @@ async function exportAnswer(event: H3Event, pagePath: string, format: ExportForm
     const scope = await okfBundleScope(event, pagePath)
     return scope ? downloadAnswer(event, `${scope.path}.okf.zip`) : null
   }
-  const exportDocument = format === 'okf' ? exportPageOkf : exportPageOpenKb
-  return { text: await exportDocument(event, pagePath) }
+  return { text: await exportPageMarkdown(event, pagePath, format === 'openkb') }
 }
 
 /** The answer naming the download at `/api/kb<file>` on the public origin. */

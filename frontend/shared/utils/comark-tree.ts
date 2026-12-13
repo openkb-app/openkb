@@ -423,8 +423,18 @@ export async function markdownToTree(
   return cleanTree(await parseComark(markdown, { streaming: options.streaming }), options)
 }
 
+/** How {@link parseComark} parses. */
+export interface ParseComarkOptions {
+  /** Closes what a streamed, unfinished document leaves open. */
+  streaming?: boolean
+  headingIds?: boolean
+  /** Dissolves the `::block{#id}` wrappers; on by default. */
+  dissolveBlocks?: boolean
+}
+
 /**
- * The document as comark parses it, `::block{#id}` wrappers dissolved.
+ * The document as comark parses it, `::block{#id}` wrappers dissolved unless
+ * `dissolveBlocks` is off.
  *
  * The tree before anything is resolved or filtered, which is where a caller
  * reads the reference nodes off: {@link cleanTree} renders a citation as a
@@ -432,7 +442,7 @@ export async function markdownToTree(
  */
 export async function parseComark(
   markdown: string,
-  { streaming = false, headingIds = true }: { streaming?: boolean, headingIds?: boolean } = {},
+  { streaming = false, headingIds = true, dissolveBlocks = true }: ParseComarkOptions = {},
 ): Promise<ComarkNode[]> {
   if (!markdown || !markdown.trim()) return []
   // Dynamic so the parser is its own chunk: the read page is handed a tree
@@ -440,7 +450,8 @@ export async function parseComark(
   // in the browser.
   const { parseMarkdown } = await import('comark')
   const parsed = await parseMarkdown(markdown, { plugins: [dataImages, inlineComponents, unterminatedComments], autoClose: streaming, headingIds })
-  return dissolveBlockFences(parsed.nodes as ComarkNode[])
+  const nodes = parsed.nodes as ComarkNode[]
+  return dissolveBlocks ? dissolveBlockFences(nodes) : nodes
 }
 
 /** The passes {@link markdownToTree} runs, over a tree already parsed. */

@@ -53,16 +53,16 @@ function mount(props: {
 afterEach(() => { vi.unstubAllGlobals() })
 
 /**
- * Read mode links the published page's `.md` address and copies its OKF
- * markdown; edit mode has no
+ * Read mode links the published page as OKF Markdown and copies the same
+ * text; edit mode has no
  * address for the document being edited, so it hands out the editor's own
  * markdown and leaves the link out.
  */
 describe('the page meta strip', () => {
-  it('offers the .md address and copies the OKF markdown, reading a published page', async () => {
+  it('links and copies the OKF markdown, reading a published page', async () => {
     const { root, copies } = mount({ typeLabel: 'Guide', rawHref: RAW_HREF })
 
-    expect(root.querySelector(`a[href="${RAW_HREF}"]`)).not.toBeNull()
+    expect(root.querySelector('a[href="/api/kb/general/getting-started.okf.md"]')).not.toBeNull()
 
     const copy = root.querySelector<HTMLButtonElement>('[data-testid="copy-as-markdown"]')!
     expect(copy.getAttribute('aria-label')).toBe('Copy as Markdown')
@@ -79,7 +79,7 @@ describe('the page meta strip', () => {
       workingCopy: async () => 'The body as it stands.',
     })
 
-    expect(root.querySelector(`a[href="${RAW_HREF}"]`)).toBeNull()
+    expect(root.querySelector('a[href*="getting-started"]')).toBeNull()
 
     const copy = root.querySelector<HTMLButtonElement>('[data-testid="copy-as-markdown"]')!
     expect(copy.getAttribute('aria-label')).toBe('Copy the working copy as Markdown')

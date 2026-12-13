@@ -23,12 +23,12 @@ vi.mock('../../utils/drupal', () => ({
 }))
 
 const exportPageHtml = vi.fn()
-const exportPageOkf = vi.fn()
+const exportPageMarkdown = vi.fn()
 const exportBundleOkf = vi.fn()
 vi.mock('../../utils/page-export', () => ({
   exportBundleOkf: (...a: unknown[]) => exportBundleOkf(...a),
   exportPageHtml: (...a: unknown[]) => exportPageHtml(...a),
-  exportPageOkf: (...a: unknown[]) => exportPageOkf(...a),
+  exportPageMarkdown: (...a: unknown[]) => exportPageMarkdown(...a),
 }))
 
 const liveContent = vi.fn()
@@ -57,7 +57,7 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
     liveContent.mockReset().mockReturnValue(null)
     exportPageHtml.mockReset().mockResolvedValue('<!DOCTYPE html>')
-    exportPageOkf.mockReset().mockResolvedValue('---\ntype: guide\n---\n')
+    exportPageMarkdown.mockReset().mockResolvedValue('---\ntype: guide\n---\n')
   })
 
   it('404s when the page is missing', async () => {
@@ -155,13 +155,19 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     expect(exportPageHtml).toHaveBeenCalledWith(slugged, 'team-wiki/draft', 'default')
   })
 
-  it('.okf.md → the OKF markdown of the published page', async () => {
+  it('.okf.md → the export of the published page, without block ids', async () => {
     const ev = event('team-wiki/getting-started.okf.md')
     expect(await handler(ev)).toBe('---\ntype: guide\n---\n')
-    expect(exportPageOkf).toHaveBeenCalledWith(ev, 'team-wiki/getting-started')
+    expect(exportPageMarkdown).toHaveBeenCalledWith(ev, 'team-wiki/getting-started', false)
     expect(ev.sent['Content-Type']).toBe('text/markdown; charset=utf-8')
     expect(ev.sent['Cache-Control']).toBe('private, no-store')
     expect(fetchCePage).not.toHaveBeenCalled()
+  })
+
+  it('.openkb.md → the same export with block ids', async () => {
+    const ev = event('team-wiki/getting-started.openkb.md')
+    await handler(ev)
+    expect(exportPageMarkdown).toHaveBeenCalledWith(ev, 'team-wiki/getting-started', true)
   })
 
   it('.okf.zip → the OKF bundle of a space, or of a page with its subpages', async () => {

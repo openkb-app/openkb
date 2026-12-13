@@ -9,17 +9,16 @@ import { fetchAccountNames } from './account-names'
 import { resolveDocNids } from './doc-links'
 import { resolveFileUuids } from './files'
 import { decodePageEntities } from './comark-entities'
-import { projectMarkdown } from './frontmatter'
-import { buildOkfDocument, lowerOkfBody, okfFrontmatter, type OkfResolvers } from './okf'
-import { absolutePageUrl, bundleIndexes, bundlePageHref, bundleLayout, findPage, publishedPages, zipBundle, type OkfBundleMeta, type OkfBundlePage } from './okf-bundle'
+import { pageChangedSeconds, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
+import { exportOkfBody, type OkfResolvers } from './okf'
+import { bundleIndexes, bundlePageHref, bundleLayout, findPage, publishedPages, zipBundle, type OkfBundleMeta, type OkfBundlePage } from './okf-bundle'
 import { readSpace } from './spaces'
-import { resourceOrigin } from './oauth-metadata'
+import { publicOrigin } from './public-origin'
 import { mapCeFieldValues, type FieldSpec } from '#shared/entity-fields'
 import { descriptionText } from '#shared/utils/kb-spaces'
 import { parseBlockMeta } from '#shared/page-blocks'
 import { docLinkHref } from '#shared/utils/doc-links'
 import { pageExportFileName } from '#shared/utils/export-name'
-import { changedToMs } from '#shared/utils/kb-meta'
 import type { CePageRead, PageVersion } from './drupal'
 
 /** How long the page files of one export may take to download, together. */
@@ -55,7 +54,7 @@ export async function exportPageHtml(event: H3Event, path: string, version: Page
   if (version === 'working-copy' && found.hasDraft) {
     renderPath = `/node/${found.page.nid}/latest`
   }
-  const origin = resourceOrigin(event)
+  const origin = publicOrigin(event)
   const filesDeadline = AbortSignal.timeout(FILES_TIMEOUT_MS)
   const html = await buildPrintHtml({
     html: await renderReadPage(event, renderPath),
@@ -75,46 +74,24 @@ export async function exportPageHtml(event: H3Event, path: string, version: Page
 }
 
 /**
- * The published page at `path` as an OKF Markdown document (OKB-780).
+ * The published page at `path` as the Markdown export: `.okf.md` without
+ * block ids, `.openkb.md` with them (./okf.ts).
  *
- * Access is the `.md` route's. Links, citations, files and names resolve
- * under the caller's carrier, as on the read page, to absolute URLs on the
- * public origin the caller reached.
+ * Access is the `.md` route's; references resolve under the caller's carrier.
  */
-export async function exportPageOkf(event: H3Event, path: string): Promise<string> {
+export async function exportPageMarkdown(event: H3Event, path: string, blockIds: boolean): Promise<string> {
   const found = await fetchCePage(event, path)
   if (!found) {
     throw createError({ statusCode: 404, statusMessage: 'Page not found' })
   }
   const specs = await fetchFrontmatterSpecs(event)
-  const origin = resourceOrigin(event)
-  const { document } = await buildOkfDocumentOfPage(event, found, specs, (target, block) => absolutePageUrl(origin, target.path, block))
+  const href: OkfResolvers['href'] = (target, block) => docLinkHref(target.nid, target.path, block)
+  const { document } = await exportMarkdownOfPage(event, found, specs, href, blockIds)
   return document
 }
 
-/**
- * The published page at `path` as OpenKB Markdown for use outside OpenKB:
- * the `.md` read, each reference with what it points to beside its id.
- *
- * Access is the `.md` route's; references resolve under the caller's carrier.
- * A page link's `href` is its path.
- */
-export async function exportPageOpenKb(event: H3Event, path: string): Promise<string> {
-  const found = await fetchCePage(event, path)
-  if (!found) {
-    throw createError({ statusCode: 404, statusMessage: 'Page not found' })
-  }
-  const { page, props } = found
-  const specs = await fetchFrontmatterSpecs(event)
-  const { markdown } = await lowerOkfBody(decodePageEntities(page.body), {
-    ...pageReferenceResolvers(forwardedAuthHeaders(event)),
-    href: (target, block) => docLinkHref(target.nid, target.path, block),
-  }, { simplify: false })
-  return projectMarkdown(specs, mapCeFieldValues(specs, props), markdown)
-}
-
 /** The lookups of a body's pages, users and files, under the caller's carrier. */
-export function pageReferenceResolvers(auth: Record<string, string>): Omit<OkfResolvers, 'href'> {
+export function pageReferenceResolvers(auth: Record<string, string>): Omit<OkfResolvers, 'href' | 'origin'> {
   return {
     pages: nids => resolveDocNids(auth, nids),
     users: async uids => Object.fromEntries(await fetchAccountNames(uids, run => run(auth))),
@@ -151,12 +128,12 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
   const roots = pagesWithRead(scope.roots, reads)
   const layout = bundleLayout(roots)
   const specs = await fetchFrontmatterSpecs(event)
-  const origin = resourceOrigin(event)
+  const origin = publicOrigin(event)
   const files: Record<string, string> = {}
   const descriptions = new Map<string, string>()
   await inBatches([...layout], deadline, async ([pagePath, file]) => {
     const href = bundlePageHref(layout, file, origin)
-    const { document, description } = await buildOkfDocumentOfPage(event, reads.get(pagePath)!, specs, href)
+    const { document, description } = await exportMarkdownOfPage(event, reads.get(pagePath)!, specs, href, false)
     files[file] = document
     if (description) {
       descriptions.set(pagePath, description)
@@ -225,42 +202,38 @@ function pagesWithRead(pages: OkfBundlePage[], reads: Map<string, CePageRead>): 
 }
 
 /**
- * Builds the OKF document of a page read off the CE API, with its description.
+ * Builds the Markdown export of a page read off the CE API, with its description.
  *
  * Links, citations, files and names resolve under the caller's carrier; page
  * links point to whatever `href` answers.
  */
-async function buildOkfDocumentOfPage(
+async function exportMarkdownOfPage(
   event: H3Event,
   found: CePageRead,
   specs: FieldSpec[],
   href: OkfResolvers['href'],
+  blockIds: boolean,
 ): Promise<{ document: string, description: string | null }> {
   const { page, props } = found
-  const auth = forwardedAuthHeaders(event)
-  const values = mapCeFieldValues(specs, props)
-  const moderationState = typeof props.moderationState === 'string' ? props.moderationState : null
-  const document = await buildOkfDocument({
+  const { markdown, sources } = await exportOkfBody(decodePageEntities(page.body), {
+    ...pageReferenceResolvers(forwardedAuthHeaders(event)),
+    origin: publicOrigin(event),
+    href,
+  }, { blockIds })
+  const frontmatter = pageFrontmatter({
     title: page.title,
-    body: decodePageEntities(page.body),
-    specs,
-    values,
-    moderationState,
+    fields: projectFields(specs, mapCeFieldValues(specs, props)),
+    moderationState: typeof props.moderationState === 'string' ? props.moderationState : null,
     blockMeta: parseBlockMeta(page.blockMeta),
     names: page.blockMetaNames,
     changed: pageChangedSeconds(props.changed),
-  }, {
-    ...pageReferenceResolvers(auth),
-    href,
+    sources,
   })
-  const description = okfFrontmatter(page.title, specs, values, moderationState).description
-  return { document, description: typeof description === 'string' ? description : null }
-}
-
-/** Returns the page's changed time in seconds, as the CE read carries it. */
-function pageChangedSeconds(value: unknown): number | null {
-  const ms = changedToMs(typeof value === 'string' || typeof value === 'number' ? value : null)
-  return ms === null ? null : ms / 1000
+  const description = frontmatter.description
+  return {
+    document: pageMarkdown(frontmatter, markdown ? `${markdown}\n` : ''),
+    description: typeof description === 'string' ? description : null,
+  }
 }
 
 /** The read page at `path` as this server renders it for the caller. */
