@@ -3,7 +3,6 @@ import { initProseMirrorDoc } from '@tiptap/y-tiptap'
 import { blockMetaRoot, fieldKey, pendingKey, toPageBlock, type PendingStep, type ReviewStep } from '#shared/page-blocks'
 import { creditWriter, sessionWindow, type Ledger, type SessionWindow } from './collab-attribution'
 import { dirtyFieldKeys } from './commit-fields'
-import { TITLE_KEY } from '#shared/entity-fields'
 import { editorSchema } from '#shared/editor/schema'
 
 /**
@@ -168,7 +167,7 @@ export class MarkMirror {
     const ledger = this.opts.ledger(documentName)
     if (!doc || !ledger?.hydrated) return
     creditWriter(ledger, initProseMirrorDoc(doc.getXmlFragment('default'), editorSchema).doc)
-    mirrorReviewFlags(doc, sessionWindow(ledger, dirtyFieldKeys(doc).includes(TITLE_KEY)))
+    mirrorReviewFlags(doc, sessionWindow(ledger, dirtyFieldKeys(doc)))
   }
 
   /** Drops a document's pending pass — nothing left to draw for it. */

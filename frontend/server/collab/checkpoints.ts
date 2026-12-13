@@ -8,7 +8,6 @@ import { seedBlockMeta } from '../utils/doc-seed'
 import type { FieldSource } from '../utils/drupal-fields'
 import { collabAuthHeaders, forgetCollabToken } from '../utils/collab-identity'
 import { blockPrints, collabWritePayload, dischargeFieldWriters, dischargeWindow, sessionWindow, sharedIdKeepers } from '../utils/collab-attribution'
-import { TITLE_KEY } from '#shared/entity-fields'
 import { CheckpointScheduler } from '../utils/commit-scheduler'
 import { COLLAB_COMMIT_MAX_DIRTY_MS, COLLAB_COMMIT_QUIET_MS } from '../utils/collab-timing'
 import { pruneComments } from '#shared/block-comments'
@@ -87,12 +86,12 @@ export class Checkpoints {
   }
 
   /**
-   * Whether the document's title differs from what Drupal holds. The title is
+   * The frontmatter fields that differ from what Drupal holds. Each is
    * reviewed like a block, so the window has to name its writers.
    */
-  private titleIsDirty(documentName: string): boolean {
+  private dirtyFields(documentName: string): string[] {
     const held = this.options.hp.documents.get(documentName)
-    return held !== undefined && dirtyFieldKeys(held as unknown as Y.Doc).includes(TITLE_KEY)
+    return held === undefined ? [] : dirtyFieldKeys(held as unknown as Y.Doc)
   }
 
   /**
@@ -131,13 +130,16 @@ export class Checkpoints {
   /** One checkpoint: the attribution pass, the commit carrying it, then the sidecar and the conversations. */
   private async commit(documentName: string, trigger: CommitTrigger, identity?: CommitIdentity): Promise<CommitResult> {
     const { hp, fieldSource, attribution, comments, gate } = this.options
+    // Before the window: a write landing during this await is then in it.
+    const commitIdentity = await this.collabCommitIdentity()
     // The ledger has to be complete before the window is read off it.
     attribution.accountFor(documentName)
     attribution.settleSharedIds(documentName)
     const ledger = attribution.ledgerFor(documentName)
     // Taken now: commitDocument serializes the body before its first await,
     // and this is the accounting for exactly that body.
-    const window = sessionWindow(ledger, this.titleIsDirty(documentName))
+    const dirtyFieldsAtWindow = this.dirtyFields(documentName)
+    const window = sessionWindow(ledger, dirtyFieldsAtWindow)
     const owed = Object.keys(window.blocks).length > 0
     // The trigger's caller acts; else the human the window elected. The
     // captured peer cookie is never replayed onto a write.
@@ -147,7 +149,7 @@ export class Checkpoints {
       // A caller's access was checked on its own request, an agent's when it
       // entered the session; only the captured session needs re-verifying.
       precondition: identity ? undefined : () => gate.sessionStillValid(documentName),
-      identity: await this.collabCommitIdentity(),
+      identity: commitIdentity,
       collabWrite: payload,
       hooks: mergeCommitHooks(
         fieldsCommitHooks(fieldSource.fetchSpecs),
@@ -178,7 +180,7 @@ export class Checkpoints {
       dischargeWindow(ledger, window)
       const held = hp.documents.get(documentName)
       if (held) {
-        dischargeFieldWriters(ledger, dirtyFieldKeys(held as unknown as Y.Doc).length > 0)
+        dischargeFieldWriters(ledger, window, dirtyFieldsAtWindow, dirtyFieldKeys(held as unknown as Y.Doc))
         attribution.persist(documentName, held as unknown as Y.Doc, ledger)
       }
     }

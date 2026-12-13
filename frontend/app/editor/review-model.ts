@@ -4,6 +4,7 @@ import type { CommentThread } from '#shared/block-comments'
 import {
   blockIdOf,
   contributorsSince,
+  fieldKeyOf,
   hasApproved,
   holdsNothing,
   ID_BEARING_TYPES,
@@ -373,7 +374,9 @@ export interface UnidentifiedRow {
 
 /** How a review item names itself where there is no text to recognise it by. */
 export function itemName(id: string): string {
-  return id === TITLE_REVIEW_KEY ? 'The page title' : `Block ${id}`
+  if (id === TITLE_REVIEW_KEY) return 'The page title'
+  const key = fieldKeyOf(id)
+  return key === null ? `Block ${id}` : `The ${key} field`
 }
 
 /** The sign-offs one item's owed steps offer this reader. */
@@ -396,7 +399,7 @@ function approvalsFor(
  * The blocks come first, in document order: the panel is a list of places to
  * go, and an editor works down a page. The items the document holds no block
  * for follow, because there is nowhere to send anybody for them — a removed
- * block and the title are signed off from the row itself.
+ * block and a frontmatter field are signed off from the row itself.
  */
 export function reviewQueue(
   doc: PMNode,
@@ -424,7 +427,7 @@ export function reviewQueue(
     if (placed.has(id) || !steps.length) continue
     rows.push({
       id,
-      kind: id === TITLE_REVIEW_KEY ? 'field' : 'removed',
+      kind: fieldKeyOf(id) === null ? 'removed' : 'field',
       pos: null,
       text: '',
       steps,

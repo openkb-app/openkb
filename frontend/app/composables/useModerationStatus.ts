@@ -4,7 +4,7 @@ import type { ReviewStep } from '#shared/page-blocks'
 
 /** One change the publish gate refused over, as Drupal named it. */
 export interface PublishBlocker {
-  /** The sidecar key: a block id, a removed block's id, or `field:title`. */
+  /** The sidecar key: a block id, a removed block's id, or `field:<frontmatter key>`. */
   item: string
   steps: ReviewStep[]
   detail?: string

@@ -27,6 +27,7 @@ import {
   approveActionLabel,
   blockLabel,
   bulkSignOffToast,
+  itemName,
   reviewAnswerFor,
   signableRows,
   reviewMarkOf,
@@ -1187,6 +1188,18 @@ describe('reviewQueue', () => {
     )
     expect(rows.map(r => [r.id, r.kind, r.pos]))
       .toEqual([['b-1', 'block', 0], ['b-gone', 'removed', null], ['field:title', 'field', null]])
+  })
+
+  it('lists every frontmatter field as a field row, named by its key', () => {
+    const rows = reviewQueue(
+      doc(para('here', 'b-1')),
+      { 'field:description': ['agent'], 'field:type': ['peer'] },
+      {},
+      OTHER,
+    )
+    expect(rows.map(r => [r.id, r.kind])).toEqual([['field:description', 'field'], ['field:type', 'field']])
+    expect(itemName('field:description')).toBe('The description field')
+    expect(itemName('field:title')).toBe('The page title')
   })
 
   it('offers the sign-off on a row with no block, since no pill can carry it', () => {

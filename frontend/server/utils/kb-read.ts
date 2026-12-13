@@ -22,6 +22,7 @@ import { fetchModerationStatus } from './moderation'
 import {
   blockByline,
   contributorsSince,
+  fieldKeyOf,
   NO_ACTOR_NAMES,
   TITLE_REVIEW_KEY,
   type ActorNames,
@@ -135,7 +136,7 @@ export interface PageStatus {
 
 /** One review step an item of the working copy still owes. */
 export interface PendingItem {
-  /** The sidecar key: a block id, a removed block's id, or `field:title`. */
+  /** The sidecar key: a block id, a removed block's id, or `field:<frontmatter key>`. */
   block: string
   change: 'added' | 'changed' | 'moved' | 'removed' | 'renamed'
   /** Who the step is waiting on; empty when no writer was witnessed. */
@@ -347,15 +348,33 @@ function drupalItem(moderation: ModerationStatus, id: string, step: ReviewStep):
   return { block: id, change: blocker?.kind ?? 'changed', by: blocker?.by ?? [], step }
 }
 
+/** What kind of change a review item holds: a rename, a field change, or a block's. */
+function pendingChangeKind(id: string, block: PageBlock | undefined): PendingItem['change'] {
+  if (id === TITLE_REVIEW_KEY) {
+    return 'renamed'
+  }
+  if (fieldKeyOf(id) !== null) {
+    return 'changed'
+  }
+  if (block?.deleted) {
+    return 'removed'
+  }
+  if (block?.added) {
+    return 'added'
+  }
+  if (block?.moved) {
+    return 'moved'
+  }
+  return 'changed'
+}
+
 /**
  * The session's estimate of one owed step, with the writers it waits on named
  * from the contributors. The agent step waits on what was written through an
  * agent, so it names only those contributions.
  */
 function pendingItem(id: string, block: PageBlock | undefined, step: ReviewStep, names: ActorNames): PendingItem {
-  const change = id === TITLE_REVIEW_KEY
-    ? 'renamed'
-    : block?.deleted ? 'removed' : block?.added ? 'added' : block?.moved ? 'moved' : 'changed'
+  const change = pendingChangeKind(id, block)
   // A uid can be credited twice: in person and through an agent.
   const by = contributorsSince(block, step).flatMap((uid) => {
     const credited = blockByline(block, names).contributors.filter(c => c.uid === uid && (step !== 'agent' || c.agent))

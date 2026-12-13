@@ -74,7 +74,8 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
               description:
                 'Those items, one entry per review step owed. `block` is the '
                 + 'sidecar key: a block id, a removed block\'s id, or '
-                + '`field:title`. `by` lists who the step waits on; empty means '
+                + '`field:<frontmatter key>` for a frontmatter field '
+                + '(`field:title`, `field:description`, …). `by` lists who the step waits on; empty means '
                 + 'no writer was witnessed, which an identified edit of the block '
                 + 'or a sign-off by anyone who may review the page clears.',
               items: {

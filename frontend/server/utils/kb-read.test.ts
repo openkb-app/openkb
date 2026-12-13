@@ -470,6 +470,32 @@ describe('getKbPage status', () => {
     ])
   })
 
+  it('names a frontmatter field the session holds as a changed field item', async () => {
+    fetchModerationStatus.mockResolvedValue({
+      ...MODERATED,
+      state: 'published',
+      hasUnpublishedChanges: false,
+      reviewSteps: ['agent'],
+      reviewBlockers: [],
+      publishBlockedReason: null,
+    })
+    liveContent.mockResolvedValue({
+      body: 'Live body.',
+      fields: {},
+      uncommitted: true,
+      blockMeta: { 'field:description': { 'pending:agent': { by: [3], ok: [] } } },
+    })
+
+    const page = await getKbPage(EVENT, 'team-wiki/getting-started', {
+      version: 'working-copy',
+      withStatus: true,
+    })
+
+    expect(page!.status!.pending).toEqual([
+      { block: 'field:description', change: 'changed', by: [{ uid: 3 }], step: 'agent' },
+    ])
+  })
+
   it('keeps Drupal\'s answer for a never-published page a session edits', async () => {
     fetchModerationStatus.mockResolvedValue({
       ...MODERATED,

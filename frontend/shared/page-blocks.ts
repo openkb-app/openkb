@@ -158,19 +158,32 @@ export interface PendingStep {
   estimated?: boolean
 }
 
+/** Prefix of the sidecar entry a frontmatter field is reviewed under. */
+const FIELD_REVIEW_PREFIX = 'field:'
+
 /**
- * The sidecar entry the page's title is reviewed under.
+ * The sidecar entry a frontmatter field is reviewed under: `field:<key>`.
  *
- * A review item need not be a block. The title carries no block of its own —
- * the frontend splits its markdown heading off at the read boundary
+ * A review item need not be a block. A frontmatter field carries no block of
+ * its own — the title's markdown heading is split off at the read boundary
  * (`server/utils/title-heading.ts`) — and a removed block has no text left to
  * hang a flag on, so both take an entry beside the blocks: a removed block
- * keeps its own id, marked `deleted`, and the title takes this key. A block id
+ * keeps its own id, marked `deleted`, and a field takes this key. A block id
  * is `[\w-]+`, so the colon keeps the two namespaces apart.
  *
- * `\Drupal\openkb_workflow\BlockReview::FIELD_TITLE` is the same string.
+ * `\Drupal\openkb_workflow\BlockReview::fieldItem()` builds the same string.
  */
-export const TITLE_REVIEW_KEY = 'field:title'
+export function fieldReviewKey(key: string): string {
+  return `${FIELD_REVIEW_PREFIX}${key}`
+}
+
+/** The frontmatter key of a field's sidecar entry, `null` for any other entry. */
+export function fieldKeyOf(id: string): string | null {
+  return id.startsWith(FIELD_REVIEW_PREFIX) ? id.slice(FIELD_REVIEW_PREFIX.length) : null
+}
+
+/** The sidecar entry the page's title is reviewed under. */
+export const TITLE_REVIEW_KEY = fieldReviewKey('title')
 
 /** The sidecar key a step's pending flag is held under. */
 export function pendingKey(step: ReviewStep): string {

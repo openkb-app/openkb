@@ -60,7 +60,7 @@ export interface ModerationStatus {
 
 /** One review step an item of the working copy still owes, as Drupal names it. */
 export interface ReviewBlocker {
-  /** The sidecar key: a block id, a removed block's id, or `field:title`. */
+  /** The sidecar key: a block id, a removed block's id, or `field:<frontmatter key>`. */
   item: string
   kind: 'added' | 'changed' | 'moved' | 'removed' | 'renamed'
   step: ReviewStep

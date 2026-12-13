@@ -1,7 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { blockIdOf, holdsNothing, ID_BEARING_TYPES, resolveSharedIds, REVIEW_STEPS, type ReviewStep, TITLE_REVIEW_KEY } from '#shared/page-blocks'
+import { blockIdOf, holdsNothing, ID_BEARING_TYPES, resolveSharedIds, REVIEW_STEPS, type ReviewStep, fieldReviewKey } from '#shared/page-blocks'
 import type { Connection } from '@hocuspocus/server'
+import { TITLE_KEY } from '#shared/entity-fields'
 import type { CoAuthor } from './commit'
 
 /**
@@ -174,14 +175,14 @@ export interface Ledger {
   /** Each block's print as Drupal last stored it. A block back to this opens no episode. */
   committed: Map<string, string>
   /**
-   * Who the document's pending field changes belong to, by {@link writerKey}.
+   * Who changed each pending frontmatter field: field key => writers by
+   * {@link writerKey}.
    *
    * The block pass measures text and cannot see a field edit, so this is the
-   * fields lane's own accounting. Membership only, for the whole lane rather
-   * than per key: the revision log names writers, and a checkpoint writes every
-   * dirty field at once. Cleared once the lane matches Drupal again.
+   * fields lane's own accounting. Membership only. A field's writers are
+   * dropped once it matches Drupal again.
    */
-  fieldWriters: Map<string, WriterRef>
+  fieldWriters: Map<string, Map<string, WriterRef>>
   /**
    * File UUID => the account that added it to the session's page files.
    * Drupal checks that account's rights on the file, not the acting one's.
@@ -359,8 +360,11 @@ export interface LedgerSnapshot {
   sets: Record<string, WriterRef[]>
   /** Block id => print Drupal last stored. */
   committed: Record<string, string>
-  /** Pending field changes' writers — the fields lane's undelivered window. */
-  fieldWriters?: WriterRef[]
+  /**
+   * Pending field changes' writers by field key — the fields lane's
+   * undelivered window. A plain list holds the title's writers.
+   */
+  fieldWriters?: Record<string, WriterRef[]> | WriterRef[]
   /** File UUID => who added it, for files not yet stated to Drupal. */
   fileAdders?: Record<string, number>
   /** Sign-offs waiting for their checkpoint. */
@@ -390,7 +394,10 @@ export function ledgerSnapshot(ledger: Ledger): LedgerSnapshot {
   return {
     sets,
     committed: Object.fromEntries(ledger.committed),
-    fieldWriters: [...ledger.fieldWriters.values()].map(w => ({ uid: w.uid, agent: w.agent, via: w.via })),
+    fieldWriters: Object.fromEntries([...ledger.fieldWriters].map(([key, writers]) => [
+      key,
+      [...writers.values()].map(w => ({ uid: w.uid, agent: w.agent, via: w.via })),
+    ])),
     fileAdders: Object.fromEntries(ledger.fileAdders),
     actions: ledger.actions.map(({ item, step, uid, print }) => ({ item, step, uid, print })),
     peers: Object.fromEntries([...namedUids(ledger)]
@@ -405,7 +412,7 @@ function namedUids(ledger: Ledger): Set<number> {
   for (const set of ledger.sets.values()) {
     for (const writer of set.writers.values()) uids.add(writer.uid)
   }
-  for (const writer of ledger.fieldWriters.values()) uids.add(writer.uid)
+  for (const writer of allFieldWriters(ledger)) uids.add(writer.uid)
   for (const uid of ledger.fileAdders.values()) uids.add(uid)
   for (const action of ledger.actions) uids.add(action.uid)
   return uids
@@ -434,9 +441,16 @@ export function adoptSnapshot(ledger: Ledger, doc: PMNode, snap: LedgerSnapshot)
     if (set.writers.size > 0) ledger.sets.set(id, set)
   }
   ledger.fieldWriters = new Map()
-  for (const w of snap.fieldWriters ?? []) {
-    const writer = restoredWriter(w)
-    if (writer) ledger.fieldWriters.set(writerKey(writer), writer)
+  // A plain list is the whole lane's writers; the title is the item it states.
+  const byField = Array.isArray(snap.fieldWriters)
+    ? { [TITLE_KEY]: snap.fieldWriters }
+    : snap.fieldWriters ?? {}
+  for (const [key, writers] of Object.entries(byField)) {
+    if (!Array.isArray(writers)) continue
+    for (const w of writers) {
+      const writer = restoredWriter(w)
+      if (writer) recordFieldWriter(ledger, key, writer)
+    }
   }
   ledger.fileAdders = new Map()
   for (const [uuid, uid] of Object.entries(snap.fileAdders ?? {})) {
@@ -551,8 +565,8 @@ export function recordFileAdders(ledger: Ledger, uuids: string[], writer: Writer
  * writer, then to nobody.
  *
  * A review item is not always a block the document holds: a removed block is
- * stated under its own id with no print, and the title under
- * {@link TITLE_REVIEW_KEY}. Drupal reviews both, so both need their writers
+ * stated under its own id with no print, and a frontmatter field under
+ * {@link fieldReviewKey}. Drupal reviews both, so both need their writers
  * named, or four-eyes holds nobody out of their sign-off.
  */
 export interface SessionWindow {
@@ -598,11 +612,10 @@ function pruneStored(ledger: Ledger): void {
 }
 
 /**
- * `titleDirty` says the fields lane's title differs from what Drupal holds. The
- * lane keeps its writers for the whole lane rather than per key, so the caller
- * — which has the document — is the one that can tell.
+ * `dirtyFields` are the frontmatter keys that differ from what Drupal holds.
+ * The caller has the document, so it is the one that can tell.
  */
-export function sessionWindow(ledger: Ledger, titleDirty = false): SessionWindow {
+export function sessionWindow(ledger: Ledger, dirtyFields: readonly string[] = []): SessionWindow {
   const blocks: Record<string, StatedWriter[]> = {}
   const stated = new Map<string, string | null>()
   const byUid = new Map<number, AttributionPeer>()
@@ -626,15 +639,15 @@ export function sessionWindow(ledger: Ledger, titleDirty = false): SessionWindow
     }
   }
   // A field edit moves no block, so it reaches the log through its own lane.
-  // It reaches the review model through the same lane: the title is reviewed
-  // like a block, and Drupal needs its writers named or the change lands
-  // unaccounted. The author election below weighs text and is untouched.
-  const fieldWriters = [...ledger.fieldWriters.values()]
-  if (titleDirty && fieldWriters.length > 0) {
-    blocks[TITLE_REVIEW_KEY] = fieldWriters.map(statedWriter)
+  // It reaches the review model through the same lane: every frontmatter field
+  // is reviewed like a block, and Drupal needs its writers named or the change
+  // lands unaccounted. The author election below weighs text and is untouched.
+  for (const key of dirtyFields) {
+    const writers = ledger.fieldWriters.get(key)
+    if (writers?.size) blocks[fieldReviewKey(key)] = [...writers.values()].map(statedWriter)
   }
-  for (const [key, w] of ledger.fieldWriters) {
-    if (ledger.peers.has(w.uid)) writing.set(key, w)
+  for (const w of allFieldWriters(ledger)) {
+    if (ledger.peers.has(w.uid)) writing.set(writerKey(w), w)
   }
 
   // Most characters this session first; a tie goes to the last writer, then the
@@ -749,14 +762,37 @@ export function dischargeWindow(ledger: Ledger, window: SessionWindow): void {
   }
 }
 
+/** Books a writer to one frontmatter field. */
+export function recordFieldWriter(ledger: Ledger, key: string, writer: WriterRef): void {
+  let writers = ledger.fieldWriters.get(key)
+  if (!writers) {
+    writers = new Map()
+    ledger.fieldWriters.set(key, writers)
+  }
+  writers.set(writerKey(writer), writer)
+}
+
+/** Every field writer, once per field they changed. */
+function allFieldWriters(ledger: Ledger): WriterRef[] {
+  return [...ledger.fieldWriters.values()].flatMap(writers => [...writers.values()])
+}
+
 /**
- * Drops the fields lane's writer set once the lane matches Drupal again.
+ * Drops the writers of the fields that match Drupal again.
  *
- * A field still dirty after the commit is one edited while the PATCH was in
- * flight, so its writers stay named and ride the next checkpoint — the same
- * posture the block sets take, decided over the whole lane because a checkpoint
- * writes every dirty field at once.
+ * Only for a field the window stated, or one that was already unchanged when
+ * the window was taken. A field still dirty after the commit was edited while
+ * the PATCH was in flight: its writers ride the next checkpoint.
  */
-export function dischargeFieldWriters(ledger: Ledger, fieldsDirty: boolean): void {
-  if (!fieldsDirty) ledger.fieldWriters.clear()
+export function dischargeFieldWriters(
+  ledger: Ledger,
+  window: SessionWindow,
+  dirtyAtWindow: readonly string[],
+  dirtyNow: readonly string[],
+): void {
+  for (const key of ledger.fieldWriters.keys()) {
+    if (dirtyNow.includes(key)) continue
+    const stated = fieldReviewKey(key) in window.blocks
+    if (stated || !dirtyAtWindow.includes(key)) ledger.fieldWriters.delete(key)
+  }
 }

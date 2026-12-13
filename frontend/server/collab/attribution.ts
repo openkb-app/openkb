@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import type { Hocuspocus } from '@hocuspocus/server'
 import { initProseMirrorDoc } from '@tiptap/y-tiptap'
 import type { Node as ProseNode } from '@tiptap/pm/model'
-import { adoptSnapshot, blockPrints, creditWriter, hydrateLedger, isPeerUpdate, ledgerSnapshot, newLedger, recordFileAdders, reviewActionsFrom, sharedIdRenames, snapshotSignature, snapshotVerifies, socketOfOrigin, writerKey, writerOfOrigin, type Ledger, type LedgerSnapshot } from '../utils/collab-attribution'
+import { adoptSnapshot, blockPrints, creditWriter, hydrateLedger, isPeerUpdate, ledgerSnapshot, newLedger, recordFieldWriter, recordFileAdders, reviewActionsFrom, sharedIdRenames, snapshotSignature, snapshotVerifies, socketOfOrigin, writerKey, writerOfOrigin, type Ledger, type LedgerSnapshot } from '../utils/collab-attribution'
 import { isAgentOrigin } from '../utils/agent-peer'
 import { editorSchema } from '#shared/editor/schema'
 import { releaseTakes, stampCommentAuthors } from '../utils/collab-comments'
@@ -150,9 +150,10 @@ export class CollabAttribution {
 
     // A field edit moves no block, so the print pass cannot see it. Seeding
     // and this server's own writes carry no origin and credit nobody.
-    document.getMap('fields').observe((_event, transaction) => {
+    document.getMap('fields').observe((event, transaction) => {
       const writer = writerOfOrigin(transaction.origin)
-      if (writer) ledger.fieldWriters.set(writerKey(writer), writer)
+      if (!writer) return
+      for (const key of event.keysChanged) recordFieldWriter(ledger, key, writer)
     })
 
     // Who added each page file: Drupal checks that account's rights on it.

@@ -17,6 +17,7 @@ import { Checkpoints } from '../collab/checkpoints'
 import { CommentSync } from '../collab/comment-sync'
 import { JoinGate } from '../collab/join-gate'
 import { nodeIdOfDocument, Seeding } from '../collab/seeding'
+import { restoreServerMapAfterPeerWrites, SERVER_MAPS } from '../utils/collab-meta-guard'
 
 /**
  * Collaboration server.
@@ -36,7 +37,8 @@ import { nodeIdOfDocument, Seeding } from '../collab/seeding'
  * state. Fields are seeded from Drupal on the same session-less reconcile as
  * the body.
  *
- * Coordination via Y.Doc `_meta` map (synced to every connected client):
+ * Coordination via Y.Doc `_meta` map (synced to every connected client,
+ * written only by this server: what a peer changes in it is set back):
  *   - drupal_changed         (number)  Drupal's `changed` for the latest
  *                                      revision the live session knows about.
  *                                      Bumped on successful commit.
@@ -164,6 +166,10 @@ export default defineNitroPlugin((nitroApp) => {
     },
 
     async onLoadDocument({ documentName, document }) {
+      // Before any peer syncs: these maps are this server's alone.
+      for (const mapName of SERVER_MAPS) {
+        restoreServerMapAfterPeerWrites(document as unknown as Y.Doc, mapName)
+      }
       const seedOutcome = await seeding.seedOnLoad(documentName, document)
       const nid = nodeIdOfDocument(documentName)
       if (!Number.isFinite(nid)) return

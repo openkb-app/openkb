@@ -9,6 +9,7 @@ import {
   collabWritePayload,
   diffTouched,
   dischargeFieldWriters,
+  recordFieldWriter,
   dischargeWindow,
   hydrateLedger,
   isPeerUpdate,
@@ -21,6 +22,7 @@ import {
   writerKey,
   writerOfOrigin,
   type Ledger,
+  type LedgerSnapshot,
   type WriterRef,
   snapshotSignature,
   snapshotVerifies,
@@ -710,30 +712,76 @@ describe("a window's revision author", () => {
     // A field edit moves no block, so the window would otherwise state nobody
     // and the checkpoint's log would name whoever opened the document.
     const ledger = hydrated(doc(para('unchanged', 'b-1')), ADA)
-    ledger.fieldWriters.set(writerKey({ uid: ADA.uid, agent: CLAUDE_AGENT }), { uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE })
+    recordFieldWriter(ledger, 'description', { uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE })
 
     const window = sessionWindow(ledger)
     expect(window.blocks).toEqual({})
     expect(window.coAuthors).toEqual([{ name: 'ada', via: CLAUDE }])
   })
 
-  it('drops the field writers once the lane matches Drupal again', () => {
-    const ledger = ledgerWith(ADA)
-    ledger.fieldWriters.set(writerKey({ uid: ADA.uid, agent: null }), { uid: ADA.uid, agent: null, via: null })
+  it('states each dirty field under its own item with its own writers', () => {
+    const ledger = hydrated(doc(para('unchanged', 'b-1')), ADA, FAGO)
+    recordFieldWriter(ledger, 'description', { uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE })
+    recordFieldWriter(ledger, 'type', { uid: FAGO.uid, agent: null, via: null })
+    recordFieldWriter(ledger, 'tags', { uid: FAGO.uid, agent: null, via: null })
 
-    dischargeFieldWriters(ledger, true)
-    expect(ledger.fieldWriters.size).toBe(1)
-    dischargeFieldWriters(ledger, false)
+    // `tags` is back to what Drupal holds: no item for it.
+    expect(sessionWindow(ledger, ['description', 'type', 'title']).blocks).toEqual({
+      'field:description': [{ uid: ADA.uid, agent: CLAUDE_AGENT }],
+      'field:type': [{ uid: FAGO.uid, agent: null }],
+    })
+  })
+
+  it('drops the writers of the fields that match Drupal again', () => {
+    const ledger = ledgerWith(ADA)
+    recordFieldWriter(ledger, 'title', { uid: ADA.uid, agent: null, via: null })
+    recordFieldWriter(ledger, 'type', { uid: ADA.uid, agent: null, via: null })
+    const window = sessionWindow(ledger, ['title', 'type'])
+
+    dischargeFieldWriters(ledger, window, ['title', 'type'], ['title'])
+    expect([...ledger.fieldWriters.keys()]).toEqual(['title'])
+    dischargeFieldWriters(ledger, window, ['title', 'type'], [])
+    expect(ledger.fieldWriters.size).toBe(0)
+  })
+
+  it('keeps the writers of a field the window did not state', () => {
+    // Dirty when the window was taken, written only after it: still owed.
+    const ledger = ledgerWith(ADA)
+    const window = sessionWindow(ledger, ['description'])
+    recordFieldWriter(ledger, 'description', { uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE })
+
+    dischargeFieldWriters(ledger, window, ['description'], [])
+    expect([...ledger.fieldWriters.keys()]).toEqual(['description'])
+  })
+
+  it('drops the writers of a field that was already unchanged at the window', () => {
+    const ledger = ledgerWith(ADA)
+    recordFieldWriter(ledger, 'type', { uid: ADA.uid, agent: null, via: null })
+    const window = sessionWindow(ledger, [])
+
+    dischargeFieldWriters(ledger, window, [], [])
     expect(ledger.fieldWriters.size).toBe(0)
   })
 
   it('a restart keeps the field writers the session still owes', () => {
     const ledger = ledgerWith(ADA)
-    ledger.fieldWriters.set(writerKey({ uid: ADA.uid, agent: CLAUDE_AGENT }), { uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE })
+    recordFieldWriter(ledger, 'skill', { uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE })
 
     const restored = ledgerWith(ADA)
     adoptSnapshot(restored, doc(para('x', 'b-1')), ledgerSnapshot(ledger))
     expect(sessionWindow(restored).coAuthors).toEqual([{ name: 'ada', via: CLAUDE }])
+    expect(sessionWindow(restored, ['skill']).blocks).toEqual({
+      'field:skill': [{ uid: ADA.uid, agent: CLAUDE_AGENT }],
+    })
+  })
+
+  it('a snapshot with one list for the lane keeps it as the title\'s writers', () => {
+    const restored = ledgerWith(ADA)
+    const snap = { sets: {}, committed: {}, fieldWriters: [{ uid: ADA.uid, agent: CLAUDE_AGENT, via: CLAUDE }] }
+    adoptSnapshot(restored, doc(para('x', 'b-1')), snap as unknown as LedgerSnapshot)
+    expect(sessionWindow(restored, ['title']).blocks).toEqual({
+      'field:title': [{ uid: ADA.uid, agent: CLAUDE_AGENT }],
+    })
   })
 })
 
