@@ -10,10 +10,17 @@ const MD_HREF = '/api/kb/general/getting-started.md'
  * The menu in a bare Vue app, with the dropdown stubbed to hand its items back:
  * under test is which entries each mode offers, not how Nuxt UI renders them.
  */
-async function mountMenu(props: { edit?: boolean, dirty?: boolean, markdownHref?: string }): Promise<DropdownMenuItem[][]> {
+async function mountMenu(
+  props: { edit?: boolean, dirty?: boolean, markdownHref?: string },
+  subpageDrafts: boolean[] = [],
+): Promise<DropdownMenuItem[][]> {
   let items: DropdownMenuItem[][] = []
   vi.stubGlobal('useToast', () => ({ add: () => {} }))
-  vi.stubGlobal('useKbOutline', () => ({ refresh: async () => {} }))
+  const children = subpageDrafts.map(draft => ({ page: { draft }, children: [] }))
+  vi.stubGlobal('useKbOutline', () => ({
+    refresh: async () => {},
+    trailFor: (path: string) => ({ space: null, nodes: path === '/general/getting-started' ? [{ children }] : [] }),
+  }))
 
   const app = createApp({
     render: () => h(PageMenu, { nid: 1, title: 'Getting started', historyHref: '/node/1/revisions', ...props }),
@@ -68,6 +75,24 @@ describe('the page menu', () => {
     expect(entry(groups, 'Markdown (OKF)')).toMatchObject({ to: '/api/kb/general/getting-started.okf.md', download: 'getting-started.md' })
     expect(entry(groups, 'Markdown (OpenKB)')).toMatchObject({ to: MD_HREF.replace(/\.md$/, '.openkb.md'), download: 'getting-started.openkb.md' })
     expect(entry(groups, 'HTML')).toMatchObject({ to: '/api/kb/general/getting-started.html' })
+  })
+
+  it('offers the page with its subpages as an OKF bundle, where it has subpages', async () => {
+    const groups = await mountMenu({ markdownHref: MD_HREF }, [true, false])
+
+    expect(labels(groups)[0]).toEqual([
+      'Versions',
+      'View as Markdown',
+      { Export: ['Markdown (OKF)', 'Markdown (OpenKB)', 'Markdown bundle (OKF, ZIP)', 'HTML'] },
+      'Print…',
+    ])
+    expect(entry(groups, 'Markdown bundle (OKF, ZIP)')).toMatchObject({ to: '/api/kb/general/getting-started.okf.zip' })
+  })
+
+  it('offers no OKF bundle where every subpage is a draft', async () => {
+    const groups = await mountMenu({ markdownHref: MD_HREF }, [true])
+
+    expect(entry(groups, 'Markdown bundle (OKF, ZIP)')).toBeUndefined()
   })
 
   it('offers print alone where the page has no markdown address', async () => {

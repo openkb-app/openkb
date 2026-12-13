@@ -1,7 +1,7 @@
 import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { findKbPageByPath } from '../../utils/drupal'
 import { getKbPage } from '../../utils/kb-read'
-import { exportPageHtml, exportPageOkf, exportPageOpenKb } from '../../utils/page-export'
+import { exportBundleOkf, exportPageHtml, exportPageOkf, exportPageOpenKb } from '../../utils/page-export'
 
 /**
  * GET /api/kb/<space>/<slug>(.md|.html) and /api/kb/<space>/<slug>/draft.(md|html)
@@ -21,6 +21,8 @@ import { exportPageHtml, exportPageOkf, exportPageOpenKb } from '../../utils/pag
  *    `tool_api__get_page` tool serves. Draft writes are invisible here by design.
  *  - `<path>.okf.md` → the published page as an OKF Markdown document, the
  *    format for outside systems (server/utils/okf.ts).
+ *  - `<space>.okf.zip` and `<path>.okf.zip` → the space, or the page with its
+ *    subpages, as a zipped OKF bundle (server/utils/okf-bundle.ts).
  *  - `<path>.openkb.md` → the published `.md` for use outside OpenKB: each
  *    reference with what it points to beside its id (server/utils/okf.ts).
  *  - `<path>.html` and `<path>/draft.html` → the same two versions as one
@@ -43,6 +45,10 @@ export default defineEventHandler(async (event) => {
   }
   if (path.endsWith('.html')) {
     return exportPageHtml(event, path.slice(0, -'.html'.length), 'default')
+  }
+
+  if (path.endsWith('.okf.zip')) {
+    return exportBundleOkf(event, path.slice(0, -'.okf.zip'.length))
   }
 
   if (path.endsWith('.okf.md')) {

@@ -5,13 +5,15 @@
  * The payload carries name, alias and description. The page is the space's
  * dashboard: what changed here lately, a search box scoped to it, and the way
  * into the chat. Its settings — roster, read access, editing workflow — live
- * behind the Settings dialog, which only a manager is offered.
+ * behind the Settings dialog, which only a manager is offered. Export space
+ * downloads its published pages as an OKF bundle.
  *
  * The space the dialog writes comes from `/api/spaces/<slug>`, which is what it
  * writes back to, so an edit there refreshes without a page load. Whether the
  * session manages the space comes from the space list.
  */
 import { descriptionText, spaceSlug, type KbSpaceDetail } from '#shared/utils/kb-spaces'
+import { treeHasPublishedPage } from '#shared/utils/kb-outline'
 
 // Flat props off the CE display.
 const props = defineProps<{
@@ -95,6 +97,23 @@ function search() {
           >
             Settings
           </UButton>
+          <!-- Answered as an attachment by the route. -->
+          <UTooltip
+            v-if="space && treeHasPublishedPage(space.tree, node => node.draft)"
+            text="Download all pages as a Markdown bundle (OKF, ZIP): an open format for other tools and AI agents."
+          >
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-lucide-download"
+              :to="`/api/kb/${slug}.okf.zip`"
+              external
+              data-testid="space-export"
+            >
+              Export space
+            </UButton>
+          </UTooltip>
           <!-- Creation inherits the space it is invoked from: this one. -->
           <NewPageButton v-if="canCreatePage" :space="slug" />
         </div>

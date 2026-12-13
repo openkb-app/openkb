@@ -331,3 +331,8 @@ export function nestTarget(
     ? { slug: group.slug, parentId: parent.page.id, outline: group.outline, stored: group.stored }
     : null
 }
+
+/** Whether a tree holds a published page, at any depth. */
+export function treeHasPublishedPage<T extends { children: T[] }>(nodes: T[], isDraft: (node: T) => boolean): boolean {
+  return nodes.some(node => !isDraft(node) || treeHasPublishedPage(node.children, isDraft))
+}

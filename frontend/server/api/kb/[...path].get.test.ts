@@ -24,7 +24,9 @@ vi.mock('../../utils/drupal', () => ({
 
 const exportPageHtml = vi.fn()
 const exportPageOkf = vi.fn()
+const exportBundleOkf = vi.fn()
 vi.mock('../../utils/page-export', () => ({
+  exportBundleOkf: (...a: unknown[]) => exportBundleOkf(...a),
   exportPageHtml: (...a: unknown[]) => exportPageHtml(...a),
   exportPageOkf: (...a: unknown[]) => exportPageOkf(...a),
 }))
@@ -158,5 +160,16 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     expect(await handler(ev)).toBe('---\ntype: guide\n---\n')
     expect(exportPageOkf).toHaveBeenCalledWith(ev, 'team-wiki/getting-started')
     expect(fetchCePage).not.toHaveBeenCalled()
+  })
+
+  it('.okf.zip → the OKF bundle of a space, or of a page with its subpages', async () => {
+    const zip = new Uint8Array([0x50, 0x4B])
+    exportBundleOkf.mockResolvedValue(zip)
+    const space = event('team-wiki.okf.zip')
+    expect(await handler(space)).toBe(zip)
+    expect(exportBundleOkf).toHaveBeenCalledWith(space, 'team-wiki')
+    const page = event('team-wiki/getting-started.okf.zip')
+    await handler(page)
+    expect(exportBundleOkf).toHaveBeenCalledWith(page, 'team-wiki/getting-started')
   })
 })

@@ -10,16 +10,28 @@ import { resolveDocNids } from './doc-links'
 import { resolveFileUuids } from './files'
 import { decodePageEntities } from './comark-entities'
 import { projectMarkdown } from './frontmatter'
-import { buildOkfDocument, lowerOkfBody, type OkfResolvers } from './okf'
-import { mapCeFieldValues } from '#shared/entity-fields'
+import { buildOkfDocument, lowerOkfBody, okfFrontmatter, type OkfResolvers } from './okf'
+import { absolutePageUrl, bundleIndexes, bundlePageHref, bundleLayout, findPage, publishedPages, zipBundle, type OkfBundleMeta, type OkfBundlePage } from './okf-bundle'
+import { readSpace } from './spaces'
+import { mapCeFieldValues, type FieldSpec } from '#shared/entity-fields'
+import { descriptionText } from '#shared/utils/kb-spaces'
 import { parseBlockMeta } from '#shared/page-blocks'
 import { docLinkHref } from '#shared/utils/doc-links'
 import { pageExportFileName } from '#shared/utils/export-name'
 import { changedToMs } from '#shared/utils/kb-meta'
-import type { PageVersion } from './drupal'
+import type { CePageRead, PageVersion } from './drupal'
 
 /** How long the page files of one export may take to download, together. */
 const FILES_TIMEOUT_MS = 60_000
+
+/** How many pages a bundle export reads and converts at once. */
+const PAGES_AT_ONCE = 4
+
+/** The most pages one bundle export holds; more answers 413. */
+const BUNDLE_MAX_PAGES = 500
+
+/** How long one bundle export may take; longer answers 504. */
+const BUNDLE_TIMEOUT_MS = 120_000
 
 /**
  * The print HTML of the page at `path` (OKB-541), as a download.
@@ -72,22 +84,9 @@ export async function exportPageOkf(event: H3Event, path: string): Promise<strin
   if (!found) {
     throw createError({ statusCode: 404, statusMessage: 'Page not found' })
   }
-  const { page, props } = found
   const specs = await fetchFrontmatterSpecs(event)
   const origin = getRequestURL(event).origin
-  const document = await buildOkfDocument({
-    title: page.title,
-    body: decodePageEntities(page.body),
-    specs,
-    values: mapCeFieldValues(specs, props),
-    moderationState: typeof props.moderationState === 'string' ? props.moderationState : null,
-    blockMeta: parseBlockMeta(page.blockMeta),
-    names: page.blockMetaNames,
-    changed: pageChangedSeconds(props.changed),
-  }, {
-    ...pageReferenceResolvers(forwardedAuthHeaders(event)),
-    href: (target, block) => `${origin}${target.path}${block ? `#${block}` : ''}`,
-  })
+  const { document } = await buildOkfDocumentOfPage(event, found, specs, (target, block) => absolutePageUrl(origin, target.path, block))
   setMarkdownExportHeaders(event)
   return document
 }
@@ -130,6 +129,130 @@ function setMarkdownExportHeaders(event: H3Event): void {
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   })
+}
+
+/**
+ * A space, or the page at `path` with its subpages, as an OKF bundle in a ZIP
+ * (OKB-779), a download.
+ *
+ * - `path` is a space slug, or a page path inside a space.
+ * - Holds the published pages the caller may read; links between them are
+ *   relative paths, others absolute URLs.
+ */
+export async function exportBundleOkf(event: H3Event, path: string): Promise<Uint8Array> {
+  const slug = path.split('/')[0]!
+  const space = await readSpace(event, slug)
+  if (!space) {
+    throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  }
+  let roots = publishedPages(space.tree)
+  let meta: OkfBundleMeta = { title: space.name, description: descriptionText(space.description) || undefined }
+  if (path !== slug) {
+    const page = findPage(roots, `/${path}`)
+    if (!page) {
+      throw createError({ statusCode: 404, statusMessage: 'Page not found' })
+    }
+    roots = [page]
+    meta = { title: page.title }
+  }
+
+  const paths = treePaths(roots)
+  if (paths.length > BUNDLE_MAX_PAGES) {
+    throw createError({ statusCode: 413, statusMessage: `A bundle holds at most ${BUNDLE_MAX_PAGES} pages` })
+  }
+  const deadline = Date.now() + BUNDLE_TIMEOUT_MS
+
+  const reads = new Map<string, CePageRead>()
+  await inBatches(paths, deadline, async (pagePath) => {
+    const found = await fetchCePage(event, pagePath)
+    if (found) {
+      reads.set(pagePath, found)
+    }
+  })
+  roots = pagesWithRead(roots, reads)
+  const layout = bundleLayout(roots)
+  const specs = await fetchFrontmatterSpecs(event)
+  const origin = getRequestURL(event).origin
+  const files: Record<string, string> = {}
+  const descriptions = new Map<string, string>()
+  await inBatches([...layout], deadline, async ([pagePath, file]) => {
+    const href = bundlePageHref(layout, file, origin)
+    const { document, description } = await buildOkfDocumentOfPage(event, reads.get(pagePath)!, specs, href)
+    files[file] = document
+    if (description) {
+      descriptions.set(pagePath, description)
+    }
+  })
+  Object.assign(files, bundleIndexes(roots, layout, descriptions, meta))
+
+  const name = pageExportFileName(path, 'okf.zip')
+  setResponseHeaders(event, {
+    'Content-Type': 'application/zip',
+    'Content-Disposition': `attachment; filename="${name}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
+  return zipBundle(files, name.replace(/\.okf\.zip$/, ''))
+}
+
+/** The paths of every page of the tree, in tree order. */
+function treePaths(pages: OkfBundlePage[]): string[] {
+  return pages.flatMap(page => [page.path, ...treePaths(page.children)])
+}
+
+/**
+ * Runs `work` on every item, {@link PAGES_AT_ONCE} at a time.
+ *
+ * Answers 504 when `deadline` passes before a batch starts.
+ */
+async function inBatches<T>(items: T[], deadline: number, work: (item: T) => Promise<void>): Promise<void> {
+  for (let start = 0; start < items.length; start += PAGES_AT_ONCE) {
+    if (Date.now() > deadline) {
+      throw createError({ statusCode: 504, statusMessage: 'The export took too long' })
+    }
+    await Promise.all(items.slice(start, start + PAGES_AT_ONCE).map(work))
+  }
+}
+
+/** The tree without the pages that have no read; their subpages take their place. */
+function pagesWithRead(pages: OkfBundlePage[], reads: Map<string, CePageRead>): OkfBundlePage[] {
+  return pages.flatMap((page) => {
+    const children = pagesWithRead(page.children, reads)
+    return reads.has(page.path) ? [{ ...page, children }] : children
+  })
+}
+
+/**
+ * Builds the OKF document of a page read off the CE API, with its description.
+ *
+ * Links, citations, files and names resolve under the caller's carrier; page
+ * links point to whatever `href` answers.
+ */
+async function buildOkfDocumentOfPage(
+  event: H3Event,
+  found: CePageRead,
+  specs: FieldSpec[],
+  href: OkfResolvers['href'],
+): Promise<{ document: string, description: string | null }> {
+  const { page, props } = found
+  const auth = forwardedAuthHeaders(event)
+  const values = mapCeFieldValues(specs, props)
+  const moderationState = typeof props.moderationState === 'string' ? props.moderationState : null
+  const document = await buildOkfDocument({
+    title: page.title,
+    body: decodePageEntities(page.body),
+    specs,
+    values,
+    moderationState,
+    blockMeta: parseBlockMeta(page.blockMeta),
+    names: page.blockMetaNames,
+    changed: pageChangedSeconds(props.changed),
+  }, {
+    ...pageReferenceResolvers(auth),
+    href,
+  })
+  const description = okfFrontmatter(page.title, specs, values, moderationState).description
+  return { document, description: typeof description === 'string' ? description : null }
 }
 
 /** Returns the page's changed time in seconds, as the CE read carries it. */

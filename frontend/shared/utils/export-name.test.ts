@@ -14,4 +14,10 @@ describe('pageExportFileName', () => {
   it('replaces characters a file name should not carry', () => {
     expect(pageExportFileName('/general/a b"c', 'html')).toBe('a-b-c.html')
   })
+
+  it('never names a file or folder with leading dots', () => {
+    expect(pageExportFileName('/general/..', 'okf.zip')).toBe('page.okf.zip')
+    expect(pageExportFileName('/general/.', 'md')).toBe('page.md')
+    expect(pageExportFileName('/general/..hidden', 'md')).toBe('hidden.md')
+  })
 })
