@@ -139,7 +139,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
         ...(hasSubpages.value
           ? [{
               label: 'Markdown bundle (OKF, ZIP)',
-              description: 'With all subpages, in the Open Knowledge Format: an open format for other tools and AI agents',
+              description: 'The page with all subpages.',
               icon: 'i-lucide-file-archive',
               // Answered as an attachment by the route.
               to: okfBundleHref(props.markdownHref),
