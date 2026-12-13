@@ -1,5 +1,6 @@
 import { createError, setResponseHeaders, type H3Event } from 'h3'
 import { useNitroApp } from 'nitropack/runtime'
+import { decode } from 'ufo'
 import { drupalBaseUrl, fetchCePage, fetchFrontmatterSpecs, publicDrupalBaseUrl } from './drupal'
 import { forwardedAuthHeaders } from './actor'
 import { exportRenderHeaders } from './export-render'
@@ -77,7 +78,7 @@ export async function exportPageHtml(event: H3Event, path: string, version: Page
 
   setResponseHeaders(event, {
     'Content-Type': 'text/html; charset=utf-8',
-    'Content-Disposition': `attachment; filename="${pageExportFileName(found.page.path, 'html')}"`,
+    'Content-Disposition': `attachment; filename="${pageExportFileName(decode(found.page.path), 'html')}"`,
     'Content-Security-Policy': EXPORT_CSP,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',

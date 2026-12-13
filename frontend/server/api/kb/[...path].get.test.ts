@@ -180,4 +180,54 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     await handler(page)
     expect(exportBundleOkf).toHaveBeenCalledWith(page, 'team-wiki/getting-started')
   })
+
+  // The router hands the param over decoded, except `%2F` and `%25`.
+  describe('a hand-set alias with non-ASCII characters and a space', () => {
+    const page = 'team-wiki/über uns'
+
+    beforeEach(() => {
+      fetchCePage.mockResolvedValue(cePage({ nid: 7, path: `/${page}`, title: 'Über uns', body: 'Body.' }, true))
+      fetchCeWorkingCopy.mockResolvedValue(cePage({ nid: 7, path: `/${page}`, body: 'Draft.' }))
+      exportBundleOkf.mockReset().mockResolvedValue(new Uint8Array([0x50, 0x4B]))
+    })
+
+    it.each([
+      ['.md', fetchCePage, []],
+      ['/draft.md', fetchCePage, []],
+      ['', fetchCePage, []],
+      ['.okf.md', exportPageMarkdown, [false]],
+      ['.openkb.md', exportPageMarkdown, [true]],
+      ['.html', exportPageHtml, ['default']],
+      ['/draft.html', exportPageHtml, ['working-copy']],
+      ['.okf.zip', exportBundleOkf, []],
+    ])('%s finds the page by its decoded path', async (suffix, reader, rest) => {
+      const ev = event(`${page}${suffix}`)
+      await handler(ev)
+      expect(reader).toHaveBeenCalledWith(ev, page, ...rest)
+    })
+  })
+
+  it.each([
+    ['an alias holding `%`', 'team-wiki/100%25', 'team-wiki/100%'],
+    ['an alias holding a literal `%2F`', 'team-wiki/a%252Fb', 'team-wiki/a%2Fb'],
+  ])('%s is found by its .md', async (_name, delivered, page) => {
+    fetchCePage.mockResolvedValue(cePage({ nid: 7, path: `/${page}`, body: 'Body.' }, true))
+    const ev = event(`${delivered}.md`)
+    await handler(ev)
+    expect(fetchCePage).toHaveBeenCalledWith(ev, page)
+  })
+
+  it('an encoded `/` reads the same path as the plain request', async () => {
+    const ev = event('team-wiki%2Fgetting-started%2Fdraft.md')
+    fetchCePage.mockResolvedValue(cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Published.' }))
+    await expect(handler(ev)).rejects.toMatchObject({ statusCode: 403 })
+    expect(fetchCePage).toHaveBeenCalledWith(ev, 'team-wiki/getting-started')
+  })
+
+  it('hands dot segments on as they are, for fetchCePage to refuse', async () => {
+    const ev = event('team-wiki/../user%2F1')
+    fetchCePage.mockResolvedValue(null)
+    await expect(handler(ev)).rejects.toMatchObject({ statusCode: 404 })
+    expect(fetchCePage).toHaveBeenCalledWith(ev, 'team-wiki/../user/1')
+  })
 })

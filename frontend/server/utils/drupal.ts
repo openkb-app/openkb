@@ -287,6 +287,8 @@ function mapCePage(props: Record<string, unknown>): KbPageNode {
  * landing, the 404 markup) is not a page. The raw props come back beside
  * the page because the `.md` projection reads its frontmatter off them
  * ({@link mapCeFieldValues}). A trailing `.md` is tolerated so a filename works.
+ * A path with an empty, `.` or `..` segment answers `null`; one trailing slash
+ * is fine.
  *
  * `canEdit` is the payload's `Edit` local task — Drupal's own update answer for
  * this account, the same signal the editor chrome and the collab gate read.
@@ -298,6 +300,9 @@ export async function fetchCePage(
   // A search hit's path is anchored on the section it cites, so the address an
   // agent carries over from one names a block after it.
   const clean = path.replace(/#.*$/, '').replace(/\.md$/, '').replace(/^\/+/, '')
+  const segments = clean.replace(/\/$/, '').split('/')
+  // Dot segments would let `fetch` resolve out of `/ce-api/`; empty ones name no page.
+  if (segments.some(segment => /^\.{0,2}$/.test(segment))) return null
   const cePath = '/ce-api/' + clean.split('/').map(encodeURIComponent).join('/')
   let response: CeResponse
   try {

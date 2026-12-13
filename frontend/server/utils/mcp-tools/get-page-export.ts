@@ -3,6 +3,7 @@ import { exportPageMarkdown, okfBundleScope } from '../page-export'
 import { resourceOrigin } from '../oauth-metadata'
 import { pageExportFileName } from '#shared/utils/export-name'
 import type { H3Event } from 'h3'
+import { decode } from 'ufo'
 import { answered, refused, type KbTool } from './types'
 
 /** The export formats, as the page's Export menu offers them. */
@@ -58,7 +59,8 @@ export function getPageExportTool(): KbTool {
         return refused(`getPageExport takes "format" as one of: ${Object.keys(FORMATS).join(', ')}.`)
       }
       const exportFormat = format as ExportFormat
-      const pagePath = path.replace(/\.md$/, '').replace(/^\//, '')
+      // getPageForEditing hands out the path encoded.
+      const pagePath = decode(path).replace(/\.md$/, '').replace(/^\//, '')
       const answer = await pageExport(event, pagePath, exportFormat)
       if (answer === null) {
         return refused(`No published page at "${path}".`)
@@ -97,19 +99,24 @@ async function pageExport(event: H3Event, pagePath: string, format: ExportFormat
 /** The export answer; null when the page or space is not found. */
 async function exportAnswer(event: H3Event, pagePath: string, format: ExportFormat): Promise<{ text: string, url?: string } | null> {
   if (format === 'html') {
+    // The page's path is a URL path, already encoded.
     const page = await getKbPage(event, pagePath)
     return page ? downloadAnswer(event, `${page.path}.html`) : null
   }
   if (format === 'okf-bundle') {
+    // The space tree's paths are aliases, not encoded.
     const scope = await okfBundleScope(event, pagePath)
-    return scope ? downloadAnswer(event, `${scope.path}.okf.zip`) : null
+    if (!scope) {
+      return null
+    }
+    const encodedPath = scope.path.split('/').map(encodeURIComponent).join('/')
+    return downloadAnswer(event, `${encodedPath}.okf.zip`)
   }
   return { text: await exportPageMarkdown(event, pagePath, format === 'openkb') }
 }
 
-/** The answer naming the download at `/api/kb<file>` on the public origin. */
+/** The answer naming the download at `/api/kb<file>` on the public origin; `file` is encoded. */
 function downloadAnswer(event: H3Event, file: string): { text: string, url: string } {
-  const encoded = file.split('/').map(encodeURIComponent).join('/')
-  const url = `${resourceOrigin(event)}/api/kb${encoded}`
+  const url = `${resourceOrigin(event)}/api/kb${file}`
   return { text: url, url }
 }

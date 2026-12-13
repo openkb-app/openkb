@@ -96,6 +96,13 @@ describe('exportPageHtml', () => {
     })
   })
 
+  it('names the file of an encoded page path from the decoded alias', async () => {
+    fetchCePage.mockResolvedValue({ ...cePage(false, false), page: { nid: 7, path: '/general/%C3%BCber%20uns' } })
+    const event = exportEvent()
+    await exportPageHtml(event, 'general/über uns', 'default')
+    expect(event.sent).toMatchObject({ 'Content-Disposition': 'attachment; filename="-ber-uns.html"' })
+  })
+
   it('403s the working copy for a reader who may not edit', async () => {
     fetchCePage.mockResolvedValue(cePage(false, true))
     await expect(exportPageHtml(exportEvent(), 'general/probe', 'working-copy')).rejects.toMatchObject({ statusCode: 403 })

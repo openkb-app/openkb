@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 // Explicit, not auto-imported: the component's vitest suite renders it outside
 // a Nuxt app.
 import { computed, nextTick, ref } from 'vue'
+import { decode } from 'ufo'
 import { okfBundleHref, okfMarkdownHref, openKbMarkdownHref, pageExportFileName } from '#shared/utils/export-name'
 import { treeHasPublishedPage } from '#shared/utils/kb-outline'
 
@@ -56,8 +57,8 @@ const emit = defineEmits<{ (e: 'deleted'): void, (e: 'revert'): void }>()
 
 const toast = useToast()
 const { refresh: refreshSpaceTree, trailFor } = useKbOutline()
-// The page's path on the site, from its `/api/kb/<path>.md` address.
-const pagePath = computed(() => props.markdownHref?.replace(/^\/api\/kb/, '').replace(/\.md$/, '') ?? '')
+// The page's alias, decoded from its encoded `/api/kb/<path>.md` address.
+const pagePath = computed(() => decode(props.markdownHref?.replace(/^\/api\/kb/, '').replace(/\.md$/, '') ?? ''))
 // Published subpages only: drafts stay out of the bundle.
 const hasSubpages = computed(() => treeHasPublishedPage(trailFor(pagePath.value).nodes.at(-1)?.children ?? [], node => node.page.draft))
 const moveOpen = ref(false)
@@ -123,7 +124,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
           icon: 'i-lucide-file-text',
           to: okfMarkdownHref(props.markdownHref),
           // The routes answer inline; the attribute makes it a file.
-          download: pageExportFileName(props.markdownHref.replace(/\.md$/, ''), 'md'),
+          download: pageExportFileName(pagePath.value, 'md'),
           external: true,
         },
         {
@@ -131,7 +132,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
           description: 'With OpenKB block IDs.',
           icon: 'i-lucide-file-code-2',
           to: openKbMarkdownHref(props.markdownHref),
-          download: pageExportFileName(props.markdownHref.replace(/\.md$/, ''), 'openkb.md'),
+          download: pageExportFileName(pagePath.value, 'openkb.md'),
           external: true,
         },
         // Only where there are subpages: without them it is the OKF entry above.

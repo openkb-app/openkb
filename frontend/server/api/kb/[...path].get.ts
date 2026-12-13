@@ -36,6 +36,9 @@ const MARKDOWN_EXPORT_HEADERS = {
  *    self-contained print HTML file, a download (server/utils/page-export.ts).
  *  - `<path>` (no suffix) → a small JSON view of the published page.
  *
+ * h3 decodes the path except `%25` and `%2F`; the param is decoded for those
+ * too, so an alias holding `%` is found and a `%2F` reads as `/`.
+ *
  * The draft suffix is told apart from a page literally slugged `draft` by
  * requiring a slash to survive the strip: a real draft path
  * `<space>/<slug>/draft.md` leaves `<space>/<slug>`, while `<space>/draft.md`
@@ -43,7 +46,7 @@ const MARKDOWN_EXPORT_HEADERS = {
  * through to the published branch.
  */
 export default defineEventHandler(async (event) => {
-  const path = getRouterParam(event, 'path')
+  const path = getRouterParam(event, 'path', { decode: true })
   if (!path) throw createError({ statusCode: 400, statusMessage: 'Missing path' })
 
   const htmlDraftStem = path.replace(/\/draft\.html$/, '')

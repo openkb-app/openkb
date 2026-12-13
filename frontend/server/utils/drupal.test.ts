@@ -131,6 +131,24 @@ describe('findKbPageByPath', () => {
     })
   })
 
+  it.each([
+    ['a/../user/1'],
+    ['a/../../user'],
+    ['a//b'],
+    ['a/./b'],
+    ['..'],
+  ])('refuses the dot or empty segment in %s without a request', async (path) => {
+    const calls = stubFetch()
+    expect(await findKbPageByPath(makeEvent({ Cookie: 'SESS=x' }), path)).toBeNull()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('reads a path with one trailing slash', async () => {
+    const calls = stubFetch({ '/ce-api/team-wiki/getting-started/': { body: cePage } })
+    await findKbPageByPath(makeEvent({ Cookie: 'SESS=x' }), 'team-wiki/getting-started/')
+    expect(calls).toHaveLength(1)
+  })
+
   it('falls back to /node/<nid> when the page carries no alias', async () => {
     const { path: _alias, ...props } = cePage.content.props
     stubFetch({ '/ce-api/team-wiki/getting-started': { body: { content: { element: 'node-kb-page', props } } } })

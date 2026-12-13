@@ -20,7 +20,7 @@ async function mountMenu(
   const children = subpageDrafts.map(draft => ({ page: { draft }, children: [] }))
   vi.stubGlobal('useKbOutline', () => ({
     refresh: async () => {},
-    trailFor: (path: string) => ({ space: null, nodes: path === '/general/getting-started' ? [{ children }] : [] }),
+    trailFor: (path: string) => ({ space: null, nodes: ['/general/getting-started', '/general/über uns'].includes(path) ? [{ children }] : [] }),
   }))
 
   const app = createApp({
@@ -88,6 +88,25 @@ describe('the page menu', () => {
       'Print…',
     ])
     expect(entry(groups, 'Markdown bundle (OKF, ZIP)')).toMatchObject({ to: '/api/kb/general/getting-started.okf.zip' })
+  })
+
+  it('finds the subpages of a page whose address is encoded', async () => {
+    const groups = await mountMenu({ markdownHref: '/api/kb/general/%C3%BCber%20uns.md' }, [false])
+
+    expect(entry(groups, 'Markdown bundle (OKF, ZIP)')).toMatchObject({ to: '/api/kb/general/%C3%BCber%20uns.okf.zip' })
+  })
+
+  it('names the download of an encoded address as the route names its file', async () => {
+    const groups = await mountMenu({ markdownHref: '/api/kb/general/%C3%BCber%20uns.md' }, [false])
+
+    expect(entry(groups, 'Markdown (OKF)')).toMatchObject({ download: '-ber-uns.md' })
+    expect(entry(groups, 'Markdown (OKF+Blocks)')).toMatchObject({ download: '-ber-uns.openkb.md' })
+  })
+
+  it('survives a malformed escape in the address', async () => {
+    const groups = await mountMenu({ markdownHref: '/api/kb/general/100%.md' }, [false])
+
+    expect(entry(groups, 'Markdown (OKF)')).toMatchObject({ download: '100-.md' })
   })
 
   it('offers no OKF bundle where every subpage is a draft', async () => {

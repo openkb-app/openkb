@@ -122,4 +122,18 @@ describe('getPageExport', () => {
 
     expect(result.data).toMatchObject({ url: 'http://localhost/api/kb/team-wiki/%C3%BCber%20uns.okf.zip' })
   })
+
+  it('builds the HTML URL from the page path, which is encoded already', async () => {
+    getKbPage.mockResolvedValue({ markdown: '', path: '/team-wiki/%C3%BCber%20uns' })
+    const result = await run({ path: 'team-wiki/über uns', format: 'html' })
+
+    expect(result.data).toMatchObject({ url: 'http://localhost/api/kb/team-wiki/%C3%BCber%20uns.html' })
+  })
+
+  it('takes the encoded path getPageForEditing hands out', async () => {
+    const result = await run({ path: '/team-wiki/%C3%BCber%20uns', format: 'okf' })
+
+    expect(exportPageMarkdown).toHaveBeenCalledWith(expect.anything(), 'team-wiki/über uns', false)
+    expect(result.data).toMatchObject({ path: '/team-wiki/über uns', fileName: '-ber-uns.md' })
+  })
 })
