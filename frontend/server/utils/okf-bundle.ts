@@ -2,22 +2,28 @@
  * A space or a page subtree as an OKF v0.3 bundle (§3, §8): a directory of
  * concept documents, zipped.
  *
- * - A page is `<slug>.md`. A page with subpages also gets the folder `<slug>/`,
- *   which holds the subpages and an `index.md` listing them.
- * - The bundle-root `index.md` carries the bundle metadata (§8.1).
- * - `index` and `log` are reserved names (§3.1): such a page is `<slug>-page.md`.
+ * - Files mirror the site: a page is at its site path, `<space>/<slug>.md`.
+ *   A single `.okf.md` has the same path, so it links the same way.
+ * - The bundle root is the space folder; its `index.md` carries the bundle
+ *   metadata (§8.1) and the page tree.
+ * - Every link to a page of the site is relative, whether the page is in the
+ *   export or not. The origin of the site is in the frontmatter.
  */
 import { posix } from 'node:path'
 import { stringify as stringifyYaml } from 'yaml'
 import { strToU8, zipSync } from 'fflate'
 import type { KbNavNode } from '#shared/utils/kb-outline'
 import { pageFileSlug } from '#shared/utils/export-name'
+import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 
 /** The OKF version the bundle declares. */
 export const OKF_VERSION = '0.3'
 
-/** Concept names the spec reserves (§3.1). */
-const RESERVED_NAMES = new Set(['index', 'log'])
+/** The frontmatter key of the site's origin, in the bundle index and every page. */
+export const OKF_ORIGIN_KEY = 'x-openkb-origin'
+
+/** Concept names the spec reserves (§3.1), with any `-page` suffixes. */
+const RESERVED_NAME = /^(index|log)(-page)*$/i
 
 /** A page of the bundle, in tree order. */
 export interface OkfBundlePage {
@@ -31,6 +37,8 @@ export interface OkfBundlePage {
 export interface OkfBundleMeta {
   title: string
   description?: string
+  /** The origin of the site the pages are on. */
+  origin: string
 }
 
 /**
@@ -67,41 +75,26 @@ export function findPage(pages: OkfBundlePage[], path: string): OkfBundlePage | 
 }
 
 /**
- * The bundle file of every page, by site path.
+ * The file of a page in an OKF export: its site path, as a file path.
  *
- * Names are unique per folder, ignoring case: a repeated name gets `-2`, `-3`, ….
+ * - Every segment a safe file name: {@link pageFileSlug}.
+ * - A reserved last segment gets `-page`: `index` and `log` (§3.1), and a
+ *   name that is one of them plus `-page`, so that no two pages share a file.
  */
-export function bundleLayout(pages: OkfBundlePage[], folder = ''): Map<string, string> {
-  const layout = new Map<string, string>()
-  const taken = new Set<string>()
-  for (const page of pages) {
-    const name = uniqueName(conceptName(page.path), taken)
-    layout.set(page.path, `${folder}${name}.md`)
-    for (const [path, file] of bundleLayout(page.children, `${folder}${name}/`)) {
-      layout.set(path, file)
-    }
-  }
-  return layout
+export function okfPageFile(path: string): string {
+  const segments = path.split('/').filter(Boolean).map(pageFileSlug)
+  const name = segments.pop() ?? 'page'
+  const file = RESERVED_NAME.test(name) ? `${name}-page` : name
+  return [...segments, `${file}.md`].join('/')
 }
 
-/** The page's file name, without `.md`: its slug, not a reserved name. */
-function conceptName(path: string): string {
-  const slug = pageFileSlug(path)
-  return RESERVED_NAMES.has(slug.toLowerCase()) ? `${slug}-page` : slug
-}
-
-/** `name`, or `name-2`, `name-3`, … when taken; marks the answer as taken. */
-function uniqueName(name: string, taken: Set<string>): string {
-  let unique = name
-  for (let count = 2; taken.has(unique.toLowerCase()); count++) {
-    unique = `${name}-${count}`
-  }
-  taken.add(unique.toLowerCase())
-  return unique
+/** The bundle-root `index.md` of a space: in the folder of its slug. */
+export function okfSpaceIndexFile(slug: string): string {
+  return `${pageFileSlug(slug)}/index.md`
 }
 
 /**
- * The link from the bundle file `from` to the bundle file `to`, relative (§6).
+ * The link from the file `from` to the file `to`, relative (§6).
  *
  * No block anchor: the documents carry no block ids.
  */
@@ -110,76 +103,94 @@ export function bundleHref(from: string, to: string): string {
   return href.startsWith('.') ? href : `./${href}`
 }
 
+/** The link target of a page, from the export file `from`. */
+export function okfPageHref(from: string): (page: { path: string }) => string {
+  return page => bundleHref(from, okfPageFile(page.path))
+}
+
 /**
- * The link target of a page from the bundle file `from`.
+ * Rewrites the target of a Markdown link in the export file `from`.
  *
- * A page in the bundle: its relative path. Any other page: its absolute URL.
+ * - A path of a space, or the site's own URL of one: relative to its file.
+ *   `/<space>` is the space's `index.md`.
+ * - Any other path of the site: an absolute URL.
+ * - Anything else stays.
+ * - A block anchor is dropped: the documents carry no block ids.
  */
-export function bundlePageHref(
-  layout: Map<string, string>,
+export function okfLinkHref(
   from: string,
   origin: string,
-): (page: { path: string }, block: string | null) => string {
-  return (page, block) => {
-    const file = layout.get(page.path)
-    return file ? bundleHref(from, file) : absolutePageUrl(origin, page.path, block)
+  spaces: Set<string>,
+): (href: string) => string {
+  return (href) => {
+    const local = sitePath(href, origin)
+    if (local === null) {
+      return href
+    }
+    // No query string: a page file has none.
+    const match = local.match(/^([^?#]*)(#.*)?$/)
+    const path = match?.[1] ?? ''
+    const segments = path.split('/').filter(Boolean)
+    if (!match || !spaces.has(segments[0] ?? '')) {
+      return origin + local
+    }
+    const target = segments.length === 1 ? okfSpaceIndexFile(segments[0]!) : okfPageFile(path)
+    const anchor = match[2] ?? ''
+    const keptAnchor = anchor.startsWith(`#${BLOCK_ID_PREFIX}`) ? '' : anchor
+    return bundleHref(from, target) + keptAnchor
   }
 }
 
-/** The absolute URL of a page, or of one block of it. */
-export function absolutePageUrl(origin: string, path: string, block: string | null): string {
-  return `${origin}${path}${block ? `#${block}` : ''}`
+/** The site path a link target names, its own URL included; null for any other target. */
+function sitePath(href: string, origin: string): string | null {
+  if (href === origin) {
+    return '/'
+  }
+  const local = href.startsWith(`${origin}/`) ? href.slice(origin.length) : href
+  if (!local.startsWith('/') || local.startsWith('//')) {
+    return null
+  }
+  return local
 }
 
 /**
- * The `index.md` files of the bundle: the root one with the bundle metadata,
- * one without frontmatter in every folder of subpages.
+ * The bundle-root `index.md`: the bundle metadata and the page tree, as a
+ * nested list.
  *
- * Entries carry the page's description, where it has one.
+ * - Entries carry the page's description, where it has one.
+ * - `x-openkb-origin`: the site the pages are on.
  */
-export function bundleIndexes(
+export function bundleIndex(
+  file: string,
   pages: OkfBundlePage[],
-  layout: Map<string, string>,
   descriptions: Map<string, string>,
   meta: OkfBundleMeta,
-): Record<string, string> {
+): string {
   const frontmatter = stringifyYaml({
     okf_version: OKF_VERSION,
     title: meta.title,
     ...(meta.description ? { description: meta.description } : {}),
+    [OKF_ORIGIN_KEY]: meta.origin,
   }, { defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN', lineWidth: 0 })
-  const indexes: Record<string, string> = {
-    'index.md': `---\n${frontmatter}---\n\n${indexBody(meta.title, pages, 'index.md', layout, descriptions)}`,
-  }
-  const walk = (level: OkfBundlePage[]): void => {
-    for (const page of level) {
-      if (page.children.length === 0) {
-        continue
-      }
-      const file = layout.get(page.path)!.replace(/\.md$/, '/index.md')
-      indexes[file] = indexBody(page.title, page.children, file, layout, descriptions)
-      walk(page.children)
-    }
-  }
-  walk(pages)
-  return indexes
+  return `---\n${frontmatter}---\n\n# ${oneLine(meta.title)}\n\n${indexEntries(file, pages, '', descriptions).join('\n')}\n`
 }
 
-/** One index section: a heading and an entry per page (§8). */
-function indexBody(
-  heading: string,
-  pages: OkfBundlePage[],
+/** The index entries of a tree level and the levels below it (§8). */
+function indexEntries(
   file: string,
-  layout: Map<string, string>,
+  pages: OkfBundlePage[],
+  indent: string,
   descriptions: Map<string, string>,
-): string {
-  const entries = pages.map((page) => {
-    const href = bundleHref(file, layout.get(page.path)!)
+): string[] {
+  return pages.flatMap((page) => {
+    const href = bundleHref(file, okfPageFile(page.path))
     const description = descriptions.get(page.path)
-    const entry = `* [${escapeLinkText(page.title)}](${encodeURI(href)})`
-    return description ? `${entry} - ${oneLine(description)}` : entry
+    const entry = `${indent}* [${escapeLinkText(page.title)}](${encodeURI(href)})`
+    return [
+      description ? `${entry} - ${oneLine(description)}` : entry,
+      ...indexEntries(file, page.children, `${indent}  `, descriptions),
+    ]
   })
-  return `# ${oneLine(heading)}\n\n${entries.join('\n')}\n`
 }
 
 /** Escapes what would end a link text early. */
@@ -192,11 +203,11 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-/** The bundle files as a ZIP, inside the folder `root`. */
-export function zipBundle(files: Record<string, string>, root: string): Uint8Array {
+/** The bundle files as a ZIP, at their paths. */
+export function zipBundle(files: Record<string, string>): Uint8Array {
   const entries: Record<string, Uint8Array> = {}
   for (const [file, content] of Object.entries(files)) {
-    entries[`${root}/${file}`] = strToU8(content)
+    entries[file] = strToU8(content)
   }
   return zipSync(entries)
 }

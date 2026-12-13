@@ -55,6 +55,8 @@ export interface OkfResolvers {
   files: (uuids: string[]) => Promise<Record<string, OkfFileRef>>
   /** The link target of a page, or of one block of it, in the body. */
   href: (page: { nid: number, path: string }, block: string | null) => string
+  /** The target a Markdown link is written with; absent: as stored. */
+  link?: (href: string) => string
   /** The origin a `sources` entry's absolute URL starts with. */
   origin: string
 }
@@ -84,6 +86,7 @@ interface ResolveContext {
   users: Record<number, string>
   files: Record<string, OkfFileRef>
   href: OkfResolvers['href']
+  link: OkfResolvers['link']
 }
 
 /** Exports a stored body: components kept, references resolved. */
@@ -97,7 +100,7 @@ export async function exportOkfBody(body: string, resolvers: OkfResolvers, optio
     resolvers.users([...uids]),
     resolvers.files(collectFileUuids(tree)),
   ])
-  const ctx: ResolveContext = { pages, users, files, href: resolvers.href }
+  const ctx: ResolveContext = { pages, users, files, href: resolvers.href, link: resolvers.link }
   const resolved = tree.map(node => resolveNode(node, ctx))
   const nodes = escapeBareBraces(options.blockIds ? resolved : resolved.flatMap(dropBlockIds))
   return {
@@ -203,6 +206,7 @@ const USER_REFS_NAME_SUFFIX = '-name'
  *
  * - `:doc`: `href`; an empty label becomes the title, also written as `title`.
  * - `:citation` of a page: `href` and `title`.
+ * - A Markdown link: the target `ctx.link` answers.
  * - `:mention`: `name`. A prop typed `UserRefs`, e.g. a decision's `owner`: `<prop>-name`.
  * - `:image{file}`: `src` and `name`. `:attachment`, `:embed`: `href` and `name`.
  * - A target the reader may not see keeps its id only.
@@ -215,6 +219,9 @@ function resolveNode(node: ComarkNode, ctx: ResolveContext): ComarkNode {
   const resolvedChildren = children.map(child => resolveNode(child, ctx))
   if (tag === DOC_LINK_TAG) {
     return resolveDocLink(kept, resolvedChildren, ctx)
+  }
+  if (tag === 'a' && ctx.link && typeof kept.href === 'string') {
+    return [tag, { ...kept, href: ctx.link(kept.href) }, ...resolvedChildren]
   }
   return [tag, { ...kept, ...resolvedAttributes(tag, kept, ctx) }, ...resolvedChildren]
 }

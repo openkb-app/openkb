@@ -11,8 +11,20 @@ import { resolveFileUuids } from './files'
 import { decodePageEntities } from './comark-entities'
 import { pageChangedSeconds, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
 import { exportOkfBody, type OkfResolvers } from './okf'
-import { bundleIndexes, bundlePageHref, bundleLayout, findPage, publishedPages, zipBundle, type OkfBundleMeta, type OkfBundlePage } from './okf-bundle'
-import { readSpace } from './spaces'
+import {
+  bundleIndex,
+  findPage,
+  OKF_ORIGIN_KEY,
+  okfLinkHref,
+  okfPageFile,
+  okfPageHref,
+  okfSpaceIndexFile,
+  publishedPages,
+  zipBundle,
+  type OkfBundleMeta,
+  type OkfBundlePage,
+} from './okf-bundle'
+import { listSpaceNavigation, readSpace } from './spaces'
 import { publicOrigin } from './public-origin'
 import { mapCeFieldValues, type FieldSpec } from '#shared/entity-fields'
 import { descriptionText } from '#shared/utils/kb-spaces'
@@ -28,7 +40,7 @@ const FILES_TIMEOUT_MS = 60_000
 const PAGES_AT_ONCE = 4
 
 /** The most pages one bundle export holds; more answers 413. */
-const BUNDLE_MAX_PAGES = 500
+const BUNDLE_MAX_PAGES = 1000
 
 /** How long one bundle export may take; longer answers 504. */
 const BUNDLE_TIMEOUT_MS = 120_000
@@ -85,9 +97,23 @@ export async function exportPageMarkdown(event: H3Event, path: string, blockIds:
     throw createError({ statusCode: 404, statusMessage: 'Page not found' })
   }
   const specs = await fetchFrontmatterSpecs(event)
-  const href: OkfResolvers['href'] = (target, block) => docLinkHref(target.nid, target.path, block)
-  const { document } = await exportMarkdownOfPage(event, found, specs, href, blockIds)
+  const format: MarkdownFormat = blockIds ? { blockIds } : { blockIds, spaces: await readableSpaceSlugs(event) }
+  const { document } = await exportMarkdownOfPage(event, found, specs, format)
   return document
+}
+
+/**
+ * How a Markdown export is written.
+ *
+ * - `.openkb.md`: block ids kept; page links are site paths.
+ * - `.okf.md`: no block ids; page links are relative paths ({@link okfPageFile}),
+ *   a link is a page link when it names one of `spaces`.
+ */
+type MarkdownFormat = { blockIds: true } | { blockIds: false, spaces: Set<string> }
+
+/** The slugs of the spaces the caller may read. */
+async function readableSpaceSlugs(event: H3Event): Promise<Set<string>> {
+  return new Set((await listSpaceNavigation(event)).map(space => space.slug))
 }
 
 /** The lookups of a body's pages, users and files, under the caller's carrier. */
@@ -104,8 +130,8 @@ export function pageReferenceResolvers(auth: Record<string, string>): Omit<OkfRe
  * (OKB-779), a download.
  *
  * - `path` is a space slug, or a page path inside a space.
- * - Holds the published pages the caller may read; links between them are
- *   relative paths, others absolute URLs.
+ * - Holds the published pages the caller may read, at their site paths
+ *   (./okf-bundle.ts). The ZIP holds the space folder.
  */
 export async function exportBundleOkf(event: H3Event, path: string): Promise<Uint8Array> {
   const scope = await okfBundleScope(event, path)
@@ -126,38 +152,37 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
     }
   })
   const roots = pagesWithRead(scope.roots, reads)
-  const layout = bundleLayout(roots)
   const specs = await fetchFrontmatterSpecs(event)
-  const origin = publicOrigin(event)
+  const format: MarkdownFormat = { blockIds: false, spaces: await readableSpaceSlugs(event) }
   const files: Record<string, string> = {}
   const descriptions = new Map<string, string>()
-  await inBatches([...layout], deadline, async ([pagePath, file]) => {
-    const href = bundlePageHref(layout, file, origin)
-    const { document, description } = await exportMarkdownOfPage(event, reads.get(pagePath)!, specs, href, false)
-    files[file] = document
+  await inBatches(treePaths(roots), deadline, async (pagePath) => {
+    const { document, description } = await exportMarkdownOfPage(event, reads.get(pagePath)!, specs, format)
+    files[okfPageFile(pagePath)] = document
     if (description) {
       descriptions.set(pagePath, description)
     }
   })
-  Object.assign(files, bundleIndexes(roots, layout, descriptions, scope.meta))
+  const index = okfSpaceIndexFile(scope.space)
+  files[index] = bundleIndex(index, roots, descriptions, { ...scope.meta, origin: publicOrigin(event) })
 
-  const name = pageExportFileName(path, 'okf.zip')
   setResponseHeaders(event, {
     'Content-Type': 'application/zip',
-    'Content-Disposition': `attachment; filename="${name}"`,
+    'Content-Disposition': `attachment; filename="${pageExportFileName(path, 'okf.zip')}"`,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   })
-  return zipBundle(files, name.replace(/\.okf\.zip$/, ''))
+  return zipBundle(files)
 }
 
 /**
- * The published pages an OKF bundle of `path` starts from, its own path and its title.
+ * The published pages an OKF bundle of `path` starts from, its own path, its
+ * space's slug and its title.
  *
  * - `path` is a space slug, or a page path inside a space.
  * - Null when the caller sees no such space or published page.
  */
-export async function okfBundleScope(event: H3Event, path: string): Promise<{ path: string, roots: OkfBundlePage[], meta: OkfBundleMeta } | null> {
+export async function okfBundleScope(event: H3Event, path: string): Promise<{ path: string, space: string, roots: OkfBundlePage[], meta: Omit<OkfBundleMeta, 'origin'> } | null> {
   const slug = path.split('/')[0]!
   const space = await readSpace(event, slug)
   if (!space) {
@@ -165,13 +190,13 @@ export async function okfBundleScope(event: H3Event, path: string): Promise<{ pa
   }
   const roots = publishedPages(space.tree)
   if (path === slug) {
-    return { path: `/${space.slug}`, roots, meta: { title: space.name, description: descriptionText(space.description) || undefined } }
+    return { path: `/${space.slug}`, space: space.slug, roots, meta: { title: space.name, description: descriptionText(space.description) || undefined } }
   }
   const page = findPage(roots, `/${path}`)
   if (!page) {
     return null
   }
-  return { path: page.path, roots: [page], meta: { title: page.title } }
+  return { path: page.path, space: space.slug, roots: [page], meta: { title: page.title } }
 }
 
 /** The paths of every page of the tree, in tree order. */
@@ -204,22 +229,26 @@ function pagesWithRead(pages: OkfBundlePage[], reads: Map<string, CePageRead>): 
 /**
  * Builds the Markdown export of a page read off the CE API, with its description.
  *
- * Links, citations, files and names resolve under the caller's carrier; page
- * links point to whatever `href` answers.
+ * - Links, citations, files and names resolve under the caller's carrier.
+ * - `.okf.md`: the origin of the site is in the frontmatter, as `x-openkb-origin`.
  */
 async function exportMarkdownOfPage(
   event: H3Event,
   found: CePageRead,
   specs: FieldSpec[],
-  href: OkfResolvers['href'],
-  blockIds: boolean,
+  format: MarkdownFormat,
 ): Promise<{ document: string, description: string | null }> {
   const { page, props } = found
+  const origin = publicOrigin(event)
+  const file = okfPageFile(page.path)
+  const links: Pick<OkfResolvers, 'href' | 'link'> = format.blockIds
+    ? { href: (target, block) => docLinkHref(target.nid, target.path, block) }
+    : { href: okfPageHref(file), link: okfLinkHref(file, origin, format.spaces) }
   const { markdown, sources } = await exportOkfBody(decodePageEntities(page.body), {
     ...pageReferenceResolvers(forwardedAuthHeaders(event)),
-    origin: publicOrigin(event),
-    href,
-  }, { blockIds })
+    ...links,
+    origin,
+  }, { blockIds: format.blockIds })
   const frontmatter = pageFrontmatter({
     title: page.title,
     fields: projectFields(specs, mapCeFieldValues(specs, props)),
@@ -229,6 +258,9 @@ async function exportMarkdownOfPage(
     changed: pageChangedSeconds(props.changed),
     sources,
   })
+  if (!format.blockIds) {
+    frontmatter[OKF_ORIGIN_KEY] = origin
+  }
   const description = frontmatter.description
   return {
     document: pageMarkdown(frontmatter, markdown ? `${markdown}\n` : ''),
