@@ -25,30 +25,24 @@ export interface AwarenessUser {
   via?: string
 }
 
-/**
- * The blocks a peer says it is working on (OKB-164).
- *
- * A signal, never a lock — no write-path behaviour depends on one. It rides
- * awareness rather than the document because it describes the peer, not the
- * page, and because it must vanish when the peer does.
- */
-export interface BlockClaim {
-  /** Block ids, as `{#b-…}` names them. */
-  blocks: string[]
-}
-
 /** One entry of the provider's awareness `states` array. */
 export interface AwarenessPeerState {
   clientId: number
   user?: AwarenessUser
-  claim?: BlockClaim
   [key: string | number]: unknown
 }
 
-/** The state a server-side peer publishes: a `user`, plus what it is doing. */
+/** The state a server-side peer publishes: a `user`, plus where it last wrote or placed its caret. */
 export interface AgentPeerState {
   user: AwarenessUser
-  claim?: BlockClaim
+  /** Where the peer last wrote or placed its caret, as the editor's caret plugin reads it. */
+  cursor?: PeerCursor
+}
+
+/** A caret as awareness carries it: two `Y.RelativePosition`s in JSON form. */
+export interface PeerCursor {
+  anchor: unknown
+  head: unknown
 }
 
 /** A connected peer as the presence strip renders it. */
@@ -175,30 +169,3 @@ export function samePresence(a: readonly PresencePeer[], b: readonly PresencePee
   })
 }
 
-/**
- * Awareness states → block id → the peers claiming that block.
- *
- * The projection behind the editor's "working here" marks. Self is left out:
- * the local peer knows where its own cursor is, and a marker on the block one
- * is typing in is noise.
- */
-export function claimsByBlock(
-  states: AwarenessPeerState[],
-  selfClientId: number | null,
-): Record<string, PresencePeer[]> {
-  const byBlock: Record<string, PresencePeer[]> = {}
-  for (const peer of presenceFromStates(states, selfClientId)) {
-    if (peer.isSelf) continue
-    const claimed = states.find(state => state.clientId === peer.clientId)?.claim?.blocks ?? []
-    for (const id of claimed) (byBlock[id] ??= []).push(peer)
-  }
-  return byBlock
-}
-
-/** How a block's claimants read on the marker — the non-color signal. */
-export function claimLabel(peers: PresencePeer[], viewerUid?: number | null): string {
-  const [first, ...rest] = peers
-  if (!first) return ''
-  const who = peerLabel(first, viewerUid)
-  return rest.length > 0 ? `${who} +${rest.length} editing` : `${who} editing`
-}

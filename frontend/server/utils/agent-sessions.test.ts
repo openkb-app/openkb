@@ -30,6 +30,12 @@ function stub(documentName = 'node:1', actor = ACTOR) {
   return { session, actor, persist, leave }
 }
 
+/** Holds a session that has written, so it owns the document's pending work. */
+async function holdWriter(key: string, held: ReturnType<typeof stub>): Promise<void> {
+  await holdAgentSession(key, held)
+  await claimAgentWrites(key)
+}
+
 /** A JWT-shaped token expiring `seconds` from now. */
 function jwt(seconds: number): string {
   const claims = { exp: Math.floor(Date.now() / 1000) + seconds }
@@ -65,7 +71,7 @@ describe('the session registry', () => {
     vi.useFakeTimers()
     const displaced = stub()
     const newcomer = stub()
-    holdAgentSession('k', displaced)
+    await holdWriter('k', displaced)
     await holdAgentSession('k', newcomer)
 
     expect(displaced.persist).toHaveBeenCalledOnce()
@@ -84,7 +90,7 @@ describe('the session registry', () => {
   it('closes an idle session, and persists what it wrote', async () => {
     vi.useFakeTimers()
     const held = stub()
-    holdAgentSession('k', held)
+    await holdWriter('k', held)
 
     await vi.advanceTimersByTimeAsync(AGENT_SESSION_IDLE_MS - 1)
     expect(await heldAgentSession('k')).not.toBeNull()
@@ -93,6 +99,16 @@ describe('the session registry', () => {
     expect(await heldAgentSession('k')).toBeNull()
     expect(held.leave).toHaveBeenCalledOnce()
     expect(held.persist).toHaveBeenCalledOnce()
+  })
+
+  it('closes an idle session that never wrote without checking anything in', async () => {
+    vi.useFakeTimers()
+    const held = stub()
+    holdAgentSession('k', held)
+
+    await vi.advanceTimersByTimeAsync(AGENT_SESSION_IDLE_MS + 1)
+    expect(held.leave).toHaveBeenCalledOnce()
+    expect(held.persist).not.toHaveBeenCalled()
   })
 
   it('keeps a session a write keeps using — the idle window restarts', async () => {
@@ -126,7 +142,7 @@ describe('the session registry', () => {
   it('never outlives its absolute age, whenever the last write landed', async () => {
     vi.useFakeTimers()
     const held = stub()
-    holdAgentSession('k', held)
+    await holdWriter('k', held)
 
     // Write until inside one idle window of the cap, then stop: an idle window
     // measured from that last write would reach past the age the session is
@@ -195,7 +211,7 @@ describe('the session registry', () => {
   it('closes when its token expires, however busy it stayed', async () => {
     vi.useFakeTimers({ now: WHOLE_SECOND })
     const held = stub('node:1', { ...ACTOR, token: jwt(TOKEN_LIFETIME_S) })
-    await holdAgentSession('k', held)
+    await holdWriter('k', held)
     const deadline = WHOLE_SECOND + TOKEN_LIFETIME_S * 1000
     expect(agentSessionRemainingMs('k')).toBe(deadline - WHOLE_SECOND)
 
@@ -294,7 +310,7 @@ describe('the session registry', () => {
     const held = stub()
     held.persist = vi.fn(async () => { order.push('persist'); return true })
     held.session.leave = vi.fn(async () => { order.push('leave') })
-    holdAgentSession('k', held)
+    await holdWriter('k', held)
 
     await closeAgentSessions({ key: 'k' })
 
@@ -316,7 +332,7 @@ describe('the session registry', () => {
   it('checks the previous writer in when another session takes the document over', async () => {
     const first = stub('node:1')
     const second = stub('node:1')
-    holdAgentSession('a', first)
+    await holdWriter('a', first)
     holdAgentSession('b', second)
 
     await claimAgentWrites('b')
@@ -328,7 +344,7 @@ describe('the session registry', () => {
   it('never lets a session that handed the document on sign the next writer\'s ops', async () => {
     const first = stub('node:1')
     const second = stub('node:1')
-    holdAgentSession('a', first)
+    await holdWriter('a', first)
     holdAgentSession('b', second)
     await claimAgentWrites('b')
     first.persist.mockClear()
@@ -346,7 +362,7 @@ describe('the session registry', () => {
     const first = stub('node:1')
     const second = stub('node:1')
     first.persist = vi.fn(async () => false)
-    holdAgentSession('a', first)
+    await holdWriter('a', first)
     holdAgentSession('b', second)
 
     await claimAgentWrites('b')

@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import type { Editor } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
-import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
+import { defaultSelectionBuilder, prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
 import { buildEditorExtensions } from '~/editor/extensions'
 import { PageFileLinks } from '~/editor/page-file-links'
 import type { PageFileSource } from '~/editor/link-target'
@@ -14,7 +14,6 @@ import { NodeSelectionOverTextToCaret } from '~/editor/node-selection-over-text'
 import { ReviewMarks, topLevelBlockPos } from '~/editor/review-marks'
 import { sidecarLookup } from '~/editor/review-model'
 import { CommentMarks } from '~/editor/comment-marks'
-import { AgentMarks, refreshAgentMarks } from '~/editor/agent-marks'
 import { readThreads, type CommentAssignee } from '#shared/block-comments'
 import { blockIdOf, type ActorNames, type ReviewStep } from '#shared/page-blocks'
 import { parseMarkdownToJson, preloadMarkdownRenderer, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
@@ -35,9 +34,10 @@ import { editorPageFilesKey } from '~/composables/usePageFile'
 import type { WritableComputedRef } from 'vue'
 import type { FieldValidationApi } from '~/composables/useFieldValidation'
 import { TITLE_KEY, type FieldValue } from '#shared/entity-fields'
-import { FALLBACK_COLOR, FALLBACK_NAME, claimsByBlock, collabColor, presenceFromStates, readableInkOn, samePresence, type AwarenessUser, type PresencePeer } from '#shared/utils/presence'
+import { FALLBACK_COLOR, FALLBACK_NAME, collabColor, presenceFromStates, readableInkOn, samePresence, type AwarenessUser, type PresencePeer } from '#shared/utils/presence'
 import { PAGE_FILE_KEYS, fileArray, fileNameMap, hiddenFileMap } from '#shared/utils/page-files'
 import { fileDownloadUrl } from '#shared/utils/files'
+import { actorLabel } from '#shared/utils/attribution'
 
 export interface Page {
   id: string
@@ -299,24 +299,6 @@ export async function useEditorSession(
     return previous && samePresence(previous, next) ? previous : next
   })
 
-  // Which blocks peers say they are working on (OKB-164). A claim moves no
-  // document content, so the marks are re-projected from here rather than by a
-  // transaction.
-  //
-  // Keyed on the claims alone, not on the awareness states: those change on
-  // every caret nudge of every peer, and each refresh costs a dispatch.
-  const claimedBlocks = computed(() =>
-    claimsByBlock(awarenessStates.value, provider.value?.awareness?.clientID ?? null))
-  watch(
-    () => Object.entries(claimedBlocks.value)
-      .map(([id, peers]) => `${id}:${peers.map(peer => peer.clientId).join(',')}`)
-      .sort().join('|'),
-    () => {
-      const view = editorRef.value?.editor?.view
-      if (view) refreshAgentMarks(view)
-    },
-  )
-
   const savedAgo = useRelativeTime(lastSavedAt)
 
   const { mentionQuery, mentionItems } = useMentionSearch()
@@ -394,21 +376,29 @@ export async function useEditorSession(
     CollaborationCaret.configure({
       provider: provider.value,
       user: collabUser,
-      // Same shape the extension renders by default, with the name painted in
-      // an ink the peer's own colour can carry.
+      // The extension's default shape; an agent's caret is labelled "fago via claude" in the agent colour (main.css).
       render: (user: AwarenessUser) => {
-        const color = user.color ?? FALLBACK_COLOR
         const caret = document.createElement('span')
         caret.classList.add('collaboration-carets__caret')
-        caret.style.borderColor = color
         const label = document.createElement('div')
         label.classList.add('collaboration-carets__label')
-        label.style.backgroundColor = color
-        label.style.color = readableInkOn(color)
-        label.textContent = user.name ?? FALLBACK_NAME
+        if (user.via) {
+          caret.classList.add('okb-agent-caret')
+        }
+        else {
+          const color = user.color ?? FALLBACK_COLOR
+          caret.style.borderColor = color
+          label.style.backgroundColor = color
+          label.style.color = readableInkOn(color)
+        }
+        label.textContent = actorLabel(user.name ?? FALLBACK_NAME, user.via)
         caret.append(label)
         return caret
       },
+      // An agent's selection (`placeCaret` on a quote) wears the agent color too.
+      selectionRender: (user: AwarenessUser) => user.via
+        ? { class: 'ProseMirror-yjs-selection okb-agent-selection' }
+        : defaultSelectionBuilder({ name: user.name ?? FALLBACK_NAME, color: user.color ?? FALLBACK_COLOR }),
     }),
     // Keeps undo redoable across the plugin-view teardowns Tiptap's own menus
     // cause. Mounted beside Collaboration, whose UndoManager it re-asserts.
@@ -435,12 +425,6 @@ export async function useEditorSession(
         threadsShownFor.value = { blockId, threadId, at: Date.now() }
       },
       startThread: pos => commentOnSelection(pos),
-    }),
-    // Shows where an agent says it is working. Reads awareness live; claims no
-    // block and blocks nothing.
-    AgentMarks.configure({
-      lookup: blockId => claimedBlocks.value[blockId] ?? [],
-      viewerUid: () => signedInUid.value,
     }),
   ])
 

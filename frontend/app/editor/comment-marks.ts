@@ -7,6 +7,7 @@ import { blockAt, blockAtSelection, ensureBlockId, editsInsideBlocks, marginAnch
 import { addressableBlocks, blockLabel, type AddressableBlock } from './review-model'
 import { widgetDrawnOncePerDecoration } from './widget-drawn-once'
 import { blockAnchor, openThreads, resolveAnchor, type CommentAnchor, type CommentThread } from '#shared/block-comments'
+import { contentOffsetOf } from '#shared/editor/content-offset'
 
 /**
  * Inline comments in the editor (OKB-121) — the surface half of the model in
@@ -27,35 +28,6 @@ import { blockAnchor, openThreads, resolveAnchor, type CommentAnchor, type Comme
 
 /** Reads the threads currently in the sidecar. */
 export type ThreadLookup = () => CommentThread[]
-
-/**
- * The offset within a block's inline content that holds text offset
- * `textOffset` — the inverse of the mapping {@link anchorAtSelection} does.
- *
- * The two differ wherever a block holds inline content that is not text (an
- * inline image, a hard break): such a node occupies a position and contributes
- * no characters, so counting one as the other would drift the highlight for
- * every character after it.
- *
- * The text is counted through nested blocks (list items, quoted paragraphs),
- * like `textContent`, which is what the anchor's offsets are taken against.
- *
- * `assoc` picks the side at a boundary between two text nodes: -1 the end of
- * the earlier one (a range's end), 1 the start of the later one (its start).
- */
-export function contentOffsetOf(node: PMNode, textOffset: number, assoc: -1 | 1 = -1): number {
-  let text = 0
-  let found: number | null = null
-  node.descendants((child, offset) => {
-    if (found !== null) return false
-    if (!child.isText) return true
-    const length = child.text!.length
-    if (text + length > textOffset || (assoc < 0 && text + length === textOffset)) found = offset + textOffset - text
-    else text += length
-    return false
-  })
-  return found ?? node.content.size
-}
 
 /**
  * The range a thread opened on, as offsets into the block's TEXT rather than

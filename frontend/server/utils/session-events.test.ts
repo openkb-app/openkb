@@ -117,11 +117,19 @@ function stampCommentsLikeTheServer(doc: AwareDoc): void {
   })
 }
 
-/** Puts a peer in the room, with the block it claims to be working on. */
+/** A caret after the first character of block `blockId`, as awareness carries it. */
+function caretIn(doc: AwareDoc, blockId: string): { anchor: unknown, head: unknown } {
+  const block = doc.getXmlFragment('default').toArray()
+    .find(node => node instanceof Y.XmlElement && node.getAttribute('id') === blockId) as Y.XmlElement
+  const position = Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(block.get(0) as Y.XmlText, 1))
+  return { anchor: position, head: position }
+}
+
+/** Puts a peer in the room, with its caret in the block it works on. */
 function joinPeer(doc: AwareDoc, clientId: number, name: string, blockId?: string, via?: string): void {
   publishAwareness(doc, presenceCarrier(clientId), clientId, {
     user: { name, uid: via ? 7 : 3, ...(via ? { via } : {}) },
-    ...(blockId ? { claim: { blocks: [blockId] } } : {}),
+    ...(blockId ? { cursor: caretIn(doc, blockId) } : {}),
   }, null)
 }
 
@@ -195,9 +203,9 @@ describe('session events', () => {
     const cursor = changesSince(log, undefined, ALL).cursor
 
     const carrier = presenceCarrier(101)
-    publishAwareness(doc, carrier, 101, { user: { name: 'editor1', uid: 3 }, claim: { blocks: ['b-1'] } }, null)
+    publishAwareness(doc, carrier, 101, { user: { name: 'editor1', uid: 3 }, cursor: caretIn(doc, 'b-1') }, null)
     await settled()
-    publishAwareness(doc, carrier, 101, { user: { name: 'editor1', uid: 3 }, claim: { blocks: ['b-2'] } }, null)
+    publishAwareness(doc, carrier, 101, { user: { name: 'editor1', uid: 3 }, cursor: caretIn(doc, 'b-2') }, null)
     await settled()
 
     expect(seen(log, cursor).map(event => [event.kind, (event as { event: string }).event]))

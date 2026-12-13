@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as Y from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
+import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
+import { editorSchema } from '#shared/editor/schema'
 import { presenceCarrier, publishAwareness, type AwareDoc } from '../agent-awareness'
 import {
   connect,
@@ -12,11 +14,11 @@ import {
   pageExportMock,
   kbReadMock,
   sessionRouterMock,
-  joinAgentSession,
   EVENT,
   PAGE,
   fetchFrontmatterSchema,
   getKbPage,
+  joinAgentSession,
 } from '../mcp-server.test-harness'
 
 /**
@@ -41,12 +43,17 @@ const live = vi.hoisted(() => ({
   },
 }))
 
-/** A live document with editor1's caret claim in b-1. */
+/** A live document with editor1's caret in b-1. */
 function docWithEditor(): AwareDoc {
-  const doc = new Y.Doc() as AwareDoc
+  const doc = prosemirrorJSONToYDoc(editorSchema, {
+    type: 'doc',
+    content: [{ type: 'paragraph', attrs: { id: 'b-1' }, content: [{ type: 'text', text: 'Hello' }] }],
+  } as never, 'default') as AwareDoc
   doc.awareness = new Awareness(doc)
   doc.awareness.setLocalState(null)
-  publishAwareness(doc, presenceCarrier(41), 41, { user: { name: 'editor1', uid: 4 }, claim: { blocks: ['b-1'] } }, null)
+  const block = doc.getXmlFragment('default').get(0) as Y.XmlElement
+  const caret = Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(block.get(0) as Y.XmlText, 1))
+  publishAwareness(doc, presenceCarrier(41), 41, { user: { name: 'editor1', uid: 4 }, cursor: { anchor: caret, head: caret } }, null)
   return doc
 }
 vi.mock('../drupal-tools', () => drupalToolsMock)
@@ -171,6 +178,36 @@ describe('getPageForEditing', () => {
     expect((res.structuredContent as any).status).toBeUndefined()
   })
 
+  it('puts the agent in a page somebody has open, and not in one nobody has open', async () => {
+    const release = vi.fn()
+    joinAgentSession.mockResolvedValue({ session: {}, keepAlive: () => release, remainingMs: 60_000 })
+    getKbPage.mockResolvedValue(PAGE)
+    const { client } = await connect()
+    await client.listTools()
+
+    await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
+    expect(joinAgentSession).not.toHaveBeenCalled()
+
+    live.doc = docWithEditor()
+    await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
+    expect(joinAgentSession).toHaveBeenCalledOnce()
+    expect(release).toHaveBeenCalledOnce()
+  })
+
+  it('answers the read when joining the page fails', async () => {
+    joinAgentSession.mockRejectedValue(new Error('collab down'))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    getKbPage.mockResolvedValue(PAGE)
+    live.doc = docWithEditor()
+    const { client } = await connect()
+    await client.listTools()
+
+    const res = await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
+
+    expect(res.isError).toBeFalsy()
+    expect((res.structuredContent as any).markdown).toBe(PAGE.markdown)
+  })
+
   it('the status schema is enforced: a half-answered standing is refused', async () => {
     getKbPage.mockResolvedValue({ ...PAGE, status: { draft_exists: true } })
     const { client } = await connect()
@@ -275,7 +312,6 @@ describe('getPageForEditing', () => {
     expect((res.structuredContent as any).people)
       .toEqual([{ who: { uid: 4, name: 'editor1', via: null }, block: 'b-1', clientId: 41 }])
     expect((res.content as any[])[0].text).toBe(PAGE.markdown)
-    expect(joinAgentSession).not.toHaveBeenCalled()
   })
 
   it('answers an empty snapshot for a page nobody has open', async () => {

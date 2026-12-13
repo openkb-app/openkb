@@ -5,9 +5,9 @@ import type { AgentActor, AgentSession } from './agent-peer'
 /**
  * The agent sessions this process is holding open.
  *
- * An agent joins a document's session on its first write and stays in it, the
- * way a human stays in the page: one peer in the presence strip for a whole
- * editing run.
+ * An agent joins a document's session on its first write, or on a read of a
+ * page somebody has open, and stays in it, the way a human stays in the page:
+ * one peer in the presence strip for a whole editing run.
  *
  * A session also carries the authorization it was opened under. The join gate
  * (server/utils/session-router.ts) ran once, against this exact credential and
@@ -156,7 +156,6 @@ export async function holdAgentSession(key: string, held: HeldAgentSession, now 
   const entry: OpenSession = { ...held, openedAt: now, inFlight: 0 }
   armIdle(key, entry, now)
   open.set(key, entry)
-  if (!writers.has(held.session.documentName)) writers.set(held.session.documentName, key)
 }
 
 /**

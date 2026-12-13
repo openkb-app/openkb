@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   FALLBACK_COLOR,
-  claimLabel,
-  claimsByBlock,
   collabColor,
   initialsOf,
   luminanceOf,
@@ -151,33 +149,5 @@ describe('presenceFromStates', () => {
     )
     expect(peer!.uid).toBe(7)
     expect(peer!.via).toBe('Claude')
-  })
-})
-
-describe('claimsByBlock', () => {
-  it('groups claiming peers by block, leaving self out', () => {
-    const byBlock = claimsByBlock([
-      { clientId: 2, user: { name: 'fago', via: 'Claude' }, claim: { blocks: ['b-1', 'b-2'] } },
-      { clientId: 4, user: { name: 'ada' }, claim: { blocks: ['b-2'] } },
-      // Self's own claim is not a marker anyone needs.
-      { clientId: 3, user: { name: 'Me' }, claim: { blocks: ['b-1'] } },
-      { clientId: 5, user: { name: 'Idle' } },
-    ], 3)
-
-    expect(Object.keys(byBlock).sort()).toEqual(['b-1', 'b-2'])
-    expect(byBlock['b-1']!.map(p => p.name)).toEqual(['fago'])
-    expect(byBlock['b-2']!.map(p => p.name)).toEqual(['fago', 'ada'])
-  })
-
-  it('labels a block with who is working, not with a colour', () => {
-    const byBlock = claimsByBlock([
-      { clientId: 2, user: { name: 'fago', uid: 7, via: 'Claude' }, claim: { blocks: ['b-1'] } },
-      { clientId: 4, user: { name: 'ada' }, claim: { blocks: ['b-1'] } },
-    ], null)
-
-    expect(claimLabel(byBlock['b-1']!)).toBe('fago via Claude +1 editing')
-    expect(claimLabel(byBlock['b-1']!.slice(0, 1))).toBe('fago via Claude editing')
-    expect(claimLabel(byBlock['b-1']!.slice(0, 1), 7)).toBe('Claude editing')
-    expect(claimLabel([])).toBe('')
   })
 })

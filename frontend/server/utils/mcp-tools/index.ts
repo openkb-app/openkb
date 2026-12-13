@@ -3,6 +3,7 @@ import { getPageExportTool } from './get-page-export'
 import { updateFieldsTool } from './update-fields'
 import { updateBlocksTool } from './update-blocks'
 import { commentOnBlockTool } from './comment-on-block'
+import { placeCaretTool } from './place-caret'
 import { waitForChangesTool } from './wait-for-changes'
 import { withoutWidgetHints } from './schemas'
 import { refused, type JsonSchema, type KbTool, type ToolContext, type ToolResult } from './types'
@@ -33,6 +34,7 @@ export function kbTools(frontmatterSchema: JsonSchema): KbTool[] {
     updateFieldsTool(exposed),
     updateBlocksTool(),
     commentOnBlockTool(),
+    placeCaretTool(),
     waitForChangesTool(),
   ]
 }

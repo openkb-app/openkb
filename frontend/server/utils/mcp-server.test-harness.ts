@@ -95,6 +95,7 @@ export const SESSION_TOOLS = [
   'comment_on_block',
   'get_page_export',
   'get_page_for_editing',
+  'place_caret',
   'update_blocks',
   'update_fields',
   'wait_for_changes',

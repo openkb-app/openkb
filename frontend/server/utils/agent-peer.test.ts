@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, onTestFinished } from 'vitest'
 import * as Y from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
-import { initProseMirrorDoc, prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
+import { initProseMirrorDoc, prosemirrorJSONToYDoc, relativePositionToAbsolutePosition } from '@tiptap/y-tiptap'
 import { editorSchema } from '#shared/editor/schema'
 import { serializeYDoc } from './commit'
 import { agentAwarenessUser } from './agent-awareness'
@@ -16,6 +16,8 @@ import {
   UnanchoredBlockError,
   UnchainedBlockError,
   UnknownBlockError,
+  CaretRefusedError,
+  placedCursor,
   UnknownThreadError,
   UnlistedFileError,
   isAgentOrigin,
@@ -39,7 +41,7 @@ import { readBlockMeta } from '#shared/page-blocks'
 import { liveFileLists, liveFileNames, liveHiddenFiles, setFileHidden, setPageFiles } from '#shared/utils/page-files'
 import { seedFiles } from './commit-files'
 import { commentsRoot, messageKey, readThreads, recordCommentMessage } from '#shared/block-comments'
-import { collabColor } from '#shared/utils/presence'
+import { collabColor, type PeerCursor } from '#shared/utils/presence'
 
 /** Runs while the stale check renders its snapshot: a peer edit landing mid-render. */
 const render = vi.hoisted(() => ({ during: undefined as (() => void) | undefined }))
@@ -119,6 +121,18 @@ function hostFor(doc: Y.Doc, options: { live?: boolean, websocketPeers?: number 
   } as unknown as AgentPeerHost
 
   return { host, document, disconnect }
+}
+
+/** The top-level block a peer's published caret stands in, or null. */
+function caretBlockOf(doc: Y.Doc & { awareness: Awareness }, clientId: number): string | null {
+  const cursor = doc.awareness.getStates().get(clientId)?.cursor as PeerCursor | undefined
+  if (!cursor) return null
+  const head = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(cursor.head), doc)
+  let type: Y.AbstractType<unknown> | null = head?.type ?? null
+  while (type && type.parent !== doc.getXmlFragment('default')) {
+    type = type.parent as Y.AbstractType<unknown> | null
+  }
+  return type instanceof Y.XmlElement ? (type.getAttribute('id') ?? null) : null
 }
 
 const noTimers = {
@@ -949,7 +963,7 @@ describe('openAgentSession', () => {
     expect(document.awareness.getStates().has(session.clientId)).toBe(false)
   })
 
-  it('reports a replaced block that holds what it held before as unchanged, and claims nothing', async () => {
+  it('reports a replaced block that holds what it held before as unchanged, and shows no caret', async () => {
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first']]))
     const session = await openAgentSession(host, 1, ACTOR, noTimers)
     const version = await versionOf(document, 'b-1')
@@ -959,7 +973,7 @@ describe('openAgentSession', () => {
 
     expect(expected).toEqual({ fields: [], blocks: {}, written: {}, unchanged: ['b-1'], removed: [] })
     expect(unexpected).toEqual({ fields: [], blocks: {}, written: {}, unchanged: ['b-1'], removed: [] })
-    expect(document.awareness.getStates().get(session.clientId)).not.toHaveProperty('claim')
+    expect(document.awareness.getStates().get(session.clientId)).not.toHaveProperty('cursor')
   })
 
   it('tells the changed blocks of a write from the unchanged ones', async () => {
@@ -995,17 +1009,17 @@ describe('openAgentSession', () => {
     expect(result.blocks).toHaveProperty('b-1')
   })
 
-  it('keeps the claim of the write before when a write changes nothing', async () => {
+  it('keeps the caret of the write before when a write changes nothing', async () => {
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first'], ['b-2', 'second']]))
     const session = await openAgentSession(host, 1, ACTOR, noTimers)
 
     await session.apply({ blocks: [{ id: 'b-1', markdown: 'rewritten' }] })
     await session.apply({ blocks: [{ id: 'b-2', markdown: 'second' }] })
 
-    expect(document.awareness.getStates().get(session.clientId)?.claim).toEqual({ blocks: ['b-1'] })
+    expect(caretBlockOf(document, session.clientId)).toBe('b-1')
   })
 
-  it('keeps the claim of the write before when a write only removes blocks', async () => {
+  it('keeps the caret of the write before when a write only removes blocks', async () => {
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first'], ['b-2', 'second']]))
     const session = await openAgentSession(host, 1, ACTOR, noTimers)
 
@@ -1013,69 +1027,161 @@ describe('openAgentSession', () => {
     const result = await session.apply({ blocks: [{ id: 'b-2', markdown: '' }] })
 
     expect(result.removed).toEqual(['b-2'])
-    expect(document.awareness.getStates().get(session.clientId)?.claim).toEqual({ blocks: ['b-1'] })
+    expect(caretBlockOf(document, session.clientId)).toBe('b-1')
   })
 
-  it('drops a removed block from the claim, and the claim once no block is left', async () => {
+  it('places its caret at the end of the last block it wrote, until it leaves', async () => {
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first'], ['b-2', 'second'], ['b-3', 'third']]))
     const session = await openAgentSession(host, 1, ACTOR, noTimers)
 
-    await session.apply({ blocks: [{ id: 'b-1', markdown: 'one' }, { id: 'b-2', markdown: 'two' }] })
-    await session.apply({ blocks: [{ id: 'b-1', markdown: '' }] })
-    expect(document.awareness.getStates().get(session.clientId)?.claim).toEqual({ blocks: ['b-2'] })
-
-    await session.apply({ blocks: [{ id: 'b-2', markdown: '' }] })
-    expect(document.awareness.getStates().get(session.clientId)).not.toHaveProperty('claim')
-  })
-
-  it('claims the blocks it wrote, so a watching human sees where it worked', async () => {
-    const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first']]))
-    const session = await openAgentSession(host, 1, ACTOR, noTimers)
-
-    await session.apply({ blocks: [{ id: 'b-1', markdown: 'rewritten' }] })
+    await session.apply({ blocks: [{ id: 'b-1', markdown: 'one' }, { id: 'b-2', markdown: 'two **bold**' }] })
 
     expect(document.awareness.getStates().get(session.clientId)).toEqual({
       user: { name: 'fago', color: collabColor(7), uid: 7, via: 'Claude' },
-      claim: { blocks: ['b-1'] },
+      cursor: expect.anything(),
     })
+    const cursor = document.awareness.getStates().get(session.clientId)?.cursor as PeerCursor
+    expect(cursor.head).toEqual(cursor.anchor)
+    const head = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(cursor.head), document)
+    const block = document.getXmlFragment('default').get(1) as Y.XmlElement
+    expect(block.getAttribute('id')).toBe('b-2')
+    const text = block.get(block.length - 1) as Y.XmlText
+    expect(head?.type).toBe(text)
+    expect(head?.index).toBe(text.length)
+
+    await session.leave()
+    expect(document.awareness.getStates().has(session.clientId)).toBe(false)
   })
 
-  it('drops the claim once the write has stood for the hold, keeping its presence', async () => {
+  it('places its caret after an inline atom that ends the block', () => {
+    const doc = prosemirrorJSONToYDoc(editorSchema, {
+      type: 'doc',
+      content: [{ type: 'paragraph', attrs: { id: 'b-1' }, content: [{ type: 'text', text: 'line' }, { type: 'hardBreak' }] }],
+    } as never, 'default')
+
+    const cursor = placedCursor(doc, 'b-1')
+
+    const block = doc.getXmlFragment('default').get(0) as Y.XmlElement
+    const head = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(cursor.head), doc)
+    expect(head?.type).toBe(block)
+    expect(head?.index).toBe(block.length)
+    const { doc: pm, mapping } = initProseMirrorDoc(doc.getXmlFragment('default'), editorSchema)
+    // After "line" and the break: the end of the paragraph's content.
+    expect(relativePositionToAbsolutePosition(doc, doc.getXmlFragment('default'), Y.createRelativePositionFromJSON(cursor.head), mapping))
+      .toBe(pm.child(0).nodeSize - 1)
+  })
+
+  it('shows no caret once a write removes the block it stood in', async () => {
+    const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first'], ['b-2', 'second']]))
+    const session = await openAgentSession(host, 1, ACTOR, noTimers)
+
+    await session.apply({ blocks: [{ id: 'b-2', markdown: 'rewritten' }] })
+    await session.apply({ blocks: [{ id: 'b-2', markdown: '' }] })
+
+    const cursor = document.awareness.getStates().get(session.clientId)?.cursor as PeerCursor
+    expect(Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(cursor.head), document)).toBeNull()
+  })
+
+  it('withdraws the caret 20 s after the write, keeping its presence', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    onTestFinished(() => vi.useRealTimers())
+    onTestFinished(() => { vi.useRealTimers() })
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first']]))
     const session = await openAgentSession(host, 1, ACTOR)
 
     await session.apply({ blocks: [{ id: 'b-1', markdown: 'rewritten' }] })
-    vi.advanceTimersByTime(4_999)
-    expect(document.awareness.getStates().get(session.clientId)?.claim).toEqual({ blocks: ['b-1'] })
+    vi.advanceTimersByTime(19_999)
+    expect(caretBlockOf(document, session.clientId)).toBe('b-1')
 
     vi.advanceTimersByTime(1)
     expect(document.awareness.getStates().get(session.clientId)).toEqual({ user: agentAwarenessUser(ACTOR) })
   })
 
-  it('a second write restarts the hold on the blocks it touched', async () => {
+  it('a second write moves the caret and restarts the 20 s', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    onTestFinished(() => vi.useRealTimers())
+    onTestFinished(() => { vi.useRealTimers() })
     const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first'], ['b-2', 'second']]))
     const session = await openAgentSession(host, 1, ACTOR)
 
     await session.apply({ blocks: [{ id: 'b-1', markdown: 'rewritten' }] })
-    vi.advanceTimersByTime(4_000)
+    vi.advanceTimersByTime(15_000)
     await session.apply({ blocks: [{ id: 'b-2', markdown: 'rewritten too' }] })
-    vi.advanceTimersByTime(4_000)
+    vi.advanceTimersByTime(15_000)
+    expect(caretBlockOf(document, session.clientId)).toBe('b-2')
 
-    expect(document.awareness.getStates().get(session.clientId)?.claim).toEqual({ blocks: ['b-2'] })
+    vi.advanceTimersByTime(5_000)
+    expect(document.awareness.getStates().get(session.clientId)).not.toHaveProperty('cursor')
   })
 
-  it('releaseClaim drops the claim at once', async () => {
-    const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first']]))
-    const session = await openAgentSession(host, 1, ACTOR, noTimers)
+  it('a placed caret shows like a written one, and restarts the 20 s', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    onTestFinished(() => { vi.useRealTimers() })
+    const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first'], ['b-2', 'second']]))
+    const session = await openAgentSession(host, 1, ACTOR)
 
     await session.apply({ blocks: [{ id: 'b-1', markdown: 'rewritten' }] })
-    session.releaseClaim()
+    vi.advanceTimersByTime(15_000)
+    session.placeCaret(placedCursor(document, 'b-2'))
+    vi.advanceTimersByTime(15_000)
+    expect(caretBlockOf(document, session.clientId)).toBe('b-2')
 
-    expect(document.awareness.getStates().get(session.clientId)).toEqual({ user: agentAwarenessUser(ACTOR) })
+    vi.advanceTimersByTime(5_000)
+    expect(document.awareness.getStates().get(session.clientId)).not.toHaveProperty('cursor')
+  })
+
+  it('publishes nothing when a caret hold ends after the session left', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    onTestFinished(() => { vi.useRealTimers() })
+    const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first']]))
+    const session = await openAgentSession(host, 1, ACTOR)
+    await session.apply({ blocks: [{ id: 'b-1', markdown: 'rewritten' }] })
+    await session.leave()
+
+    vi.advanceTimersByTime(20_000)
+
+    expect(document.awareness.getStates().has(session.clientId)).toBe(false)
+  })
+
+  it('refuses a caret once the session has left', async () => {
+    const { host, document } = hostFor(docWithIdentifiedBlocks([['b-1', 'first']]))
+    const session = await openAgentSession(host, 1, ACTOR, noTimers)
+    const cursor = placedCursor(document, 'b-1')
+    await session.leave()
+
+    expect(() => session.placeCaret(cursor)).toThrow(expect.objectContaining({ statusCode: 409 }))
+    expect(document.awareness.getStates().has(session.clientId)).toBe(false)
+  })
+
+  it('places a caret on a quote as a selection over it, and refuses one the block lacks', () => {
+    const doc = docWithIdentifiedBlocks([['b-1', 'one two one']])
+
+    const cursor = placedCursor(doc, 'b-1', 'one', 2)
+    const at = (json: unknown) => Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(json), doc)!.index
+    expect([at(cursor.anchor), at(cursor.head)]).toEqual([8, 11])
+
+    expect(() => placedCursor(doc, 'b-1', 'three')).toThrow(CaretRefusedError)
+    expect(() => placedCursor(doc, 'b-9')).toThrow(UnknownBlockError)
+  })
+
+  it('selects a quote that follows a mention, not text shifted by the mention', () => {
+    const doc = prosemirrorJSONToYDoc(editorSchema, {
+      type: 'doc',
+      content: [{
+        type: 'paragraph',
+        attrs: { id: 'b-1' },
+        content: [
+          { type: 'text', text: 'Hi ' },
+          { type: 'mention', attrs: { id: '4', label: 'ann' } },
+          { type: 'text', text: ' and Bob' },
+        ],
+      }],
+    } as never, 'default')
+
+    const cursor = placedCursor(doc, 'b-1', 'Bob')
+
+    const fragment = doc.getXmlFragment('default')
+    const { doc: pm, mapping } = initProseMirrorDoc(fragment, editorSchema)
+    const at = (json: unknown) => relativePositionToAbsolutePosition(doc, fragment, Y.createRelativePositionFromJSON(json), mapping)!
+    expect(pm.textBetween(at(cursor.anchor), at(cursor.head))).toBe('Bob')
   })
 
   it('leave is idempotent — a second call does not disconnect twice', async () => {

@@ -170,7 +170,7 @@ describe('MCP server', () => {
     const { client } = await connect()
     const { tools } = await client.listTools()
     expect(tools.map(t => t.name).sort())
-      .toEqual(['commentOnBlock', 'getPageExport', 'getPageForEditing', 'updateBlocks', 'updateFields', 'waitForChanges'])
+      .toEqual(['commentOnBlock', 'getPageExport', 'getPageForEditing', 'placeCaret', 'updateBlocks', 'updateFields', 'waitForChanges'])
   })
 
   it('leaves out and refuses a session tool Drupal does not enable', async () => {

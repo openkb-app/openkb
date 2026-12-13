@@ -1,5 +1,7 @@
+import type { H3Event } from 'h3'
 import { getKbPage, type KbPage } from '../kb-read'
-import { peopleInPage } from '../agent-write'
+import { joinWriteSession, peopleInPage } from '../agent-write'
+import type { WriteSubject } from '../session-router'
 import { PEOPLE_SCHEMA, toProjectionSchema } from './schemas'
 import { fetchAccountNames } from '../account-names'
 import { nameThreadCurrently, projectThreads, threadAccountUids, THREAD_SCHEMA } from './comment-threads'
@@ -12,6 +14,9 @@ import { answered, refused, type JsonSchema, type KbTool } from './types'
  * (`server/utils/kb-read.ts`), so an agent sees exactly what that endpoint
  * serves, plus the moderation standing the editor chrome renders from. The
  * published page is Drupal's own `tool_api__get_page` (ADR 0009).
+ *
+ * When somebody has the page open, an editor's read puts the agent in its
+ * session, so people there see its avatar before it writes.
  */
 export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
   return {
@@ -200,7 +205,10 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
       const threads = comments
         ? projectThreads(comments.map(thread => nameThreadCurrently(thread, names)), args.includeResolved === true)
         : undefined
-      const people = await peopleInPage(event, { nid, name: path })
+      const subject = { nid, name: path }
+      const people = await peopleInPage(event, subject)
+      // Only a page somebody has open gets the agent's avatar.
+      if (people?.length) await enterPageAsPeer(event, subject)
       return answered(page.markdown, {
         ...rest,
         parent: parent ?? { path: '', nid: 0 },
@@ -208,5 +216,21 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
         ...(people ? { people } : {}),
       })
     },
+  }
+}
+
+/**
+ * Joins the page's session as a peer without a caret.
+ *
+ * A join that fails leaves the read as it is: the agent's presence is a hint
+ * to people in the page, not part of the answer.
+ */
+async function enterPageAsPeer(event: H3Event, subject: WriteSubject): Promise<void> {
+  try {
+    const { keepAlive } = await joinWriteSession(event, subject)
+    keepAlive()()
+  }
+  catch (err) {
+    console.warn('[mcp] getPageForEditing could not join the session:', (err as Error).message)
   }
 }

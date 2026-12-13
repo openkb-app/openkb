@@ -149,6 +149,13 @@ describe('authorizeAgentSession', () => {
 /** The id the fixture document's only block carries — what a block op names. */
 const SEED_BLOCK = 'b-seed'
 
+/** A caret after the first character of the seed block, as awareness carries it. */
+function caretInSeed(doc: Y.Doc): { anchor: unknown, head: unknown } {
+  const block = doc.getXmlFragment('default').get(0) as Y.XmlElement
+  const position = Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(block.get(0) as Y.XmlText, 1))
+  return { anchor: position, head: position }
+}
+
 function docWith(text: string): Y.Doc & { awareness: Awareness, getConnections: () => unknown[] } {
   const doc = prosemirrorJSONToYDoc(editorSchema, {
     type: 'doc',
@@ -270,7 +277,7 @@ describe('routeAgentEdit', () => {
   })
 
   it('answers who else is in the page, and where, leaving the writer out', async () => {
-    publishAwareness(doc as never, presenceCarrier(201), 201, { user: { name: 'editor1', uid: 4 }, claim: { blocks: [SEED_BLOCK] } }, null)
+    publishAwareness(doc as never, presenceCarrier(201), 201, { user: { name: 'editor1', uid: 4 }, cursor: caretInSeed(doc) }, null)
 
     const result = await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'a description' } })
 
@@ -397,17 +404,10 @@ describe('routeAgentEdit', () => {
     expect(checkpoint).not.toHaveBeenCalled()
   })
 
-  it('publishes the blocks it wrote as its own presence, for as long as it stays', async () => {
+  it('publishes a caret where it wrote as its own presence', async () => {
     await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { blocks: [{ id: SEED_BLOCK, markdown: 'after' }] })
-    const states = [...doc.awareness.getStates().values()] as Array<{ claim?: { blocks: string[] } }>
-    expect(states.filter(state => state.claim)).toEqual([
-      expect.objectContaining({ claim: { blocks: [SEED_BLOCK] } }),
-    ])
-
-    // A write that names no block says nothing about where the agent is.
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { description: 'x' } })
-    const after = [...doc.awareness.getStates().values()] as Array<{ claim?: unknown }>
-    expect(after.filter(state => state.claim)).toEqual([])
+    const states = [...doc.awareness.getStates().values()] as Array<{ cursor?: unknown }>
+    expect(states.filter(state => state.cursor)).toHaveLength(1)
   })
 
   it('persists once, when the session lapses and nobody else will', async () => {
@@ -596,7 +596,7 @@ describe('peopleVisibleTo', () => {
   /** A live document with editor1 in the seed block. */
   function liveDoc() {
     const doc = docWith('live')
-    publishAwareness(doc as never, presenceCarrier(301), 301, { user: { name: 'editor1', uid: 4 }, claim: { blocks: [SEED_BLOCK] } }, null)
+    publishAwareness(doc as never, presenceCarrier(301), 301, { user: { name: 'editor1', uid: 4 }, cursor: caretInSeed(doc) }, null)
     return doc
   }
 

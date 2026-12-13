@@ -4,11 +4,12 @@ import type { PageFileKey } from '#shared/utils/files'
 import { filesBaseline } from './commit-files'
 import * as Y from 'yjs'
 import { removeAwarenessStates } from 'y-protocols/awareness'
-import { initProseMirrorDoc, updateYFragment } from '@tiptap/y-tiptap'
+import { absolutePositionToRelativePosition, initProseMirrorDoc, updateYFragment } from '@tiptap/y-tiptap'
 import { Node as ProseNode } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/core'
 import type { Hocuspocus } from '@hocuspocus/server'
 import { editorSchema } from '#shared/editor/schema'
+import { contentOffsetOf } from '#shared/editor/content-offset'
 import { parseMarkdownToJson } from '#shared/comark/markdown-engine'
 import { mintAuthoredIds } from './agent-block-ids'
 import { blockIdOf, isIdBearing } from '#shared/page-blocks'
@@ -25,7 +26,7 @@ import {
 import { blockSegmentsOfDoc, blockVersion } from './block-versions'
 import { textChanged } from './comark-render'
 import { blockAnchor, mintCommentId, quoteAnchor, readThreads, recordCommentMessage, type CommentAnchor, type CommentMessage, type CommentThread } from '#shared/block-comments'
-import type { AgentPeerState } from '#shared/utils/presence'
+import type { AgentPeerState, PeerCursor } from '#shared/utils/presence'
 import type { ProseMirrorJSON } from './commit'
 import type { AttributionPeer } from './collab-attribution'
 
@@ -110,11 +111,10 @@ function seatOf(actor: AgentActor): AttributionPeer | null {
 const PRESENCE_REFRESH_MS = 10_000
 
 /**
- * How long a write's blocks stay marked "editing" after it lands. Long enough
- * for a person in the page to see where the agent worked; once it is over the
- * block reads as ready for review.
+ * How long the agent's caret stays after its last write. Long enough for a
+ * person in the page to see where the agent worked.
  */
-const CLAIM_HOLD_MS = 5_000
+const CARET_HOLD_MS = 20_000
 
 /** What a write onto a session that already left the document is told. */
 const SESSION_CLOSED = 'The editing session closed before this write reached it. Send it again.'
@@ -556,14 +556,6 @@ export function refuseStaleBlocks(segments: Map<string, string>, ops: BlockOp[])
   if (conflicts.length > 0) throw new StaleBlockError(conflicts)
 }
 
-/** Whether a write changed nothing at all: no field, block or comment. */
-function changedNothing(result: AgentOpsResult): boolean {
-  return result.fields.length === 0
-    && Object.keys(result.blocks).length === 0
-    && result.removed.length === 0
-    && !result.comment
-}
-
 const DOCUMENT_MOVED = 'The page kept changing while this write was checked against it. Send it again.'
 
 /** Snapshots the stale check takes before it gives up on a busy document. */
@@ -807,6 +799,73 @@ export interface WrittenBlock {
   textChanged: boolean
 }
 
+/**
+ * A caret at the end of block `id`: after its deepest last text or inline atom.
+ *
+ * @return
+ *   Null when the document holds no top-level block `id`.
+ */
+function blockEndCursor(doc: Y.Doc, id: string): PeerCursor | null {
+  const block = doc.getXmlFragment('default').toArray()
+    .find(node => node instanceof Y.XmlElement && node.getAttribute('id') === id)
+  if (!(block instanceof Y.XmlElement)) return null
+  let type: Y.XmlElement | Y.XmlText = block
+  while (type instanceof Y.XmlElement) {
+    const last = type.get(type.length - 1)
+    if (!(last instanceof Y.XmlElement) && !(last instanceof Y.XmlText)) break
+    // An inline atom (image, hard break) holds no position: stay after it.
+    if (last instanceof Y.XmlElement && last.length === 0) break
+    type = last
+  }
+  const end = Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(type, type.length, -1))
+  return { anchor: end, head: end }
+}
+
+/** Raised when a caret names a quote its block does not hold. */
+export class CaretRefusedError extends Error {
+  /**
+   * @param message Why the caret was refused, phrased for the agent.
+   */
+  constructor(message: string) {
+    super(message)
+    this.name = 'CaretRefusedError'
+  }
+}
+
+/**
+ * A caret on block `id`: at its end, or as a selection over the
+ * `occurrence`-th place `quote` occurs in its text.
+ *
+ * @throws {UnknownBlockError}
+ *   When the document holds no top-level block `id`.
+ * @throws {CaretRefusedError}
+ *   When the block's text does not hold the quote that often.
+ */
+export function placedCursor(doc: Y.Doc, id: string, quote?: string, occurrence = 1): PeerCursor {
+  const end = blockEndCursor(doc, id)
+  if (!end) throw new UnknownBlockError(id)
+  if (quote === undefined) return end
+  const fragment = doc.getXmlFragment('default')
+  const { doc: pm, mapping } = initProseMirrorDoc(fragment, editorSchema)
+  let blockPos = -1
+  pm.forEach((node, offset) => {
+    if (blockPos === -1 && blockIdOf(node) === id) blockPos = offset
+  })
+  const block = pm.nodeAt(blockPos)!
+  const anchor = quoteAnchor(block.textContent, quote, occurrence)
+  if (!anchor) {
+    const which = occurrence > 1 ? ` ${occurrence} times` : ''
+    throw new CaretRefusedError(`Block "${id}" does not contain the quote${which}; no caret was placed. `
+      + 'Quote the text as it reads, without markdown syntax, from a fresh getPageForEditing.')
+  }
+  const toRelative = (contentOffset: number) =>
+    Y.relativePositionToJSON(absolutePositionToRelativePosition(blockPos + 1 + contentOffset, fragment, mapping))
+  return {
+    anchor: toRelative(contentOffsetOf(block, anchor.from, 1)),
+    head: toRelative(contentOffsetOf(block, anchor.to, -1)),
+  }
+}
+
 /** What an agent session did. */
 export interface AgentOpsResult {
   /** Field keys whose value the session actually changed. */
@@ -903,8 +962,8 @@ export interface AgentSession {
    * `foreignFiles`: added files the writer does not own, see {@link withholdForeignFiles}.
    */
   apply: (ops: AgentOps, foreignFiles?: string[]) => Promise<AgentOpsResult>
-  /** Drop the "editing" claim on the blocks last written; presence stays. */
-  releaseClaim: () => void
+  /** Shows the caret at `cursor` for {@link CARET_HOLD_MS}; a 409 once the session has left. */
+  placeCaret: (cursor: PeerCursor) => void
   /** Withdraw presence and close the direct connection. */
   leave: () => Promise<void>
 }
@@ -955,8 +1014,7 @@ export async function openAgentSession(
   const origin: AgentOrigin = { agent: true, label, clientId, seat: seatOf(actor) }
 
   const carrier = presenceCarrier(clientId)
-  // Mutable so the refresh timer republishes the CURRENT state: a closure over
-  // the initial one would wipe the claim on the next tick.
+  // Mutable so the refresh timer republishes the CURRENT state, caret included.
   let state: AgentPeerState = { user }
   const publish = () => publishAwareness(document, carrier, clientId, state, origin)
   publish()
@@ -965,25 +1023,20 @@ export async function openAgentSession(
   const refresh = setTimer(publish, options.refreshMs ?? PRESENCE_REFRESH_MS)
 
   let left = false
-  let claimHold: ReturnType<typeof setInterval> | undefined
-  const releaseClaim = () => {
-    if (claimHold !== undefined) clearTimer(claimHold)
-    if (!state.claim || left) return
+  let caretHold: ReturnType<typeof setInterval> | undefined
+  /** Withdraws the caret; presence stays. */
+  const removeCaret = () => {
+    if (caretHold !== undefined) clearTimer(caretHold)
+    if (left) return
     state = { user }
     publish()
   }
-
-  /** Drops removed blocks from the claim; clears the claim when none is left. */
-  const dropRemovedBlocksFromClaim = (removed: string[]) => {
-    const claimedBefore = state.claim?.blocks ?? []
-    const kept = claimedBefore.filter(id => !removed.includes(id))
-    if (kept.length === claimedBefore.length) return
-    if (kept.length === 0) {
-      releaseClaim()
-      return
-    }
-    state = { user, claim: { blocks: kept } }
+  /** Shows the caret at `cursor` and restarts its hold. */
+  const showCaret = (cursor: PeerCursor) => {
+    if (caretHold !== undefined) clearTimer(caretHold)
+    state = { user, cursor }
     publish()
+    caretHold = setTimer(removeCaret, CARET_HOLD_MS)
   }
 
   const humanPeers = () => humanPeersOf(connection.document as unknown as AwareDoc)
@@ -997,7 +1050,7 @@ export async function openAgentSession(
     humanPeers,
 
     /**
-     * Writes `ops` into the document as this peer and claims the blocks it changed.
+     * Writes `ops` into the document as this peer and shows its caret at the end of the last op's block.
      *
      * One transaction on the document itself, tagged with {@link AgentOrigin},
      * so observers see the agent as the write's origin.
@@ -1050,30 +1103,24 @@ export async function openAgentSession(
           delete result.written[id]
         }
       }
-      // A write that changed nothing leaves the claim of the write before it.
-      if (left || changedNothing(result)) return result
-      // The changed blocks, published as "somebody is working here" for
-      // {@link CLAIM_HOLD_MS}. Removal-only block ops keep the claim before, less
-      // what they removed; a write naming no block clears it.
-      const claimed = Object.keys(result.blocks)
-      if (claimed.length === 0 && ops.blocks?.length) {
-        dropRemovedBlocksFromClaim(result.removed)
-        return result
-      }
-      if (claimHold !== undefined) clearTimer(claimHold)
-      state = claimed.length > 0 ? { user, claim: { blocks: claimed } } : { user }
-      publish()
-      if (claimed.length > 0) claimHold = setTimer(releaseClaim, CLAIM_HOLD_MS)
+      // Only a write that changed a block moves the caret, to the last op's block.
+      const changedBlocks = Object.keys(result.blocks)
+      if (left || changedBlocks.length === 0) return result
+      const cursor = blockEndCursor(document, changedBlocks.at(-1)!)
+      if (cursor) showCaret(cursor)
       return result
     },
 
-    releaseClaim,
+    placeCaret(cursor: PeerCursor): void {
+      if (left) throw createError({ statusCode: 409, statusMessage: SESSION_CLOSED })
+      showCaret(cursor)
+    },
 
     async leave(): Promise<void> {
       if (left) return
       left = true
       clearTimer(refresh)
-      if (claimHold !== undefined) clearTimer(claimHold)
+      if (caretHold !== undefined) clearTimer(caretHold)
       // Withdraw presence before the connection goes: peers see the bot leave
       // rather than a state that lingers until the outdated-timeout.
       removeAwarenessStates(document.awareness, [clientId], origin)

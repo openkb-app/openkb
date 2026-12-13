@@ -221,22 +221,18 @@ function blockAtPosition(pm: PMNode, pos: number): string | null {
 interface PeerState {
   user?: AwarenessUser
   cursor?: { anchor?: unknown }
-  claim?: { blocks?: string[] }
 }
 
 /** The document as ProseMirror, plus the Y↔PM mapping caret positions need. */
 type DocView = { pm: PMNode, mapping: ReturnType<typeof initProseMirrorDoc>['mapping'] }
 
 /**
- * Where a peer is working.
+ * Where a peer is working: the block its caret is in.
  *
- * A browser peer publishes a Y.js relative position, so its block is resolved
- * against the document as it stands now. An agent has no caret and publishes
- * the blocks its last write touched; the first of them is where it is.
+ * The caret is a Y.js relative position, so its block is resolved against the
+ * document as it stands now.
  */
 function blockOfState(doc: Y.Doc, view: DocViewCache, state: PeerState): string | null {
-  const claimed = state.claim?.blocks?.[0]
-  if (claimed) return claimed
   const anchor = state.cursor?.anchor
   if (!anchor) return null
   try {
