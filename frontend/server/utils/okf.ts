@@ -37,6 +37,8 @@ import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 export interface OkfPageRef {
   title: string
   path: string
+  /** The UUID of the page's space. */
+  space?: string
 }
 
 /** A file as the resolvers answer it. */
@@ -54,7 +56,7 @@ export interface OkfResolvers {
   /** Files the reader may download, by UUID. */
   files: (uuids: string[]) => Promise<Record<string, OkfFileRef>>
   /** The link target of a page, or of one block of it, in the body. */
-  href: (page: { nid: number, path: string }, block: string | null) => string
+  href: (page: { nid: number, path: string, space?: string }, block: string | null) => string
   /** The target a Markdown link is written with; absent: as stored. */
   link?: (href: string) => string
   /** The origin a `sources` entry's absolute URL starts with. */
@@ -239,7 +241,7 @@ function resolveDocLink(props: ComarkProps, children: ComarkNode[], ctx: Resolve
   const target = docLinkTarget(props)
   const page = target ? ctx.pages[target.nid] : undefined
   if (!target || !page) return [DOC_LINK_TAG, props, ...children]
-  const href = withoutBackslashes(ctx.href({ nid: target.nid, path: page.path }, target.block))
+  const href = withoutBackslashes(ctx.href({ nid: target.nid, path: page.path, space: page.space }, target.block))
   if (collectText(children).trim() !== '') return [DOC_LINK_TAG, { ...props, href }, ...children]
   const title = withoutBackslashes(page.title)
   return [DOC_LINK_TAG, { ...props, href, title }, title]
@@ -251,7 +253,7 @@ function resolvedAttributes(tag: string, props: ComarkProps, ctx: ResolveContext
   const cited = tag === CITATION_TAG ? citeTarget(props) : null
   const citedPage = cited?.kind === 'doc' ? ctx.pages[cited.nid] : undefined
   if (cited?.kind === 'doc' && citedPage) {
-    added.href = withoutBackslashes(ctx.href({ nid: cited.nid, path: citedPage.path }, cited.block))
+    added.href = withoutBackslashes(ctx.href({ nid: cited.nid, path: citedPage.path, space: citedPage.space }, cited.block))
     added.title = withoutBackslashes(citedPage.title)
   }
   if (tag === 'mention') {

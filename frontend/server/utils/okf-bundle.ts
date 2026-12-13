@@ -2,7 +2,8 @@
  * A space or a page subtree as an OKF v0.3 bundle (§3, §8): a directory of
  * concept documents, zipped.
  *
- * - Files mirror the site: a page is at its site path, `<space>/<slug>.md`.
+ * - Files mirror the site: a page is at its site path, `<space>/<slug>.md`,
+ *   under the slug of its space whatever its alias prefix ({@link okfPageFile}).
  *   A single `.okf.md` has the same path, so it links the same way.
  * - The bundle root is the space folder; its `index.md` carries the bundle
  *   metadata (§8.1) and the page tree.
@@ -12,6 +13,7 @@
  *   at their path below Drupal's private-file folder.
  */
 import { posix } from 'node:path'
+import { decode } from 'ufo'
 import { stringify as stringifyYaml } from 'yaml'
 import { strToU8, zipSync, type Zippable } from 'fflate'
 import type { KbNavNode } from '#shared/utils/kb-outline'
@@ -39,6 +41,19 @@ export interface OkfBundlePage {
   path: string
   title: string
   children: OkfBundlePage[]
+}
+
+/**
+ * The spaces an OKF export files pages under.
+ *
+ * A page with a known space is filed under its slug; any other page at its
+ * site path.
+ */
+export interface OkfFiling {
+  /** The slug of every space the reader may read, by space UUID. */
+  spaces: Map<string, string>
+  /** The space slug of the pages of the exported page's space, by decoded path. */
+  pages: Map<string, string>
 }
 
 /** What the bundle-root `index.md` carries. */
@@ -85,14 +100,20 @@ export function findPage(pages: OkfBundlePage[], path: string): OkfBundlePage | 
 /**
  * The file of a page in an OKF export: its site path, as a file path.
  *
+ * - With `space`, the slug of the page's space: the space folder, then the
+ *   alias after its first segment. A one-segment alias goes below it. An
+ *   alias that starts with the slug keeps its path.
+ * - A percent-encoded path has the file of its decoded one.
  * - Every segment a safe file name: {@link pageFileSlug}.
  * - A reserved last segment gets `-page`: `index` and `log` (§3.1), and a
  *   name that is one of them plus `-page`, so that no two pages share a file.
  * - A top-level page `files` gets `-page` the same way, with its subpages:
  *   `files/` holds the assets.
  */
-export function okfPageFile(path: string): string {
-  const segments = path.split('/').filter(Boolean).map(pageFileSlug)
+export function okfPageFile(path: string, space?: string): string {
+  const site = decode(path).split('/').filter(Boolean)
+  const filed = space === undefined ? site : [space, ...site.slice(site.length > 1 ? 1 : 0)]
+  const segments = filed.map(pageFileSlug)
   const topLevel = segments[1]
   if (topLevel !== undefined && RESERVED_TOP_LEVEL_NAME.test(topLevel)) {
     segments[1] = `${topLevel}-page`
@@ -117,14 +138,40 @@ export function bundleHref(from: string, to: string): string {
   return href.startsWith('.') ? href : `./${href}`
 }
 
+/** The file of a page in an export: by its space's UUID, else by its path. */
+export function okfFiledPageFile(filing: OkfFiling, page: { path: string, space?: string }): string {
+  const space = page.space ? filing.spaces.get(page.space) : filing.pages.get(decode(page.path))
+  return okfPageFile(page.path, space)
+}
+
+/**
+ * Two pages that share a file, with the file; null when each page has its own.
+ *
+ * - `files` maps each page path to its file.
+ * - Case is ignored: macOS and Windows file systems ignore it.
+ */
+export function okfSharedPageFile(files: Map<string, string>): { pages: [string, string], file: string } | null {
+  const pageOfFile = new Map<string, string>()
+  for (const [path, file] of files) {
+    const key = file.toLowerCase()
+    const other = pageOfFile.get(key)
+    if (other !== undefined) {
+      return { pages: [other, path], file }
+    }
+    pageOfFile.set(key, path)
+  }
+  return null
+}
+
 /** The link target of a page, from the export file `from`. */
-export function okfPageHref(from: string): (page: { path: string }) => string {
-  return page => bundleHref(from, okfPageFile(page.path))
+export function okfPageHref(from: string, filing: OkfFiling): (page: { path: string, space?: string }) => string {
+  return page => bundleHref(from, okfFiledPageFile(filing, page))
 }
 
 /**
  * Rewrites the target of a Markdown link in the export file `from`.
  *
+ * - A page of `filing.pages`: relative to its file.
  * - A path of a space, or the site's own URL of one: relative to its file.
  *   `/<space>` is the space's `index.md`.
  * - Any other path of the site: an absolute URL.
@@ -134,8 +181,9 @@ export function okfPageHref(from: string): (page: { path: string }) => string {
 export function okfLinkHref(
   from: string,
   origin: string,
-  spaces: Set<string>,
+  filing: OkfFiling,
 ): (href: string) => string {
+  const slugs = new Set(filing.spaces.values())
   return (href) => {
     const local = sitePath(href, origin)
     if (local === null) {
@@ -145,10 +193,15 @@ export function okfLinkHref(
     const match = local.match(/^([^?#]*)(#.*)?$/)
     const path = match?.[1] ?? ''
     const segments = path.split('/').filter(Boolean)
-    if (!match || !spaces.has(segments[0] ?? '')) {
+    const pagePath = decode(`/${segments.join('/')}`)
+    const space = filing.pages.get(pagePath)
+    if (!match || (space === undefined && !slugs.has(segments[0] ?? ''))) {
       return origin + local
     }
-    const target = segments.length === 1 ? okfSpaceIndexFile(segments[0]!) : okfPageFile(path)
+    let target = okfPageFile(pagePath, space)
+    if (space === undefined && segments.length === 1) {
+      target = okfSpaceIndexFile(segments[0]!)
+    }
     const anchor = match[2] ?? ''
     const keptAnchor = anchor.startsWith(`#${BLOCK_ID_PREFIX}`) ? '' : anchor
     return bundleHref(from, target) + keptAnchor
@@ -176,6 +229,7 @@ function sitePath(href: string, origin: string): string | null {
  */
 export function bundleIndex(
   file: string,
+  space: string,
   pages: OkfBundlePage[],
   descriptions: Map<string, string>,
   meta: OkfBundleMeta,
@@ -186,23 +240,24 @@ export function bundleIndex(
     ...(meta.description ? { description: meta.description } : {}),
     [OKF_ORIGIN_KEY]: meta.origin,
   }, { defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN', lineWidth: 0 })
-  return `---\n${frontmatter}---\n\n# ${oneLine(meta.title)}\n\n${indexEntries(file, pages, '', descriptions).join('\n')}\n`
+  return `---\n${frontmatter}---\n\n# ${oneLine(meta.title)}\n\n${indexEntries(file, space, pages, '', descriptions).join('\n')}\n`
 }
 
 /** The index entries of a tree level and the levels below it (§8). */
 function indexEntries(
   file: string,
+  space: string,
   pages: OkfBundlePage[],
   indent: string,
   descriptions: Map<string, string>,
 ): string[] {
   return pages.flatMap((page) => {
-    const href = bundleHref(file, okfPageFile(page.path))
+    const href = bundleHref(file, okfPageFile(page.path, space))
     const description = descriptions.get(page.path)
     const entry = `${indent}* [${escapeLinkText(page.title)}](${encodeURI(href)})`
     return [
       description ? `${entry} - ${oneLine(description)}` : entry,
-      ...indexEntries(file, page.children, `${indent}  `, descriptions),
+      ...indexEntries(file, space, page.children, `${indent}  `, descriptions),
     ]
   })
 }

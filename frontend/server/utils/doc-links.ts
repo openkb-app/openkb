@@ -25,6 +25,9 @@ interface PageResource {
     path?: { alias?: string | null } | null
     field_kb_body?: { value?: string } | null
   }
+  relationships?: {
+    field_kb_space?: { data?: { id?: string } | null }
+  }
 }
 
 interface KbPageCollection extends JsonApiPage {
@@ -41,7 +44,7 @@ async function resolvePages<T>(
   auth: Record<string, string>,
   nids: number[],
   fields: string[],
-  build: (page: { title: string, path: string, body: string }) => T | Promise<T>,
+  build: (page: { title: string, path: string, body: string, space: string | null }) => T | Promise<T>,
 ): Promise<Record<number, T>> {
   if (nids.length === 0) return {}
 
@@ -65,7 +68,12 @@ async function resolvePages<T>(
         const title = node.attributes?.title
         const alias = node.attributes?.path?.alias
         if (typeof nid !== 'number' || !title || !alias) continue
-        resolved[nid] = await build({ title, path: alias, body: node.attributes?.field_kb_body?.value ?? '' })
+        resolved[nid] = await build({
+          title,
+          path: alias,
+          body: node.attributes?.field_kb_body?.value ?? '',
+          space: node.relationships?.field_kb_space?.data?.id ?? null,
+        })
       }
       path = page.data?.length ? jsonApiNextPath(page) : null
     }
@@ -86,8 +94,16 @@ export function resolveDocNids(
   return resolvePages(auth, nids, [], ({ title, path }) => ({ title, path }))
 }
 
+/** The same, plus the UUID of each page's space: an OKF export files a page under its space. */
+export function resolveDocNidsWithSpace(
+  auth: Record<string, string>,
+  nids: number[],
+): Promise<Record<number, ResolvedDoc & { space?: string }>> {
+  return resolvePages(auth, nids, ['field_kb_space'], ({ title, path, space }) => ({ title, path, space: space ?? undefined }))
+}
+
 /**
- * The same, plus each page's current block versions.
+ * The same as {@link resolveDocNids}, plus each page's current block versions.
  *
  * A citation names the version of the block it was made against, so what a
  * reader needs is that block's version now: equal is a live citation, different

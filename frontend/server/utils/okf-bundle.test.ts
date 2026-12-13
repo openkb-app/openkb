@@ -6,12 +6,15 @@ import {
   bundleIndex,
   encodedBundleHref,
   findPage,
+  okfFiledPageFile,
   okfLinkHref,
   okfPageFile,
   okfPageHref,
+  okfSharedPageFile,
   okfSpaceIndexFile,
   publishedPages,
   zipBundle,
+  type OkfFiling,
 } from './okf-bundle'
 import { exportOkfBody } from './okf'
 import type { KbNavNode } from '#shared/utils/kb-outline'
@@ -19,6 +22,15 @@ import type { KbNavNode } from '#shared/utils/kb-outline'
 /** A tree node of the space read. */
 function node(path: string, children: KbNavNode[] = [], draft = false): KbNavNode {
   return { id: path, title: `T ${path.split('/').pop()}`, path, draft, children }
+}
+
+/** The readable spaces `s` and `o`, by UUID; pages filed by their alias. */
+const FILING: OkfFiling = { spaces: new Map([['u-s', 's'], ['u-o', 'o']]), pages: new Map() }
+
+/** Space `docs`, whose pages' aliases start with `old`, read as `docs` is exported. */
+const DOCS_FILING: OkfFiling = {
+  spaces: new Map([['u-docs', 'docs'], ['u-o', 'o']]),
+  pages: new Map([['/old/guide', 'docs'], ['/old/guide/setup', 'docs'], ['/single', 'docs']]),
 }
 
 const TREE: KbNavNode[] = [
@@ -54,7 +66,60 @@ describe('the OKF bundle', () => {
     expect(okfPageFile('/s/Files/setup')).toBe('s/Files-page/setup.md')
     expect(okfPageFile('/s/files-page')).toBe('s/files-page-page.md')
     expect(okfPageFile('/s/guide/files')).toBe('s/guide/files.md')
+    expect(okfPageFile('/s/%C3%BCber%20uns')).toBe(okfPageFile('/s/über uns'))
     expect(okfSpaceIndexFile('s')).toBe('s/index.md')
+  })
+
+  it('files a page under its space slug whatever its alias prefix, and keeps the path of an alias that starts with it', () => {
+    expect(okfPageFile('/old/guide/setup', 'docs')).toBe('docs/guide/setup.md')
+    expect(okfPageFile('/old/index', 'docs')).toBe('docs/index-page.md')
+    expect(okfPageFile('/single', 'docs')).toBe('docs/single.md')
+    expect(okfPageFile('/s/guide/setup', 's')).toBe(okfPageFile('/s/guide/setup'))
+    expect(okfFiledPageFile(DOCS_FILING, { path: '/old/guide' })).toBe('docs/guide.md')
+    expect(okfFiledPageFile(DOCS_FILING, { path: '/x/other', space: 'u-o' })).toBe('o/other.md')
+    expect(okfFiledPageFile(DOCS_FILING, { path: '/o/unknown' })).toBe('o/unknown.md')
+    expect(okfFiledPageFile(DOCS_FILING, { path: '/%73ingle' })).toBe('docs/single.md')
+    expect(bundleIndex('docs/index.md', 'docs', [{ path: '/old/guide', title: 'G', children: [] }], new Map(), { title: 'Docs', origin: 'https://kb.example' }))
+      .toContain('* [G](./guide.md)\n')
+  })
+
+  it('links to and from a page whose alias prefix is not its space slug inside the space folder', async () => {
+    const from = okfFiledPageFile(DOCS_FILING, { path: '/old/guide/setup', space: 'u-docs' })
+    const { markdown } = await exportOkfBody(
+      ':doc[Guide]{nid="1"}, :doc[Other]{nid="2"}, [Single](/single), [Home](/docs) and [Old](/old/guide/)',
+      {
+        pages: async () => ({ 1: { title: 'Guide', path: '/old/guide', space: 'u-docs' }, 2: { title: 'Other', path: '/x/other', space: 'u-o' } }),
+        users: async () => ({}),
+        files: async () => ({}),
+        origin: 'https://kb.example',
+        href: okfPageHref(from, DOCS_FILING),
+        link: okfLinkHref(from, 'https://kb.example', DOCS_FILING),
+      },
+      { blockIds: false },
+    )
+
+    expect(from).toBe('docs/guide/setup.md')
+    expect(markdown).toBe(':doc[Guide]{nid="1" href="../guide.md"}, :doc[Other]{nid="2" href="../../o/other.md"}, [Single](../single.md), [Home](../index.md) and [Old](../guide.md)')
+  })
+
+  it('links a plain path to a page of another space under another alias prefix absolutely', () => {
+    const link = okfLinkHref('docs/guide.md', 'https://kb.example', DOCS_FILING)
+
+    expect(link('/x/other')).toBe('https://kb.example/x/other')
+    expect(link('/o/other')).toBe('../o/other.md')
+  })
+
+  it('names two pages that share a file', () => {
+    const files = new Map([['/docs/x', 'docs/x.md'], ['/docs/y', 'docs/y.md'], ['/old/x', 'docs/x.md']])
+
+    expect(okfSharedPageFile(files)).toEqual({ pages: ['/docs/x', '/old/x'], file: 'docs/x.md' })
+    expect(okfSharedPageFile(new Map([['/docs/x', 'docs/x.md'], ['/docs/y', 'docs/y.md']]))).toBeNull()
+  })
+
+  it('names two pages whose files differ only in case', () => {
+    const files = new Map([['/old/X', 'docs/X.md'], ['/docs/x', 'docs/x.md']])
+
+    expect(okfSharedPageFile(files)).toEqual({ pages: ['/old/X', '/docs/x'], file: 'docs/x.md' })
   })
 
   it('links every page relatively, in the bundle or not, without block anchors', async () => {
@@ -63,14 +128,14 @@ describe('the OKF bundle', () => {
       users: async () => ({}),
       files: async () => ({}),
       origin: 'https://kb.example',
-      href: okfPageHref('s/faq.md'),
+      href: okfPageHref('s/faq.md', FILING),
     }, { blockIds: false })
 
     expect(markdown).toBe(':doc[Setup]{nid="1" href="./setup.md"} and :doc[Other]{nid="2" block="b-1" href="../o/deep/other.md"}')
   })
 
   it('links a site path or the site\'s own URL of a space relatively, any other site path absolutely', async () => {
-    const link = okfLinkHref('s/guide/faq.md', 'https://kb.example', new Set(['s', 'o']))
+    const link = okfLinkHref('s/guide/faq.md', 'https://kb.example', FILING)
 
     expect(link('/s/guide/setup')).toBe('./setup.md')
     expect(link('/o/other#usage')).toBe('../../o/other.md#usage')
@@ -99,10 +164,10 @@ describe('the OKF bundle', () => {
       users: async () => ({}),
       files: async () => ({}),
       origin: 'https://kb.example',
-      href: okfPageHref('s/faq.md'),
+      href: okfPageHref('s/faq.md', FILING),
     }
 
-    const okf = await exportOkfBody(body, { ...resolvers, link: okfLinkHref('s/faq.md', 'https://kb.example', new Set(['s'])) }, { blockIds: false })
+    const okf = await exportOkfBody(body, { ...resolvers, link: okfLinkHref('s/faq.md', 'https://kb.example', FILING) }, { blockIds: false })
     const stored = await exportOkfBody(body, resolvers, { blockIds: true })
 
     expect(okf.markdown).toBe('[Team](./index.md) and [Admin](https://kb.example/admin)')
@@ -123,7 +188,7 @@ describe('the OKF bundle', () => {
   it('writes the bundle metadata, the origin and the page tree into the root index', () => {
     const descriptions = new Map([['/s/setup', 'How to\nset it up.']])
 
-    const index = bundleIndex('s/index.md', publishedPages(TREE), descriptions, { title: 'Space', description: 'All of it.', origin: 'https://kb.example' })
+    const index = bundleIndex('s/index.md', 's', publishedPages(TREE), descriptions, { title: 'Space', description: 'All of it.', origin: 'https://kb.example' })
 
     expect(index).toBe(
       '---\nokf_version: "0.3"\ntitle: "Space"\ndescription: "All of it."\nx-openkb-origin: "https://kb.example"\n---\n\n'

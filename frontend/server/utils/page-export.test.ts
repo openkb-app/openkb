@@ -333,6 +333,27 @@ describe('exportBundleOkf', () => {
     await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 504 })
   })
 
+  it('409s two pages that share a file, naming both and the file', async () => {
+    readSpace.mockResolvedValue({
+      slug: 'docs',
+      name: 'Docs',
+      description: '',
+      tree: [
+        { id: '1', title: 'X', path: '/docs/x', draft: false, children: [] },
+        { id: '2', title: 'Old X', path: '/old/x', draft: false, children: [] },
+      ],
+    })
+    fetchCePage.mockImplementation(async (_event: unknown, path: string) => ({
+      page: { nid: 7, path, title: path, body: 'Text\n', blockMeta: null, blockMetaNames: {} },
+      props: {},
+    }))
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({
+      statusCode: 409,
+      statusMessage: 'Pages /docs/x and /old/x share the file docs/x.md',
+    })
+  })
+
   it('503s a file URL with a malformed percent-encoding', async () => {
     seedSpace([3, 4], 'https://drupal.example/system/files/images/2026-12/a%E0%A4%A.png')
     const fetch = vi.fn()
