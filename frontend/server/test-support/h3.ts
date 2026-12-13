@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { vi } from 'vitest'
 import type { H3Event } from 'h3'
 
@@ -30,10 +31,10 @@ export function makeEvent(
     context: { params, ...context },
     node: {
       req: { url: path, method, headers: lower, socket: { remoteAddress } },
-      res: {
+      res: Object.assign(new EventEmitter(), {
         statusCode: 200,
         setHeader: (name: string, value: string) => { sent[name] = value },
-      },
+      }),
     },
     sent,
   }

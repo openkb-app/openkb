@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import {
+  bundleAssetFile,
   bundleHref,
   bundleIndex,
+  encodedBundleHref,
   findPage,
   okfLinkHref,
   okfPageFile,
@@ -48,6 +50,10 @@ describe('the OKF bundle', () => {
     expect(okfPageFile('/s/.hidden')).toBe('s/hidden.md')
     expect(okfPageFile('/')).toBe('page.md')
     expect(okfPageFile('/s/über')).toBe('s/-ber.md')
+    expect(okfPageFile('/s/files')).toBe('s/files-page.md')
+    expect(okfPageFile('/s/Files/setup')).toBe('s/Files-page/setup.md')
+    expect(okfPageFile('/s/files-page')).toBe('s/files-page-page.md')
+    expect(okfPageFile('/s/guide/files')).toBe('s/guide/files.md')
     expect(okfSpaceIndexFile('s')).toBe('s/index.md')
   })
 
@@ -130,11 +136,39 @@ describe('the OKF bundle', () => {
     )
   })
 
-  it('zips the files at their paths', () => {
-    const zip = zipBundle({ 's/index.md': '# A\n', 's/b.md': 'b' })
+  it('places a page file in the space folder\'s files/, at its path in Drupal\'s private folder', () => {
+    const taken = new Set<string>()
+
+    expect(bundleAssetFile('s', 'images/2026-12/photo.png', taken)).toBe('s/files/images/2026-12/photo.png')
+    expect(bundleAssetFile('s', 'images/2026-11/photo.png', taken)).toBe('s/files/images/2026-11/photo.png')
+    expect(bundleAssetFile('s', 'attachments/2026-12/notes.md', taken)).toBe('s/files/attachments/2026-12/notes.md.txt')
+    expect(bundleAssetFile('s', 'attachments/2026-12/.env', taken)).toBe('s/files/attachments/2026-12/_.env')
+    expect(bundleAssetFile('s', 'attachments/2026-12/a\\..\\x.pdf', taken)).toBe('s/files/attachments/2026-12/a-..-x.pdf')
+    expect(bundleAssetFile('s', 'attachments/../x.pdf', taken)).toBe('s/files/attachments/_../x.pdf')
+    expect(bundleAssetFile('s', 'attachments/my report (1).pdf', taken)).toBe('s/files/attachments/my-report--1-.pdf')
+  })
+
+  it('gives a renamed file that would clash a name of its own, ignoring case', () => {
+    const taken = new Set<string>()
+
+    expect(bundleAssetFile('s', 'a/notes.md.txt', taken)).toBe('s/files/a/notes.md.txt')
+    expect(bundleAssetFile('s', 'a/notes.md', taken)).toBe('s/files/a/notes.md-2.txt')
+    expect(bundleAssetFile('s', 'a/Notes.MD.txt', taken)).toBe('s/files/a/Notes.MD-3.txt')
+  })
+
+  it('links a file relatively from the page, percent-encoded', () => {
+    expect(encodedBundleHref('s/guide.md', 's/files/images/2026-12/photo.png')).toBe('./files/images/2026-12/photo.png')
+    expect(encodedBundleHref('s/guide/setup/install.md', 's/files/a/my report (final) #2.pdf'))
+      .toBe('../../files/a/my%20report%20%28final%29%20%232.pdf')
+    expect(encodedBundleHref('s/guide.md', 's/files/a/Größe & 100%.pdf')).toBe('./files/a/Gr%C3%B6%C3%9Fe%20%26%20100%25.pdf')
+  })
+
+  it('zips the pages and the page files at their paths', () => {
+    const zip = zipBundle({ 's/index.md': '# A\n', 's/b.md': 'b' }, { 's/files/a/b.png': new Uint8Array([1, 2, 3]) })
 
     const files = unzipSync(zip)
-    expect(Object.keys(files).sort()).toEqual(['s/b.md', 's/index.md'])
+    expect(Object.keys(files).sort()).toEqual(['s/b.md', 's/files/a/b.png', 's/index.md'])
     expect(strFromU8(files['s/index.md']!)).toBe('# A\n')
+    expect([...files['s/files/a/b.png']!]).toEqual([1, 2, 3])
   })
 })

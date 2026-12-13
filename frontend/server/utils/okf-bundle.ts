@@ -8,12 +8,14 @@
  *   metadata (§8.1) and the page tree.
  * - Every link to a page of the site is relative, whether the page is in the
  *   export or not. The origin of the site is in the frontmatter.
+ * - The files the pages use are assets in the space folder's `files/` (§3.2),
+ *   at their path below Drupal's private-file folder.
  */
 import { posix } from 'node:path'
 import { stringify as stringifyYaml } from 'yaml'
-import { strToU8, zipSync } from 'fflate'
+import { strToU8, zipSync, type Zippable } from 'fflate'
 import type { KbNavNode } from '#shared/utils/kb-outline'
-import { pageFileSlug } from '#shared/utils/export-name'
+import { pageFileSlug, UNSAFE_FILE_NAME_CHARS } from '#shared/utils/export-name'
 import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 
 /** The OKF version the bundle declares. */
@@ -22,8 +24,14 @@ export const OKF_VERSION = '0.3'
 /** The frontmatter key of the site's origin, in the bundle index and every page. */
 export const OKF_ORIGIN_KEY = 'x-openkb-origin'
 
+/** The folder of the files the pages use, in the space folder. */
+const FILES_FOLDER = 'files'
+
 /** Concept names the spec reserves (§3.1), with any `-page` suffixes. */
 const RESERVED_NAME = /^(index|log)(-page)*$/i
+
+/** Top-level page names that would share the space folder's `files/`, with any `-page` suffixes. */
+const RESERVED_TOP_LEVEL_NAME = /^files(-page)*$/i
 
 /** A page of the bundle, in tree order. */
 export interface OkfBundlePage {
@@ -80,9 +88,15 @@ export function findPage(pages: OkfBundlePage[], path: string): OkfBundlePage | 
  * - Every segment a safe file name: {@link pageFileSlug}.
  * - A reserved last segment gets `-page`: `index` and `log` (§3.1), and a
  *   name that is one of them plus `-page`, so that no two pages share a file.
+ * - A top-level page `files` gets `-page` the same way, with its subpages:
+ *   `files/` holds the assets.
  */
 export function okfPageFile(path: string): string {
   const segments = path.split('/').filter(Boolean).map(pageFileSlug)
+  const topLevel = segments[1]
+  if (topLevel !== undefined && RESERVED_TOP_LEVEL_NAME.test(topLevel)) {
+    segments[1] = `${topLevel}-page`
+  }
   const name = segments.pop() ?? 'page'
   const file = RESERVED_NAME.test(name) ? `${name}-page` : name
   return [...segments, `${file}.md`].join('/')
@@ -203,11 +217,64 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-/** The bundle files as a ZIP, at their paths. */
-export function zipBundle(files: Record<string, string>): Uint8Array {
-  const entries: Record<string, Uint8Array> = {}
+/**
+ * The bundle file of a page file of the space `space`, from its path below
+ * Drupal's private-file folder, e.g. `images/2026-12/photo.png` →
+ * `<space>/files/images/2026-12/photo.png`.
+ *
+ * - Every name a safe file name: characters but word characters, `.` and `-`
+ *   become `-`, so no `\` or `..` leaves the folder.
+ * - A `.md` file gets `.txt` added: it is no concept.
+ * - A name starting with `.` gets `_` in front: dot files are no part of a bundle (§3.2).
+ * - `taken` holds the files given out; a renamed file that would clash gets `-2`, `-3`, ….
+ */
+export function bundleAssetFile(space: string, storedPath: string, taken: Set<string>): string {
+  const segments = storedPath.split('/').filter(segment => segment !== '').map(assetName)
+  const file = [pageFileSlug(space), FILES_FOLDER, ...segments].join('/')
+  let unique = file
+  for (let count = 2; taken.has(unique.toLowerCase()); count++) {
+    unique = file.replace(/(\.[^./]*)?$/, `-${count}$1`)
+  }
+  taken.add(unique.toLowerCase())
+  return unique
+}
+
+/** A file or folder name as an asset name. */
+function assetName(name: string): string {
+  const safe = name.replace(UNSAFE_FILE_NAME_CHARS, '-')
+  const visible = safe.startsWith('.') ? `_${safe}` : safe
+  return /\.md$/i.test(visible) ? `${visible}.txt` : visible
+}
+
+/**
+ * The link from the file `from` to the file `to`, relative and
+ * percent-encoded (§6): every character but unreserved ones and `/`.
+ */
+export function encodedBundleHref(from: string, to: string): string {
+  return bundleHref(from, to)
+    .split('/')
+    .map(percentEncodeSegment)
+    .join('/')
+}
+
+/** A path segment percent-encoded: every character but unreserved ones (§6). */
+function percentEncodeSegment(segment: string): string {
+  return encodeURIComponent(segment).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+
+/**
+ * The bundle files as a ZIP, at their paths.
+ *
+ * Pages are deflated; `assets` are stored as they are, since images and PDFs
+ * are compressed already.
+ */
+export function zipBundle(files: Record<string, string>, assets: Record<string, Uint8Array> = {}): Uint8Array {
+  const entries: Zippable = {}
   for (const [file, content] of Object.entries(files)) {
     entries[file] = strToU8(content)
+  }
+  for (const [file, bytes] of Object.entries(assets)) {
+    entries[file] = [bytes, { level: 0 }]
   }
   return zipSync(entries)
 }

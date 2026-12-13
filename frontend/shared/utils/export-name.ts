@@ -6,6 +6,9 @@ export function pageExportFileName(pagePath: string, extension: 'md' | 'openkb.m
   return `${pageFileSlug(pagePath)}.${extension}`
 }
 
+/** The characters a file name in an export keeps: others become `-`. */
+export const UNSAFE_FILE_NAME_CHARS = /[^\w.-]/g
+
 /**
  * The last segment of a page's path as a safe file name.
  *
@@ -15,7 +18,7 @@ export function pageExportFileName(pagePath: string, extension: 'md' | 'openkb.m
  */
 export function pageFileSlug(pagePath: string): string {
   const segment = pagePath.split('/').pop() || ''
-  const slug = segment.replace(/[^\w.-]/g, '-').replace(/^\.+/, '')
+  const slug = segment.replace(UNSAFE_FILE_NAME_CHARS, '-').replace(/^\.+/, '')
   return slug || 'page'
 }
 

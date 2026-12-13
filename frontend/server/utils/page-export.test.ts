@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { strFromU8, unzipSync } from 'fflate'
 import type { PrintHtmlSources } from './print-html'
-import { exportPageHtml } from './page-export'
+import { exportBundleOkf, exportPageHtml } from './page-export'
 import { makeEvent } from '../test-support/h3'
 
 /**
@@ -11,8 +12,20 @@ import { makeEvent } from '../test-support/h3'
 const fetchCePage = vi.fn()
 vi.mock('./drupal', () => ({
   fetchCePage: (...args: unknown[]) => fetchCePage(...args),
+  fetchFrontmatterSpecs: async () => [],
   drupalBaseUrl: () => 'http://drupal:8080',
   publicDrupalBaseUrl: () => 'https://drupal.example',
+}))
+
+const readSpace = vi.fn()
+vi.mock('./spaces', () => ({
+  readSpace: (...args: unknown[]) => readSpace(...args),
+  listSpaceNavigation: async () => [{ slug: 'docs' }],
+}))
+
+const resolveFileUuids = vi.fn()
+vi.mock('./files', () => ({
+  resolveFileUuids: (...args: unknown[]) => resolveFileUuids(...args),
 }))
 
 const buildPrintHtml = vi.fn()
@@ -152,5 +165,181 @@ describe('exportPageHtml', () => {
     expect(localFetch).toHaveBeenCalledWith('/_nuxt/entry.css', {
       headers: { 'Accept': 'text/css,*/*', 'Accept-Encoding': 'identity' },
     })
+  })
+})
+
+describe('exportBundleOkf', () => {
+  /** A space of one page using the files `u1` (twice) and `u2`; `u3` is not readable. */
+  function seedSpace(sizes: [number, number], u1Url = 'https://drupal.example/system/files/images/2026-12/a%20b.png') {
+    readSpace.mockResolvedValue({
+      slug: 'docs',
+      name: 'Docs',
+      description: '',
+      tree: [{ id: '1', title: 'Probe', path: '/docs/probe', draft: false, children: [] }],
+    })
+    fetchCePage.mockResolvedValue({
+      page: {
+        nid: 7,
+        path: '/docs/probe',
+        title: 'Probe',
+        body: '::image{file="u1" alt="A"}\n::\n\n::attachment{file="u2"}\n::\n\n::attachment{file="u3"}\n::\n\n::attachment{file="u1"}\n::\n',
+        blockMeta: null,
+        blockMetaNames: {},
+      },
+      props: {},
+    })
+    resolveFileUuids.mockResolvedValue({
+      u1: { url: u1Url, name: 'a b.png', size: sizes[0] },
+      u2: { url: 'https://drupal.example/system/files/attachments/2026-12/notes.md', name: 'notes.md', size: sizes[1] },
+    })
+  }
+
+  beforeEach(() => {
+    fetchCePage.mockReset()
+    readSpace.mockReset()
+    resolveFileUuids.mockReset()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  /** A download that never answers: it fails once `signal` aborts. */
+  function untilAborted(signal: AbortSignal): Promise<Response> {
+    if (signal.aborted) {
+      return Promise.reject(signal.reason)
+    }
+    return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+  }
+
+  it('holds each readable file once and links it relatively, downloaded as the reader', async () => {
+    seedSpace([3, 4])
+    const fetched: Array<{ url: string, init: RequestInit }> = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      fetched.push({ url, init })
+      return new Response(url.endsWith('.png') ? 'png' : '# md')
+    })
+
+    const zip = unzipSync(await exportBundleOkf(exportEvent(), 'docs'))
+
+    expect(Object.keys(zip).sort()).toEqual([
+      'docs/files/attachments/2026-12/notes.md.txt',
+      'docs/files/images/2026-12/a-b.png',
+      'docs/index.md',
+      'docs/probe.md',
+    ])
+    expect(strFromU8(zip['docs/files/images/2026-12/a-b.png']!)).toBe('png')
+    const page = strFromU8(zip['docs/probe.md']!)
+    expect(page).toContain('src="./files/images/2026-12/a-b.png"')
+    expect(page).toContain('::attachment{file="u1" href="./files/images/2026-12/a-b.png"')
+    expect(page).toContain('href="./files/attachments/2026-12/notes.md.txt"')
+    expect(page).toContain('::attachment{file="u3"}')
+    expect(fetched.map(request => request.url).sort()).toEqual([
+      'http://drupal:8080/system/files/attachments/2026-12/notes.md',
+      'http://drupal:8080/system/files/images/2026-12/a%20b.png',
+    ])
+    expect(fetched[0]?.init).toMatchObject({ headers: { Cookie: 'SESSabc=1' } })
+  })
+
+  it('413s a bundle over the size cap before downloading a file', async () => {
+    seedSpace([15 * 1024 * 1024, 15 * 1024 * 1024])
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 413, statusMessage: 'A bundle holds at most 25 MB' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('413s once the bytes read pass the size cap', async () => {
+    seedSpace([3, 4])
+    const big = new Uint8Array(15 * 1024 * 1024)
+    vi.stubGlobal('fetch', async () => new Response(big))
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 413 })
+  })
+
+  it('413s a file whose Content-Length passes the size cap, without reading it', async () => {
+    seedSpace([3, 4])
+    const cancel = vi.fn()
+    vi.stubGlobal('fetch', async () => new Response(new ReadableStream({ cancel }), {
+      headers: { 'Content-Length': String(30 * 1024 * 1024) },
+    }))
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 413 })
+    expect(cancel).toHaveBeenCalled()
+  })
+
+  it('503s a file that does not download and stops the other downloads', async () => {
+    seedSpace([3, 4])
+    const signals: AbortSignal[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      signals.push(init.signal!)
+      if (url.endsWith('.png')) {
+        return new Response('gone', { status: 404 })
+      }
+      return untilAborted(init.signal!)
+    })
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 503 })
+    expect(signals.every(signal => signal.aborted)).toBe(true)
+    expect(error).toHaveBeenCalledWith('[page-export] bundle file download answered 404: /system/files/images/2026-12/a%20b.png')
+  })
+
+  it('stops the downloads when the caller leaves', async () => {
+    seedSpace([3, 4])
+    const event = exportEvent()
+    const signals: AbortSignal[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      signals.push(init.signal!)
+      if (signals.length === 2) {
+        event.node.res.emit('close')
+      }
+      return untilAborted(init.signal!)
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(exportBundleOkf(event, 'docs')).rejects.toMatchObject({ statusCode: 499 })
+    expect(signals.every(signal => signal.aborted)).toBe(true)
+  })
+
+  it('stops before the downloads when the caller leaves while pages are read', async () => {
+    seedSpace([3, 4])
+    const event = exportEvent()
+    const page = await fetchCePage()
+    fetchCePage.mockImplementation(async () => {
+      event.node.res.emit('close')
+      return page
+    })
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(exportBundleOkf(event, 'docs')).rejects.toMatchObject({ statusCode: 499 })
+    expect(resolveFileUuids).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('504s when the downloads pass the deadline', async () => {
+    seedSpace([3, 4])
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      vi.advanceTimersByTime(121_000)
+      return untilAborted(init.signal!)
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 504 })
+  })
+
+  it('503s a file URL with a malformed percent-encoding', async () => {
+    seedSpace([3, 4], 'https://drupal.example/system/files/images/2026-12/a%E0%A4%A.png')
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(exportBundleOkf(exportEvent(), 'docs')).rejects.toMatchObject({ statusCode: 503 })
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

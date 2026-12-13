@@ -1,6 +1,7 @@
 import { createError, setResponseHeaders, type H3Event } from 'h3'
 import { useNitroApp } from 'nitropack/runtime'
 import { decode } from 'ufo'
+import { loggablePath } from '#shared/utils/loggable-path'
 import { drupalBaseUrl, fetchCePage, fetchFrontmatterSpecs, publicDrupalBaseUrl } from './drupal'
 import { forwardedAuthHeaders } from './actor'
 import { exportRenderHeaders } from './export-render'
@@ -11,9 +12,11 @@ import { resolveDocNids } from './doc-links'
 import { resolveFileUuids } from './files'
 import { decodePageEntities } from './comark-entities'
 import { pageChangedSeconds, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
-import { exportOkfBody, type OkfResolvers } from './okf'
+import { exportOkfBody, type OkfFileRef, type OkfResolvers } from './okf'
 import {
+  bundleAssetFile,
   bundleIndex,
+  encodedBundleHref,
   findPage,
   OKF_ORIGIN_KEY,
   okfLinkHref,
@@ -45,6 +48,24 @@ const BUNDLE_MAX_PAGES = 1000
 
 /** How long one bundle export may take; longer answers 504. */
 const BUNDLE_TIMEOUT_MS = 120_000
+
+/**
+ * The most megabytes one bundle export holds, pages and files; more answers 413.
+ *
+ * - The ZIP is built in memory: about twice this at peak.
+ * - Nothing bounds parallel builds, so this stays low.
+ */
+const BUNDLE_MAX_MB = 25
+
+/** A page file a bundle holds. */
+interface BundleAsset {
+  /** Its bundle file. */
+  file: string
+  /** Its URL on Drupal's private-file route. */
+  url: string
+  /** Its size in bytes, as Drupal records it. */
+  size: number
+}
 
 /**
  * The print HTML of the page at `path` (OKB-541), as a download.
@@ -133,20 +154,39 @@ export function pageReferenceResolvers(auth: Record<string, string>): Omit<OkfRe
  * - `path` is a space slug, or a page path inside a space.
  * - Holds the published pages the caller may read, at their site paths
  *   (./okf-bundle.ts). The ZIP holds the space folder.
+ * - Holds each page file the caller may download once, linked relatively.
  */
 export async function exportBundleOkf(event: H3Event, path: string): Promise<Uint8Array> {
   const scope = await okfBundleScope(event, path)
   if (!scope) {
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
-  const paths = treePaths(scope.roots)
-  if (paths.length > BUNDLE_MAX_PAGES) {
+  if (treePaths(scope.roots).length > BUNDLE_MAX_PAGES) {
     throw createError({ statusCode: 413, statusMessage: `A bundle holds at most ${BUNDLE_MAX_PAGES} pages` })
   }
-  const deadline = Date.now() + BUNDLE_TIMEOUT_MS
+  const stop = exportStop(event, BUNDLE_TIMEOUT_MS)
+  try {
+    return await buildBundle(event, path, scope, stop.abort)
+  }
+  finally {
+    stop.release()
+  }
+}
 
+/**
+ * The ZIP of an OKF bundle of `scope`; see {@link exportBundleOkf}.
+ *
+ * `abort` stops the work: each batch checks it, and it cancels the downloads.
+ */
+async function buildBundle(
+  event: H3Event,
+  path: string,
+  scope: NonNullable<Awaited<ReturnType<typeof okfBundleScope>>>,
+  abort: AbortController,
+): Promise<Uint8Array> {
+  const paths = treePaths(scope.roots)
   const reads = new Map<string, CePageRead>()
-  await inBatches(paths, deadline, async (pagePath) => {
+  await inBatches(paths, abort.signal, async (pagePath) => {
     const found = await fetchCePage(event, pagePath)
     if (found) {
       reads.set(pagePath, found)
@@ -157,15 +197,21 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
   const format: MarkdownFormat = { blockIds: false, spaces: await readableSpaceSlugs(event) }
   const files: Record<string, string> = {}
   const descriptions = new Map<string, string>()
-  await inBatches(treePaths(roots), deadline, async (pagePath) => {
-    const { document, description } = await exportMarkdownOfPage(event, reads.get(pagePath)!, specs, format)
-    files[okfPageFile(pagePath)] = document
+  const assets = new Map<string, BundleAsset>()
+  const takenAssetFiles = new Set<string>()
+  await inBatches(treePaths(roots), abort.signal, async (pagePath) => {
+    const file = okfPageFile(pagePath)
+    const fileResolver = bundleFileResolver(event, scope.space, file, assets, takenAssetFiles)
+    const { document, description } = await exportMarkdownOfPage(event, reads.get(pagePath)!, specs, format, fileResolver)
+    files[file] = document
     if (description) {
       descriptions.set(pagePath, description)
     }
   })
   const index = okfSpaceIndexFile(scope.space)
   files[index] = bundleIndex(index, roots, descriptions, { ...scope.meta, origin: publicOrigin(event) })
+  const pageBytes = Object.values(files).reduce((sum, document) => sum + Buffer.byteLength(document), 0)
+  const assetBytes = await downloadAssets(event, [...assets.values()], pageBytes, abort)
 
   setResponseHeaders(event, {
     'Content-Type': 'application/zip',
@@ -173,7 +219,175 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   })
-  return zipBundle(files)
+  return zipBundle(files, assetBytes)
+}
+
+/**
+ * The file lookup of one bundle page: files on Drupal's private-file route
+ * link relatively to their bundle file, other files by their URL.
+ *
+ * - `from` is the page's bundle file.
+ * - Each file is added to `assets` once, by UUID; `taken` holds the bundle files given out.
+ */
+function bundleFileResolver(
+  event: H3Event,
+  space: string,
+  from: string,
+  assets: Map<string, BundleAsset>,
+  taken: Set<string>,
+): OkfResolvers['files'] {
+  return async (uuids) => {
+    const found = await resolveFileUuids(forwardedAuthHeaders(event), uuids)
+    const answer: Record<string, OkfFileRef> = {}
+    for (const [uuid, file] of Object.entries(found)) {
+      const storedPath = privateFilePath(file.url)
+      if (storedPath === null) {
+        answer[uuid] = file
+        continue
+      }
+      let asset = assets.get(uuid)
+      if (!asset) {
+        asset = { file: bundleAssetFile(space, storedPath, taken), url: file.url, size: file.size }
+        assets.set(uuid, asset)
+      }
+      answer[uuid] = { url: encodedBundleHref(from, asset.file), name: file.name }
+    }
+    return answer
+  }
+}
+
+/** The public URL prefix of Drupal's private-file route. */
+function privateFilesPrefix(): string {
+  return `${publicDrupalBaseUrl()}/system/files/`
+}
+
+/**
+ * The decoded path of a file below Drupal's private-file route.
+ *
+ * - Null for another URL.
+ * - 503 for a malformed percent-encoding.
+ */
+function privateFilePath(url: string): string | null {
+  const prefix = privateFilesPrefix()
+  if (!url.startsWith(prefix)) {
+    return null
+  }
+  try {
+    return url.slice(prefix.length).split('/').map(segment => decodeURIComponent(segment)).join('/')
+  }
+  catch {
+    console.error(`[page-export] bundle file has a malformed URL: ${loggablePath(new URL(url).pathname)}`)
+    throw bundleFileUnavailable()
+  }
+}
+
+/** The 503 of a bundle file that is unavailable. */
+function bundleFileUnavailable(): Error {
+  return createError({ statusCode: 503, statusMessage: 'A file of the bundle is unavailable' })
+}
+
+/** The 504 of an export past its deadline. */
+function exportTooLong(): Error {
+  return createError({ statusCode: 504, statusMessage: 'The export took too long' })
+}
+
+/** The quiet error of an export whose caller closed the connection. */
+function callerClosed(): Error {
+  return createError({ statusCode: 499, statusMessage: 'The caller closed the connection' })
+}
+
+/**
+ * Stops an export after `timeoutMs` (504) and when the caller closes the
+ * connection; `release` detaches both.
+ */
+function exportStop(event: H3Event, timeoutMs: number): { abort: AbortController, release: () => void } {
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(exportTooLong()), timeoutMs)
+  const callerLeft = () => abort.abort(callerClosed())
+  event.node.res.once('close', callerLeft)
+  if (event.node.res.destroyed) {
+    callerLeft()
+  }
+  const release = () => {
+    clearTimeout(timer)
+    event.node.res.off('close', callerLeft)
+  }
+  return { abort, release }
+}
+
+/**
+ * Downloads the bundle's files as the caller, each by its bundle file.
+ *
+ * - 413 when the pages' `pageBytes` and the files exceed {@link BUNDLE_MAX_MB},
+ *   by Drupal's recorded sizes before any download, and by the bytes read.
+ * - 503 when a file does not download.
+ * - `abort` and the first failure stop every download.
+ */
+async function downloadAssets(
+  event: H3Event,
+  assets: BundleAsset[],
+  pageBytes: number,
+  abort: AbortController,
+): Promise<Record<string, Uint8Array>> {
+  const maxBytes = BUNDLE_MAX_MB * 1024 * 1024
+  const recordedBytes = assets.reduce((sum, asset) => sum + asset.size, pageBytes)
+  if (recordedBytes > maxBytes) {
+    throw bundleTooBig()
+  }
+  const budget = { bytesLeft: maxBytes - pageBytes }
+  const downloaded: Record<string, Uint8Array> = {}
+  try {
+    await inBatches(assets, abort.signal, async (asset) => {
+      downloaded[asset.file] = await downloadAsset(event, asset, budget, abort.signal)
+    })
+  }
+  catch (error) {
+    // A failed fetch of an aborted download is the abort's reason.
+    if (abort.signal.aborted) {
+      throw abort.signal.reason
+    }
+    abort.abort(error)
+    throw error
+  }
+  return downloaded
+}
+
+/**
+ * One bundle file, downloaded as the caller.
+ *
+ * - Reads stop at `budget.bytesLeft`, shared by all downloads: 413 beyond it.
+ * - 503 when the file does not download.
+ */
+async function downloadAsset(
+  event: H3Event,
+  asset: BundleAsset,
+  budget: { bytesLeft: number },
+  signal: AbortSignal,
+): Promise<Uint8Array> {
+  const response = await fetchPageFileAsReader(event, asset.url, signal)
+  if (!response?.ok || !response.body) {
+    console.error(`[page-export] bundle file download answered ${response?.status}: ${loggablePath(new URL(asset.url).pathname)}`)
+    throw bundleFileUnavailable()
+  }
+  const announcedBytes = Number(response.headers.get('Content-Length') ?? 0)
+  if (announcedBytes > budget.bytesLeft) {
+    await response.body.cancel()
+    throw bundleTooBig()
+  }
+  const chunks: Uint8Array[] = []
+  for await (const chunk of response.body) {
+    budget.bytesLeft -= chunk.length
+    if (budget.bytesLeft < 0) {
+      throw bundleTooBig()
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+/** The 413 of a bundle over {@link BUNDLE_MAX_MB}. */
+function bundleTooBig(): Error {
+  return createError({ statusCode: 413, statusMessage: `A bundle holds at most ${BUNDLE_MAX_MB} MB` })
 }
 
 /**
@@ -208,13 +422,11 @@ function treePaths(pages: OkfBundlePage[]): string[] {
 /**
  * Runs `work` on every item, {@link PAGES_AT_ONCE} at a time.
  *
- * Answers 504 when `deadline` passes before a batch starts.
+ * Throws the abort reason of `signal` when it is aborted before a batch starts.
  */
-async function inBatches<T>(items: T[], deadline: number, work: (item: T) => Promise<void>): Promise<void> {
+async function inBatches<T>(items: T[], signal: AbortSignal, work: (item: T) => Promise<void>): Promise<void> {
   for (let start = 0; start < items.length; start += PAGES_AT_ONCE) {
-    if (Date.now() > deadline) {
-      throw createError({ statusCode: 504, statusMessage: 'The export took too long' })
-    }
+    signal.throwIfAborted()
     await Promise.all(items.slice(start, start + PAGES_AT_ONCE).map(work))
   }
 }
@@ -230,7 +442,8 @@ function pagesWithRead(pages: OkfBundlePage[], reads: Map<string, CePageRead>): 
 /**
  * Builds the Markdown export of a page read off the CE API, with its description.
  *
- * - Links, citations, files and names resolve under the caller's carrier.
+ * - Links, citations, files and names resolve under the caller's carrier;
+ *   files to what `files` answers, if given.
  * - `.okf.md`: the origin of the site is in the frontmatter, as `x-openkb-origin`.
  */
 async function exportMarkdownOfPage(
@@ -238,6 +451,7 @@ async function exportMarkdownOfPage(
   found: CePageRead,
   specs: FieldSpec[],
   format: MarkdownFormat,
+  files?: OkfResolvers['files'],
 ): Promise<{ document: string, description: string | null }> {
   const { page, props } = found
   const origin = publicOrigin(event)
@@ -245,8 +459,10 @@ async function exportMarkdownOfPage(
   const links: Pick<OkfResolvers, 'href' | 'link'> = format.blockIds
     ? { href: (target, block) => docLinkHref(target.nid, target.path, block) }
     : { href: okfPageHref(file), link: okfLinkHref(file, origin, format.spaces) }
+  const resolvers = pageReferenceResolvers(forwardedAuthHeaders(event))
   const { markdown, sources } = await exportOkfBody(decodePageEntities(page.body), {
-    ...pageReferenceResolvers(forwardedAuthHeaders(event)),
+    ...resolvers,
+    files: files ?? resolvers.files,
     ...links,
     origin,
   }, { blockIds: format.blockIds })
@@ -304,8 +520,7 @@ function fetchOwnAsset(path: string): Promise<Response> {
  * null for any other URL, which the export never fetches.
  */
 async function fetchPageFileAsReader(event: H3Event, url: string, deadline: AbortSignal): Promise<Response | null> {
-  const prefix = `${publicDrupalBaseUrl()}/system/files/`
-  if (!url.startsWith(prefix)) {
+  if (!url.startsWith(privateFilesPrefix())) {
     return null
   }
   const path = url.slice(publicDrupalBaseUrl().length)

@@ -11,11 +11,8 @@ import type { NuxtError } from '#app'
  */
 const props = defineProps<{ error: NuxtError }>()
 
-const status = computed(() => {
-  const code = Number(props.error?.statusCode) || 500
-  // Anything the app could not classify is an outage from the reader's side.
-  return [401, 403, 404].includes(code) ? code : (code >= 500 ? code : 500)
-})
+const state = computed(() => errorPageState(props.error))
+const status = computed(() => state.value.status)
 
 const route = useRoute()
 const { isSignedIn } = useCurrentUser()
@@ -35,11 +32,12 @@ useHead({
     if (deadLink.value) return 'Link no longer valid · OpenKnowledgebase'
     if (code === 404) return 'Page not found · OpenKnowledgebase'
     if (code === 401 || code === 403) return 'No access · OpenKnowledgebase'
+    if (code < 500) return 'Request refused · OpenKnowledgebase'
     return 'Temporarily unavailable · OpenKnowledgebase'
   },
 })
 </script>
 
 <template>
-  <ErrorState :status-code="status" :dead-link="deadLink" full-page @retry="retry" />
+  <ErrorState :status-code="status" :reason="state.reason" :dead-link="deadLink" full-page @retry="retry" />
 </template>
