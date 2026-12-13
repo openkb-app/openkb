@@ -4,7 +4,8 @@
 #
 # - Pull requests: build, start, check the holding page answers while the
 #   container installs the site, wait for both healthchecks, check the site
-#   answers, tear down. Nothing is pushed.
+#   answers, export the user guide space as an OKF bundle and check it with the
+#   OKF validator (`scripts/okf-validate.sh`), tear down. Nothing is pushed.
 # - Push to `1.x`: the same smoke run, then the base-image provenance check
 #   and an amd64 development image, tagged `1.x` and `sha-<short>`.
 # - Tag `vX.Y.Z`, or a manual run naming one: the same, pushed for amd64 and
@@ -141,6 +142,25 @@ jobs:
           [ "$status" = 200 ] || { echo "/openkb/schema answered $status" >&2; exit 1; }
           docker compose exec -T drupal drush core:status --field=bootstrap | grep -qx Successful
           docker compose exec -T drupal drush pm:list --status=enabled --field=name | grep -qx openkb_space
+
+      # - The space is readable by signed-in users only. The one-time login
+      #   goes through the frontend, as a sign-in does, so the session cookie
+      #   is the one the frontend's requests to Drupal carry.
+      # - The login link names the frontend as `frontend:3000`, the .env URL;
+      #   curl reaches it on the published port.
+      # - A manual republish checks out a tag that may predate the script.
+      - name: Export the user guide as an OKF bundle
+        if: hashFiles('scripts/okf-validate.sh') != ''
+        run: |
+          set -euo pipefail
+          frontend=(--connect-to frontend:3000:127.0.0.1:3000)
+          login_url=$(docker compose exec -T drupal drush user:login --no-browser)
+          curl -fsS "${frontend[@]}" -c "$RUNNER_TEMP/cookies" -o /dev/null "$login_url"
+          curl -fsS "${frontend[@]}" -b "$RUNNER_TEMP/cookies" -o "$RUNNER_TEMP/user-guide.okf.zip" http://frontend:3000/api/kb/openkb-user-guide.okf.zip
+
+      - name: Check the user guide bundle with the OKF validator
+        if: hashFiles('scripts/okf-validate.sh') != ''
+        run: scripts/okf-validate.sh "$RUNNER_TEMP/user-guide.okf.zip"
 
       - name: Logs
         if: always()

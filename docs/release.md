@@ -28,12 +28,17 @@ After the release, update the Features page on openkb.app
 ## What a version tag publishes
 
 The `images` workflow builds the stack, installs the site on it and checks it
-answers, then verifies the FrankenPHP base image's SLSA provenance against
+answers, exports the user guide space as an OKF bundle and checks it with the
+official OKF validator (`scripts/okf-validate.sh`, which pins the validator's
+commit), then verifies the FrankenPHP base image's SLSA provenance against
 `php/frankenphp` and pushes `ghcr.io/openkb-app/openkb-drupal` and
 `ghcr.io/openkb-app/openkb-frontend` for `linux/amd64` and `linux/arm64` as
 `1.2.3`, `1.2` and `1`, each with a build-provenance attestation in the
 registry. A version with a `-` (`v1.2.3-beta1`) publishes that exact tag only —
 no `1.2` or `1`.
+
+Any OKF validator error or warning fails the workflow, and then nothing is
+published: fix the user guide or the export, then release a new version.
 
 `latest` moves to the version when it is the newest release:
 
