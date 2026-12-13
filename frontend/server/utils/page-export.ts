@@ -1,4 +1,4 @@
-import { createError, getRequestURL, setResponseHeaders, type H3Event } from 'h3'
+import { createError, setResponseHeaders, type H3Event } from 'h3'
 import { useNitroApp } from 'nitropack/runtime'
 import { drupalBaseUrl, fetchCePage, fetchFrontmatterSpecs, publicDrupalBaseUrl } from './drupal'
 import { forwardedAuthHeaders } from './actor'
@@ -13,6 +13,7 @@ import { projectMarkdown } from './frontmatter'
 import { buildOkfDocument, lowerOkfBody, okfFrontmatter, type OkfResolvers } from './okf'
 import { absolutePageUrl, bundleIndexes, bundlePageHref, bundleLayout, findPage, publishedPages, zipBundle, type OkfBundleMeta, type OkfBundlePage } from './okf-bundle'
 import { readSpace } from './spaces'
+import { resourceOrigin } from './oauth-metadata'
 import { mapCeFieldValues, type FieldSpec } from '#shared/entity-fields'
 import { descriptionText } from '#shared/utils/kb-spaces'
 import { parseBlockMeta } from '#shared/page-blocks'
@@ -54,7 +55,7 @@ export async function exportPageHtml(event: H3Event, path: string, version: Page
   if (version === 'working-copy' && found.hasDraft) {
     renderPath = `/node/${found.page.nid}/latest`
   }
-  const origin = getRequestURL(event).origin
+  const origin = resourceOrigin(event)
   const filesDeadline = AbortSignal.timeout(FILES_TIMEOUT_MS)
   const html = await buildPrintHtml({
     html: await renderReadPage(event, renderPath),
@@ -77,7 +78,8 @@ export async function exportPageHtml(event: H3Event, path: string, version: Page
  * The published page at `path` as an OKF Markdown document (OKB-780).
  *
  * Access is the `.md` route's. Links, citations, files and names resolve
- * under the caller's carrier, as on the read page, to absolute URLs.
+ * under the caller's carrier, as on the read page, to absolute URLs on the
+ * public origin the caller reached.
  */
 export async function exportPageOkf(event: H3Event, path: string): Promise<string> {
   const found = await fetchCePage(event, path)
@@ -85,9 +87,8 @@ export async function exportPageOkf(event: H3Event, path: string): Promise<strin
     throw createError({ statusCode: 404, statusMessage: 'Page not found' })
   }
   const specs = await fetchFrontmatterSpecs(event)
-  const origin = getRequestURL(event).origin
+  const origin = resourceOrigin(event)
   const { document } = await buildOkfDocumentOfPage(event, found, specs, (target, block) => absolutePageUrl(origin, target.path, block))
-  setMarkdownExportHeaders(event)
   return document
 }
 
@@ -109,7 +110,6 @@ export async function exportPageOpenKb(event: H3Event, path: string): Promise<st
     ...pageReferenceResolvers(forwardedAuthHeaders(event)),
     href: (target, block) => docLinkHref(target.nid, target.path, block),
   }, { simplify: false })
-  setMarkdownExportHeaders(event)
   return projectMarkdown(specs, mapCeFieldValues(specs, props), markdown)
 }
 
@@ -122,15 +122,6 @@ export function pageReferenceResolvers(auth: Record<string, string>): Omit<OkfRe
   }
 }
 
-/** Sets the headers of a Markdown export. */
-function setMarkdownExportHeaders(event: H3Event): void {
-  setResponseHeaders(event, {
-    'Content-Type': 'text/markdown; charset=utf-8',
-    'Cache-Control': 'private, no-store',
-    'X-Content-Type-Options': 'nosniff',
-  })
-}
-
 /**
  * A space, or the page at `path` with its subpages, as an OKF bundle in a ZIP
  * (OKB-779), a download.
@@ -140,23 +131,11 @@ function setMarkdownExportHeaders(event: H3Event): void {
  *   relative paths, others absolute URLs.
  */
 export async function exportBundleOkf(event: H3Event, path: string): Promise<Uint8Array> {
-  const slug = path.split('/')[0]!
-  const space = await readSpace(event, slug)
-  if (!space) {
+  const scope = await okfBundleScope(event, path)
+  if (!scope) {
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
-  let roots = publishedPages(space.tree)
-  let meta: OkfBundleMeta = { title: space.name, description: descriptionText(space.description) || undefined }
-  if (path !== slug) {
-    const page = findPage(roots, `/${path}`)
-    if (!page) {
-      throw createError({ statusCode: 404, statusMessage: 'Page not found' })
-    }
-    roots = [page]
-    meta = { title: page.title }
-  }
-
-  const paths = treePaths(roots)
+  const paths = treePaths(scope.roots)
   if (paths.length > BUNDLE_MAX_PAGES) {
     throw createError({ statusCode: 413, statusMessage: `A bundle holds at most ${BUNDLE_MAX_PAGES} pages` })
   }
@@ -169,10 +148,10 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
       reads.set(pagePath, found)
     }
   })
-  roots = pagesWithRead(roots, reads)
+  const roots = pagesWithRead(scope.roots, reads)
   const layout = bundleLayout(roots)
   const specs = await fetchFrontmatterSpecs(event)
-  const origin = getRequestURL(event).origin
+  const origin = resourceOrigin(event)
   const files: Record<string, string> = {}
   const descriptions = new Map<string, string>()
   await inBatches([...layout], deadline, async ([pagePath, file]) => {
@@ -183,7 +162,7 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
       descriptions.set(pagePath, description)
     }
   })
-  Object.assign(files, bundleIndexes(roots, layout, descriptions, meta))
+  Object.assign(files, bundleIndexes(roots, layout, descriptions, scope.meta))
 
   const name = pageExportFileName(path, 'okf.zip')
   setResponseHeaders(event, {
@@ -193,6 +172,29 @@ export async function exportBundleOkf(event: H3Event, path: string): Promise<Uin
     'X-Content-Type-Options': 'nosniff',
   })
   return zipBundle(files, name.replace(/\.okf\.zip$/, ''))
+}
+
+/**
+ * The published pages an OKF bundle of `path` starts from, its own path and its title.
+ *
+ * - `path` is a space slug, or a page path inside a space.
+ * - Null when the caller sees no such space or published page.
+ */
+export async function okfBundleScope(event: H3Event, path: string): Promise<{ path: string, roots: OkfBundlePage[], meta: OkfBundleMeta } | null> {
+  const slug = path.split('/')[0]!
+  const space = await readSpace(event, slug)
+  if (!space) {
+    return null
+  }
+  const roots = publishedPages(space.tree)
+  if (path === slug) {
+    return { path: `/${space.slug}`, roots, meta: { title: space.name, description: descriptionText(space.description) || undefined } }
+  }
+  const page = findPage(roots, `/${path}`)
+  if (!page) {
+    return null
+  }
+  return { path: page.path, roots: [page], meta: { title: page.title } }
 }
 
 /** The paths of every page of the tree, in tree order. */

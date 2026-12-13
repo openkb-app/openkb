@@ -48,6 +48,8 @@ export const drupalMock = {
   fetchFrontmatterSpecs: (...a: unknown[]) => fetchFrontmatterSpecs(...a),
 }
 export const hocuspocusMock = { useAgentRouter: () => ({}) }
+/** The page exports run Nitro's runtime, which these suites do not boot. */
+export const pageExportMock = { exportPageOkf: vi.fn() }
 
 /**
  * The Drupal tools are relayed over MCP (drupal-tools.ts, covered there);
@@ -84,6 +86,7 @@ export function manifestOf(names: string[]) {
 /** Every session tool, by the name Drupal's tool manifest lists it under. */
 export const SESSION_TOOLS = [
   'comment_on_block',
+  'get_page_export',
   'get_page_for_editing',
   'update_blocks',
   'update_fields',

@@ -1,7 +1,14 @@
-import { defineEventHandler, getRouterParam, createError } from 'h3'
+import { defineEventHandler, getRouterParam, createError, setResponseHeaders } from 'h3'
 import { findKbPageByPath } from '../../utils/drupal'
 import { getKbPage } from '../../utils/kb-read'
 import { exportBundleOkf, exportPageHtml, exportPageOkf, exportPageOpenKb } from '../../utils/page-export'
+
+/** The headers of a Markdown export. */
+const MARKDOWN_EXPORT_HEADERS = {
+  'Content-Type': 'text/markdown; charset=utf-8',
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+}
 
 /**
  * GET /api/kb/<space>/<slug>(.md|.html) and /api/kb/<space>/<slug>/draft.(md|html)
@@ -52,10 +59,14 @@ export default defineEventHandler(async (event) => {
   }
 
   if (path.endsWith('.okf.md')) {
-    return exportPageOkf(event, path.slice(0, -'.okf.md'.length))
+    const document = await exportPageOkf(event, path.slice(0, -'.okf.md'.length))
+    setResponseHeaders(event, MARKDOWN_EXPORT_HEADERS)
+    return document
   }
   if (path.endsWith('.openkb.md')) {
-    return exportPageOpenKb(event, path.slice(0, -'.openkb.md'.length))
+    const document = await exportPageOpenKb(event, path.slice(0, -'.openkb.md'.length))
+    setResponseHeaders(event, MARKDOWN_EXPORT_HEADERS)
+    return document
   }
 
   const draftStem = path.replace(/\/draft\.md$/, '')

@@ -58,6 +58,15 @@ describe('exportPageHtml', () => {
     await expect(exportPageHtml(exportEvent(), 'general/probe', 'default')).rejects.toMatchObject({ statusCode: 404 })
   })
 
+  it('names the public origin a proxy forwards', async () => {
+    fetchCePage.mockResolvedValue(cePage(false, false))
+    const event = exportEvent()
+    event.node.req.headers['host'] = 'openkb-frontend:3000'
+    event.node.req.headers['x-forwarded-host'] = 'kb.example'
+    await exportPageHtml(event, 'general/probe', 'default')
+    expect(buildPrintHtml.mock.calls[0]?.[0]).toMatchObject({ pageUrl: 'https://kb.example/general/probe' })
+  })
+
   it('renders the published page as the reader, as a download', async () => {
     fetchCePage.mockResolvedValue(cePage(false, true))
     const event = exportEvent()

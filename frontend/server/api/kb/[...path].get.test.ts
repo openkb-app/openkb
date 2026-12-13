@@ -159,6 +159,8 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     const ev = event('team-wiki/getting-started.okf.md')
     expect(await handler(ev)).toBe('---\ntype: guide\n---\n')
     expect(exportPageOkf).toHaveBeenCalledWith(ev, 'team-wiki/getting-started')
+    expect(ev.sent['Content-Type']).toBe('text/markdown; charset=utf-8')
+    expect(ev.sent['Cache-Control']).toBe('private, no-store')
     expect(fetchCePage).not.toHaveBeenCalled()
   })
 

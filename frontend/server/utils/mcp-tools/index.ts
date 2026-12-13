@@ -1,4 +1,5 @@
 import { getPageForEditingTool } from './get-page-for-editing'
+import { getPageExportTool } from './get-page-export'
 import { updateFieldsTool } from './update-fields'
 import { updateBlocksTool } from './update-blocks'
 import { commentOnBlockTool } from './comment-on-block'
@@ -14,8 +15,9 @@ import { refused, type JsonSchema, type KbTool, type ToolContext, type ToolResul
  * MCP protocol, and a second runtime can adapt the same set onto its own — a
  * tool added here reaches both without being described twice.
  *
- * These are the tools ADR 0009 puts in the frontend server, because they
- * interact with the live editing session. Drupal declares the same set as
+ * These are the tools ADR 0009 puts in the frontend server: they interact
+ * with the live editing session, or run code only this server has (the page
+ * exports). Drupal declares the same set as
  * Tool API plugins (`openkb_tools`), enables each with an `mcp_tool_config`
  * and describes it; the MCP server offers only the enabled ones.
  *
@@ -27,6 +29,7 @@ export function kbTools(frontmatterSchema: JsonSchema): KbTool[] {
   const exposed = withoutWidgetHints(frontmatterSchema)
   return [
     getPageForEditingTool(exposed),
+    getPageExportTool(),
     updateFieldsTool(exposed),
     updateBlocksTool(),
     commentOnBlockTool(),

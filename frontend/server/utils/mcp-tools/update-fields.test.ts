@@ -6,6 +6,7 @@ import {
   drupalToolsMock,
   toolManifestMock,
   hocuspocusMock,
+  pageExportMock,
   kbReadMock,
   sessionRouterMock,
   findKbPageByPath,
@@ -24,6 +25,7 @@ vi.mock('../kb-read', () => kbReadMock)
 vi.mock('../drupal', () => drupalMock)
 vi.mock('../session-router', importOriginal => sessionRouterMock(importOriginal))
 vi.mock('../hocuspocus', () => hocuspocusMock)
+vi.mock('../page-export', () => pageExportMock)
 vi.mock('../drupal-tools', () => drupalToolsMock)
 vi.mock('../tool-manifest', () => toolManifestMock)
 

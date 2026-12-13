@@ -6,6 +6,7 @@ import {
   drupalToolsMock,
   toolManifestMock,
   hocuspocusMock,
+  pageExportMock,
   kbReadMock,
   sessionRouterMock,
   callDrupalTool,
@@ -33,6 +34,7 @@ vi.mock('./kb-read', () => kbReadMock)
 vi.mock('./drupal', () => drupalMock)
 vi.mock('./session-router', importOriginal => sessionRouterMock(importOriginal))
 vi.mock('./hocuspocus', () => hocuspocusMock)
+vi.mock('./page-export', () => pageExportMock)
 vi.mock('./drupal-tools', () => drupalToolsMock)
 vi.mock('./tool-manifest', () => toolManifestMock)
 
@@ -168,7 +170,7 @@ describe('MCP server', () => {
     const { client } = await connect()
     const { tools } = await client.listTools()
     expect(tools.map(t => t.name).sort())
-      .toEqual(['commentOnBlock', 'getPageForEditing', 'updateBlocks', 'updateFields', 'waitForChanges'])
+      .toEqual(['commentOnBlock', 'getPageExport', 'getPageForEditing', 'updateBlocks', 'updateFields', 'waitForChanges'])
   })
 
   it('leaves out and refuses a session tool Drupal does not enable', async () => {
