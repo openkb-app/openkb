@@ -7,8 +7,8 @@ type: 'Site'
 install:
   - administerusersbyrole
   - ai
-  - ai_api_explorer
   - ai_assistant_api
+  - ai_file_to_text
   - ai_provider_anthropic
   - ai_provider_mistral
   - ai_provider_openai
@@ -18,7 +18,6 @@ install:
   - block
   - block_content
   - ckeditor5
-  - claro
   - comark
   - config
   - consumers
@@ -28,6 +27,8 @@ install:
   - custom_elements_ui
   - datetime
   - dblog
+  - default_admin
+  - document_loader
   - dynamic_page_cache
   - easy_email
   - easy_email_override
@@ -84,6 +85,7 @@ install:
   - openkb_revision
   - openkb_schema
   - openkb_search
+  - openkb_site_manager
   - openkb_space
   - openkb_space_access
   - openkb_tools
@@ -122,6 +124,7 @@ install:
   - userprotect
   - vercel_ai_sdk
   - views
+  - views_bulk_operations
   - views_ui
   - workflows
 config:
@@ -149,7 +152,7 @@ config:
         default_vdb_provider: opensearch
         request_timeout: 60
         allowed_hosts: {  }
-        allowed_hosts_rewrite_links: false
+        allowed_hosts_rewrite_links: true
         global_guardrails:
           - prompt_safety_security
     ai_provider_anthropic.settings:
@@ -208,6 +211,7 @@ config:
           - 'create kb_page content'
           - 'access administration pages'
           - 'invite users'
+          - 'manage all spaces'
     mail_login.settings:
       simpleConfigUpdate:
         mail_login_enabled: 1
@@ -244,57 +248,34 @@ config:
         server_name: OpenKB
         server_version: 1.0.0
         server_instructions: |-
-          Access to OpenKnowledgebase (openKB): pages of comark markdown, kept in spaces.
+          Before a how-to task, call tool_api__list_skills and follow the skill that fits.
         
-          ## Spaces and access
-          Content lives in spaces, and a space is an access boundary. Call tool_api__list_spaces to see which ones you may work in and what you may do in each. The first segment of a page path is its space slug.
-          When you connect, call tool_api__list_assignments: it answers the comment threads people handed to you while you were away.
+          OpenKB: comark markdown pages in spaces.
         
-          ## Finding and reading pages
-          - tool_api__search_pages finds pages, and only pages you may read. It reads the published index, so unfinished work is found with tool_api__find_drafts instead.
-          - There are two reads and they are not interchangeable. tool_api__get_page answers the page as it stands PUBLISHED: that is what to answer a question from and what to cite. getPageForEditing answers the WORKING COPY, which is what an edit is based on.
-          - To cite a block in a page you write, copy the `nid` and `block` a tool answered into `:citation{nid="…" block="…"}`. Name the block: a citation of a whole page, `:citation{nid="…"}`, is the exception. Cite an external source as `:citation{url="https://…"}`.
-          - To find out what a page used to say, list its revisions with tool_api__list_revisions, read every version of one block with tool_api__get_block_history, and find the revision a wording was added or removed in with tool_api__search_history.
-          - Both reads list the page's attachments and images you may download in `files`, each with its `uuid` (as a fence's file="<uuid>" names it) and `id`. To get a file, pass its id to tool_api__file_download_url and fetch the URL it answers, with one plain GET and no login: curl --fail -o <name> "<download_url>". The URL works once and expires within minutes.
+          Rules:
+          - No tool publishes. Even with `can_publish` true, tell the user an editor publishes.
+          - Answer and cite from tool_api__get_page (published). Edit from getPageForEditing (working copy).
+          - Send `expect` on each updateBlocks op naming a block.
+          - Never write into a block a person is in.
+          - Ask people in a commentOnBlock thread, not the page. Never resolve a thread a person opened.
         
-          ## Creating a page
-          - Call tool_api__list_spaces with access="write" and create only into a space it returns.
-          - Call tool_api__create_page with a title and that space's slug. Pass `parent` (a page path of the same space) to place the new page under it in the page tree.
-          - It answers with the path it generated and the id of the one placeholder block the new page holds, which your first updateBlocks replaces.
+          On connect: tool_api__list_assignments answers threads handed to you; tool_api__list_spaces says where you may read and write.
         
-          ## Editing a page
-          To change an existing page, use updateFields for frontmatter fields and updateBlocks for prose, naming the blocks you mean to change by the `{#b-…}` ids getPageForEditing returns. Both edit inside the page's collaborative session, so a human editing the same page sees your changes as you make them. Writes go to the page's draft, never straight to the published page, so an edit loop reads its own work back with getPageForEditing: getPageForEditing → updateBlocks → getPageForEditing.
-        
-          Always send `expect` on every updateBlocks op: the block version getPageForEditing's `versions` map reported. Somebody may be editing the same page right now, and `expect` is what keeps you from silently overwriting them. A refused call answers `conflicts`, naming which blocks moved and what they hold now: re-apply your edit to that markdown and call again with the version it reported. A refusal costs one call and needs no read, so write on the version you have rather than re-reading to be sure. A call that succeeds reports the same for what it wrote: `applied.blocks` maps every block it changed to the version it holds now, a block you inserted under the id minted for it. That is the `expect` your next edit to that block sends. Chain edits on it; only read the page again when you need content you do not already have.
-        
-          Your first write puts you in the page as a peer and you stay there while you keep working, so the blocks your last write touched are marked as yours for whoever has the page open. You do not announce that separately, and it reserves nothing. `observers` counts the humans connected in browsers, never you: above zero means somebody is in the page with you, so keep edits small and expect them to move under you. `entry` says whether your session found the page already open ("joined") or opened it ("started").
-        
-          ## Working beside people
-          To work on a page WHILE somebody edits it, loop on waitForChanges: it answers the moment the session moves and hands you a cursor to resume from, so you react to what a person does rather than re-reading the page. Act on `comments` addressed to you: read the thread, make the change, then answer it with commentOnBlock. Act on `blocks` only where your instructions say to. A `session` event means the page's editing session closed: it ends the wait on that page.
-        
-          ## Asking people
-          - What you need from a person (a decision, a missing fact or source): a commentOnBlock thread on its block, with a concrete suggestion. No open-points or todo list in the page, unless the person asks for one or it is content (e.g. a runbook checklist).
-          - Facts you can check and corrections go straight into the block.
-        
-          ## Review
-          tool_api__list_spaces reports the review steps a space runs: `agent_review` (a human signs off every block you write; on by default, wiki-style spaces too) and `moderated` (peer sign-off, four-eyes). When your writing is done:
-          1. Read `status` from getPageForEditing for each page you wrote.
-          2. Ask before you stop. Where a review step applies, tell the user the pages are ready for review, each by its path with its `blocks_pending`, and ask whether to wait for review feedback. Where none applies, tell the user the pages are drafts for an editor to publish.
-          3. On a yes, loop on waitForChanges as described above, one call per page in turn, each with its own cursor and a short `timeoutSec`; a round is one call on every page still waited on. A `session` event ends the wait on that page. Stop when no page is left, after ten rounds in a row with no event, or when the user interrupts. On a no, stop: the pages wait as drafts.
-        
-          Reading `status`: `draft_exists` true means the working copy holds changes that are not live yet; a never-published page reads true in a wiki space and false in a moderated one. `blocks_pending` counts the blocks still waiting for a human sign-off; above zero, the page cannot publish yet. `pending` names each one: the block, the kind of change, who it waits on (`by`, empty when no writer was witnessed) and the step it owes; name them when you report. `can_publish` answers for the account you act for and can be true; you still do not publish, you tell the user the page is ready for an editor.
-        
-          ## Do not
-          - Do not publish. No tool does: publishing is an editor's decision.
-          - Do not create a page in a space tool_api__list_spaces did not report as writable. A space is never created as a side effect of a page write.
-          - Do not send an updateBlocks op without `expect`, unless it names no block.
-          - Do not write into a block `presence` says somebody is in.
-          - Do not resolve a comment thread a person opened; the editor who raised the point closes it.
+          When done writing: read each page's `status` with getPageForEditing. With `blocks_pending` above zero, tell the user which pages wait for review and ask whether to wait for feedback (waitForChanges). Otherwise they are drafts for an editor to publish.
         pagination_limit: 50
         pending:
           poll_interval_ms: 300
           sampling_timeout: 25
           elicitation_timeout: 600
+    navigation.settings:
+      simpleConfigUpdate:
+        logo:
+          provider: custom
+          path: modules/contrib/openkb/openkb_space/images/openkb-logo.svg
+          max:
+            filesize: 1048576
+            height: 40
+            width: 40
     node.settings:
       simpleConfigUpdate:
         use_admin_theme: true
@@ -314,11 +295,39 @@ config:
         chunk:
           target_tokens: 300
           max_tokens: 500
+        attachment:
+          max_bytes: 52428800
+          max_chars: 100000
+          max_chunks: 20
     openkb_tools.settings:
       simpleConfigUpdate:
         search:
           top_k: 10
+        skills:
+          limit: 50
         session_endpoint: ''
+    pathauto.settings:
+      simpleConfigUpdate:
+        enabled_entity_types:
+          - user
+        punctuation:
+          hyphen: 1
+        verbose: false
+        separator: '-'
+        max_length: 255
+        max_component_length: 100
+        transliterate: true
+        reduce_ascii: false
+        case: true
+        ignore_words: 'a, an, as, at, before, but, by, for, from, is, in, into, like, of, off, on, onto, per, since, than, the, this, that, to, up, via, with'
+        update_action: 2
+        safe_tokens:
+          - alias
+          - path
+          - join-path
+          - login-url
+          - url
+          - url-brief
     simple_oauth.settings:
       simpleConfigUpdate:
         scope_provider: dynamic
@@ -350,7 +359,7 @@ config:
           options: {  }
     system.theme:
       simpleConfigUpdate:
-        admin: claro
+        admin: default_admin
         default: stark
     system.theme.global:
       simpleConfigUpdate:
@@ -441,11 +450,17 @@ config:
       grantPermissions:
         - 'access administration pages'
         - 'access content overview'
+        - 'access files overview'
         - 'access navigation'
         - 'access site reports'
         - 'access users overview'
+        - 'administer ai'
+        - 'administer ai providers'
+        - 'administer ai_assistant'
         - 'administer guardrail sets'
         - 'administer guardrails'
+        - 'administer kb page types'
+        - 'administer keys'
         - 'cancel users by role'
         - 'create users'
         - 'edit users by role'

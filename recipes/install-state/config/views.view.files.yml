@@ -3,6 +3,7 @@ status: true
 dependencies:
   module:
     - file
+    - node
     - user
 id: files
 label: Files
@@ -682,6 +683,24 @@ display:
             default_group: All
             default_group_multiple: {  }
             group_items: {  }
+        page_title:
+          id: page_title
+          table: node_field_data
+          field: title
+          relationship: file_to_node
+          group_type: group
+          entity_type: node
+          entity_field: title
+          plugin_id: string
+          operator: contains
+          value: ''
+          group: 1
+          exposed: true
+          expose:
+            operator_id: page_title_op
+            label: 'Used in page'
+            operator: page_title_op
+            identifier: used_in
       style:
         type: table
         options:
@@ -781,6 +800,15 @@ display:
           group_type: group
           admin_label: 'File usage'
           required: true
+        file_to_node:
+          id: file_to_node
+          table: file_usage
+          field: file_to_node
+          relationship: fid
+          group_type: group
+          admin_label: Page
+          plugin_id: standard
+          required: false
       group_by: true
       show_admin_links: true
       header: {  }
@@ -813,11 +841,20 @@ display:
           group_type: group
           admin_label: 'File usage'
           required: false
+        file_to_node:
+          id: file_to_node
+          table: file_usage
+          field: file_to_node
+          relationship: fid
+          group_type: group
+          admin_label: Page
+          plugin_id: standard
+          required: false
       display_description: ''
       display_extenders: {  }
       path: admin/content/files
       menu:
-        type: tab
+        type: none
         title: Files
         description: ''
         weight: 0
@@ -1042,7 +1079,7 @@ display:
           decimal: .
           separator: ','
           format_plural: false
-          format_plural_string: !!binary MQNAY291bnQ=
+          format_plural_string: !!binary QGNvdW50A0Bjb3VudA==
           prefix: ''
           suffix: ''
       pager:

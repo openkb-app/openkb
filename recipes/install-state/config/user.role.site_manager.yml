@@ -4,8 +4,12 @@ dependencies:
   module:
     - administerusersbyrole
     - ai
+    - ai_assistant_api
+    - file
+    - key
     - navigation
     - node
+    - openkb_schema
     - openkb_space
     - system
 id: site_manager
@@ -15,11 +19,17 @@ is_admin: false
 permissions:
   - 'access administration pages'
   - 'access content overview'
+  - 'access files overview'
   - 'access navigation'
   - 'access site reports'
   - 'access users overview'
+  - 'administer ai'
+  - 'administer ai providers'
+  - 'administer ai_assistant'
   - 'administer guardrail sets'
   - 'administer guardrails'
+  - 'administer kb page types'
+  - 'administer keys'
   - 'cancel users by role'
   - 'create users'
   - 'edit users by role'

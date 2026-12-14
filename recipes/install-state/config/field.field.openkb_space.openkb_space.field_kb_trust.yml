@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.openkb_space.field_kb_trust
+  module:
+    - openkb_space
+    - options
+id: openkb_space.openkb_space.field_kb_trust
+field_name: field_kb_trust
+entity_type: openkb_space
+bundle: openkb_space
+label: Trust
+description: "Higher trust ranks a space's content higher in search and chat answers, lower trust ranks it lower. Nothing is hidden."
+required: true
+translatable: false
+default_value:
+  -
+    value: normal
+default_value_callback: ''
+settings: {  }
+field_type: list_string

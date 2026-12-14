@@ -4,9 +4,9 @@ dependencies:
   module:
     - help
   theme:
-    - claro
-id: claro_help
-theme: claro
+    - default_admin
+id: default_admin_help
+theme: default_admin
 region: help
 weight: 0
 provider: null

@@ -5,6 +5,7 @@ dependencies:
     - field.field.openkb_space.openkb_space.description
     - field.field.openkb_space.openkb_space.field_kb_agent_review
     - field.field.openkb_space.openkb_space.field_kb_moderation
+    - field.field.openkb_space.openkb_space.field_kb_trust
   module:
     - openkb_space
     - options
@@ -84,6 +85,7 @@ content:
 hidden:
   changed: true
   created: true
+  field_kb_trust: true
   label: true
   outline: true
   search_api_excerpt: true

@@ -3,8 +3,8 @@ status: true
 dependencies:
   module:
     - node
-id: node.field_kb_summary
-field_name: field_kb_summary
+id: node.field_kb_description
+field_name: field_kb_description
 entity_type: node
 type: string_long
 settings:

@@ -1,0 +1,20 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_kb_skill
+    - node.type.kb_page
+  module:
+    - options
+id: node.kb_page.field_kb_skill
+field_name: field_kb_skill
+entity_type: node
+bundle: kb_page
+label: 'Agent skill'
+description: 'Agents get the page as a skill and choose it by its description. "Default" follows the page type and shows what it sets.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

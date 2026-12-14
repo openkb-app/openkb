@@ -2,9 +2,9 @@ langcode: en
 status: true
 dependencies:
   theme:
-    - claro
-id: claro_page_title
-theme: claro
+    - default_admin
+id: default_admin_page_title
+theme: default_admin
 region: header
 weight: -30
 provider: null

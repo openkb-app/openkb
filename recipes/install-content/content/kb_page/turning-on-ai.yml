@@ -69,18 +69,20 @@ default:
 
         ## Prerequisites {#b-521f3192}
 
-        Access to the server that runs the site, and an API key of a supported provider. The public documentation lists the providers and what each enables: [AI setup](https://github.com/openkb-app/openkb/blob/1.x/README.md#ai-setup). {#b-5c0e17aa}
+        The Site manager role, and an API key of a supported provider. The public documentation lists the providers and what each enables: [AI setup](https://github.com/openkb-app/openkb/blob/1.x/README.md#ai-setup). {#b-5c0e17aa}
 
         ## Steps {#b-10c8c6ba}
 
         ::block{#b-67ca7fed}
-        1. Put the key in the site's environment: `OPENAI_API_KEY` in the `.env` file next to the compose file. Restart the `drupal` service. The key is read from the environment and is never stored in the database.
-        2. Check that the provider answers: open `/admin/config/ai/explorers` on the administration host and run a test.
-        3. Re-feed the search index so every page is embedded. The commands are in [AI setup](https://github.com/openkb-app/openkb/blob/1.x/README.md#ai-setup).
-        4. Open the site and ask a question with "Ask OpenKnowledgebase".
+        1. Open the account menu and choose "Admin backend", then Configuration → AI → AI Infrastructure → Keys. Add a key with the provider's API key as its value. A key in the site's environment, such as `AI_OPENAI_API_KEY` in the `.env` file next to the compose file, is already there and needs no typing. A Site manager's key reads only environment variables whose name starts with `AI_`; reading a file or another variable is left to the Administrator.
+        2. Under AI Infrastructure → AI Platform Providers, open the provider, choose the key and click "Save configuration".
+        3. Under AI Infrastructure → Default Models for AI Operations, choose the chat provider and model, and click "Save configuration".
+        4. Under Configuration → AI → Tools & Automation → AI Assistants, edit "Ask openKB" and "openKB search AI answer". Each names its own provider and model: choose them and click "Save".
+        5. Have the search index re-fed, so every page is embedded. That needs the server; the commands are in [AI setup](https://github.com/openkb-app/openkb/blob/1.x/README.md#ai-setup).
+        6. Open the site and ask a question with "Ask OpenKnowledgebase".
         ::
 
-        To use another provider, or another chat or embeddings model, set the defaults at `/admin/config/ai/settings` on the administration host, then re-feed the index. Changing the embeddings model needs the index dropped first. The same section of the public documentation shows how. {#b-b68d7ca8}
+        The embeddings model, which search by meaning runs on, is the "Embeddings" default on the same page. Choosing another one asks to confirm "Re-embed every page with the chosen embeddings model": the search index is emptied, and cron embeds every page again with the new model. Until then, search by meaning finds only the pages embedded again. {#b-b68d7ca8}
 
         Without a key, editing, review, keyword search and agents work. The assistant, the "AI summary" and search by meaning stay off. {#b-bc4748a2}
 

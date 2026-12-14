@@ -6,10 +6,11 @@ dependencies:
     - field.field.node.kb_page.field_kb_block_meta
     - field.field.node.kb_page.field_kb_body
     - field.field.node.kb_page.field_kb_contributors
+    - field.field.node.kb_page.field_kb_description
     - field.field.node.kb_page.field_kb_images
     - field.field.node.kb_page.field_kb_owner
+    - field.field.node.kb_page.field_kb_skill
     - field.field.node.kb_page.field_kb_space
-    - field.field.node.kb_page.field_kb_summary
     - field.field.node.kb_page.field_kb_tags
     - field.field.node.kb_page.field_kb_type
     - node.type.kb_page
@@ -32,10 +33,11 @@ hidden:
   field_kb_attachments: true
   field_kb_block_meta: true
   field_kb_contributors: true
+  field_kb_description: true
   field_kb_images: true
   field_kb_owner: true
+  field_kb_skill: true
   field_kb_space: true
-  field_kb_summary: true
   field_kb_tags: true
   field_kb_type: true
   links: true

@@ -1,0 +1,7 @@
+langcode: en
+status: true
+dependencies: {  }
+id: article
+label: Article
+weight: 0
+skill_default: false

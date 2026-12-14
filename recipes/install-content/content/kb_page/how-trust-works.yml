@@ -1,0 +1,104 @@
+_meta:
+  version: '1.0'
+  entity_type: node
+  uuid: 3c8afd1f-4391-4157-a3e7-a9bc0186e809
+  bundle: kb_page
+  default_langcode: en
+  depends:
+    0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
+    8e52300b-70e7-5017-a4be-bd5625aae0cf: taxonomy_term
+default:
+  status:
+    -
+      value: true
+  moderation_state:
+    -
+      value: published
+  uid:
+    -
+      target_id: 1
+  revision_uid:
+    -
+      target_id: 1
+  title:
+    -
+      value: 'How trust works'
+  created:
+    -
+      value: 1758585600
+  promote:
+    -
+      value: false
+  sticky:
+    -
+      value: false
+  default_langcode:
+    -
+      value: true
+  revision_translation_affected:
+    -
+      value: true
+  path:
+    -
+      alias: /openkb-user-guide/how-trust-works
+      langcode: en
+      # Pinned (pathauto=0): the alias is the address the guide's own links
+      # point at, so it may not drift with a retitling.
+      pathauto: 0
+  field_kb_type:
+    -
+      value: guide
+  field_kb_tags:
+    -
+      entity: 8e52300b-70e7-5017-a4be-bd5625aae0cf
+  field_kb_owner:
+    -
+      target_id: 1
+  field_kb_space:
+    -
+      entity: 0309780f-4ed8-5116-9778-d38b97adaea3
+  field_kb_body:
+    -
+      format: comark
+      value: |
+        # How trust works {#b-5232c603}
+
+        Search, the answers in chat and the skills agents get list the content you can most rely on first. Two things decide it: how far a part of a page is reviewed, and how much the space it lives in is trusted. Nothing is hidden: trust changes the order only. {#b-a3a91ed7}
+
+        ## Review counts first {#b-19d334da}
+
+        Each part of a page is ranked by its own review, not the page's as a whole. One paragraph an agent wrote and nobody checked ranks lower; the rest of the page does not. {#b-5568916e}
+
+        ::block{#b-6bcdf8a0}
+        - **Peer-reviewed** ranks highest: a second person signed the text off.
+        - **Written or checked by a person** ranks normally: a person wrote it, or signed off what an agent wrote.
+        - **Unreviewed agent text** ranks lower: an agent wrote it, and no person has signed it off since.
+        ::
+
+        A sign-off counts for the text it was given on. Any later edit takes it away, until somebody signs the new text off. How to sign off is in [Drafts, publish and sign-off](/openkb-user-guide/drafts-publish-and-sign-off) and [Reviewing agent edits](/openkb-user-guide/reviewing-agent-edits). {#b-d57635c5}
+
+        ## Trust in a space {#b-0c3d0da9}
+
+        Each space has a trust level: Highest, High, Normal, Low or Lowest. Normal is the default. A higher level ranks the space's content higher, a lower one ranks it lower. A team policy space, for example, can rank above everything else. {#b-efcb6eec}
+
+        A site manager sets the level in the space settings. Space managers see it there but cannot change it. {#b-b0f8ca45}
+
+        ## Your own trust {#b-ce930823}
+
+        You may pick your own level for any space you can read. It ranks search, chat answers and skills for you alone. {#b-bf73374d}
+
+        ::block{#b-4199b6a1}
+        1. Open "Trust & Agent skills" in the account menu.
+        2. Next to the space, choose a level under "Trust". "Site default" follows the site manager's level and shows it, as in "Site default (High)".
+        3. The choice saves right away.
+        ::
+
+        Your own level stays when the site manager changes theirs later. Pick "Site default" again to follow the site manager's level. {#b-0eac18b0}
+
+        ## Related topics {#b-59878eb6}
+
+        ::block{#b-60405321}
+        - [Skills](/openkb-user-guide/skills)
+        - [Review policy](/openkb-user-guide/review-policy)
+        - [Finding things](/openkb-user-guide/finding-things)
+        ::
