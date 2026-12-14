@@ -2,8 +2,7 @@
 /**
  * One form for creating a space and for editing an existing one's settings.
  * Editing leaves the name out — a space's name is its URL, and renaming is the
- * Drupal admin form — and carries the roster, which only exists once the space
- * does.
+ * Drupal admin form — and links to the space's Members screen.
  */
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -11,7 +10,7 @@ import type { KbSpaceDetail, KbSpaceReadAccess, KbSpaceTrust } from '#shared/uti
 import { readAccessChoices, moderationPolicyFlag, agentReviewPolicyFlag, trustChoices } from '~/utils/space-policy'
 
 /** The space being edited; absent is the create mode. */
-const props = defineProps<{ space?: KbSpaceDetail | null, canManage?: boolean }>()
+const props = defineProps<{ space?: KbSpaceDetail | null }>()
 const emit = defineEmits<{ updated: [KbSpaceDetail] }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -265,9 +264,11 @@ function describeFailure(e: unknown) {
           </UFormField>
         </form>
 
-        <!-- Its own form, outside this one: the roster saves per change, on the
-             space that already exists. -->
-        <SpaceMembers v-if="space" :space="space" :can-manage="canManage" @updated="value => emit('updated', value)" />
+        <i18n-t v-if="space" keypath="spaces.dialog.manageMembers" scope="global" tag="p" class="text-sm text-muted">
+          <template #link>
+            <ULink :to="`/${space.slug}/-/members`" class="underline" data-testid="space-settings-members" @click="open = false">{{ t('spaces.dialog.manageMembersLink') }}<span aria-hidden="true"> →</span></ULink>
+          </template>
+        </i18n-t>
 
         <i18n-t v-if="space && uid" keypath="spaces.dialog.skillTrust" scope="global" tag="p" class="text-sm text-muted">
           <template #link>

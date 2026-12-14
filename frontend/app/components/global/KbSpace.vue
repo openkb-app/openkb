@@ -4,9 +4,9 @@
  *
  * The payload carries name, alias and description. The page is the space's
  * dashboard: what changed here lately, a search box scoped to it, and the way
- * into the chat. Its settings — roster, read access, editing workflow — live
- * behind the Settings dialog, which only a manager is offered. Export space
- * downloads its published pages as an OKF bundle.
+ * into the chat. Its settings — read access, editing workflow — live behind the
+ * Settings dialog, its roster on the Members screen; only a manager is offered
+ * either. Export space downloads its published pages as an OKF bundle.
  *
  * The space the dialog writes comes from `/api/spaces/<slug>`, which is what it
  * writes back to, so an edit there refreshes without a page load. Whether the
@@ -54,13 +54,9 @@ onBeforeMount(() => {
   if (typed) query.value = typed
 })
 
-/**
- * Shows a saved space; re-reads the space list, as a roster write can change
- * whether the session manages the space.
- */
+/** Shows a saved space. */
 function onUpdated(value: KbSpaceDetail) {
   space.value = value
-  void refreshNuxtData('okb-spaces')
 }
 
 function search() {
@@ -98,6 +94,17 @@ function search() {
             @click="settingsOpen = true"
           >
             {{ t('view.space.settings') }}
+          </UButton>
+          <UButton
+            v-if="canManage"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-users"
+            :to="`/${slug}/-/members`"
+            data-testid="space-members-open"
+          >
+            {{ t('view.space.members') }}
           </UButton>
           <!-- Answered as an attachment by the route. -->
           <UTooltip
@@ -180,7 +187,6 @@ function search() {
         v-if="canManage"
         v-model:open="settingsOpen"
         :space="space"
-        :can-manage="canManage"
         @updated="onUpdated"
       />
     </main>

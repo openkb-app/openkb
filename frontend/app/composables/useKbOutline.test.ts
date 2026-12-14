@@ -236,6 +236,10 @@ describe('the space of a route', () => {
     expect(spaceSlugOf({ name: 'slug', path: '/general' }, null)).toBe('general')
   })
 
+  it('is the space of its members screen', () => {
+    expect(spaceSlugOf({ name: 'space-members', path: '/general/-/members' }, null, [{ slug: 'other' }])).toBe('general')
+  })
+
   it('is the space the page named for this path', () => {
     const named = { path: '/hand-set', slug: 'general' }
     expect(spaceSlugOf({ name: 'slug', path: '/hand-set' }, named)).toBe('general')

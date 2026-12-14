@@ -61,7 +61,6 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
     render: () => h(SpaceDialog, {
       'open': open.value,
       'space': space,
-      'canManage': true,
       'onUpdate:open': (value: boolean) => {
         effects.push(value ? 'open' : 'close')
         open.value = value
@@ -87,7 +86,7 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
   app.component('SpacePolicyOptions', PolicyOptions)
   app.component('ULink', {
     props: ['to'],
-    setup: (props: { to?: string }, { slots, attrs }) => () => h('a', { 'href': props.to, 'data-testid': attrs['data-testid'] }, slots.default?.()),
+    setup: (props: { to?: string }, { slots, attrs }) => () => h('a', { 'href': props.to, 'data-testid': attrs['data-testid'], 'onClick': attrs.onClick }, slots.default?.()),
   })
   // The real one is a Reka switch: a button with `role="switch"` that flips
   // the model on click.
@@ -116,7 +115,6 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
         'onChange': (event: Event) => emit('update:modelValue', (event.target as HTMLSelectElement).value),
       }, (props.items ?? []).map(item => h('option', { value: item.value, selected: item.value === props.modelValue }, item.label))),
   })
-  app.component('SpaceMembers', { props: ['space'], setup: () => () => h('div', { 'data-testid': 'space-members-stub' }) })
   app.mount(root)
   return root
 }
@@ -171,13 +169,15 @@ describe('SpaceDialog — editing a space', () => {
     expect(hintOf('space-settings-agent-review')).toContain('publish like human edits')
   })
 
-  it('leaves the name out and carries the roster instead', async () => {
-    await open(SPACE)
+  it('leaves the name out and links to the members screen, closing on it', async () => {
+    const isOpen = await open(SPACE)
 
     expect(byTestId('new-space-name')).toBeNull()
-    expect(byTestId('space-members-stub')).not.toBeNull()
-    // The roster brings its own form, so it sits beside this one, not in it.
-    expect(byTestId('space-settings-form')!.querySelector('[data-testid="space-members-stub"]')).toBeNull()
+    const link = byTestId('space-settings-members')!
+    expect(link.getAttribute('href')).toBe(`/${SPACE.slug}/-/members`)
+    link.click()
+    await nextTick()
+    expect(isOpen.value).toBe(false)
   })
 
   it('shows a space manager the trust level, read-only', async () => {
@@ -263,7 +263,7 @@ describe('SpaceDialog — creating a space', () => {
     await open()
 
     expect(byTestId('new-space-name')).not.toBeNull()
-    expect(byTestId('space-members-stub')).toBeNull()
+    expect(byTestId('space-settings-members')).toBeNull()
     expect(pressed('new-space-read-access-members_only')).toBe('true')
     expect(checked('new-space-moderation')).toBe('true')
     expect(checked('new-space-agent-review')).toBe('true')

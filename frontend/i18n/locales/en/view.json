@@ -2,6 +2,7 @@
   "view": {
     "space": {
       "settings": "Settings",
+      "members": "Members",
       "exportTooltip": "Download all pages as a Markdown bundle (OKF, ZIP): an open format for other tools and AI agents.",
       "export": "Export space",
       "searchPlaceholder": "Search {space}…",
@@ -9,6 +10,10 @@
       "search": "Search",
       "ask": "Ask OpenKnowledgebase",
       "noPages": "No pages yet."
+    },
+    "spaceMembers": {
+      "crumb": "Members",
+      "title": "Members of {space}"
     }
   }
 }

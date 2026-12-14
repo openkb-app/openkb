@@ -27,6 +27,7 @@ const shown = shallowRef<KbSpaceDetail | null>(null)
 /**
  * The slug of the space a route is in.
  *
+ * - The first segment on a space's own screens (`/<space>/-/members`).
  * - The page's own space, where the page named it for this path.
  * - Else the first path segment, page aliases nesting under their space's,
  *   when it is one of the listed spaces; an empty list checks nothing.
@@ -40,6 +41,7 @@ export function spaceSlugOf(
   pageSpace: PageSpace | null | undefined,
   listed: Array<{ slug: string }> = [],
 ): string | null {
+  if (route.name === 'space-members') return firstSegment(route.path)
   if (route.name !== 'slug') return null
   if (pageSpace?.path === route.path) return pageSpace.slug
   const segment = firstSegment(route.path)
