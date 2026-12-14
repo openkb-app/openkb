@@ -1,0 +1,7 @@
+langcode: en
+status: true
+dependencies: {  }
+id: guide
+label: Guide
+weight: 2
+skill_default: false

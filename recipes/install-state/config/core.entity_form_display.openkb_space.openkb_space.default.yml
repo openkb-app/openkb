@@ -5,6 +5,7 @@ dependencies:
     - field.field.openkb_space.openkb_space.description
     - field.field.openkb_space.openkb_space.field_kb_agent_review
     - field.field.openkb_space.openkb_space.field_kb_moderation
+    - field.field.openkb_space.openkb_space.field_kb_trust
   module:
     - field_group
     - openkb_space
@@ -95,6 +96,12 @@ content:
     region: content
     settings:
       display_label: true
+    third_party_settings: {  }
+  field_kb_trust:
+    type: options_select
+    weight: 25
+    region: content
+    settings: {  }
     third_party_settings: {  }
   label:
     type: string_textfield

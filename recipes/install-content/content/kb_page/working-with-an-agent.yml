@@ -87,6 +87,8 @@ default:
 
         Ask the agent to name a person, for example "make Oliver the owner of this decision": it finds the account with `tool_api__find_users`, which answers the names and user IDs you could pick yourself, nothing else. {#b-58e1abc2}
 
+        Before a how-to task, the agent looks up your team's skills with `tool_api__list_skills`: the published pages of the type "Runbook" in the spaces you may read. It reads the one that fits with `tool_api__get_page` and follows its steps. To give agents a procedure, publish it as a Runbook page with a description that says when it applies. {#b-0fe7a02c}
+
         ## Related topics {#b-2eec5673}
 
         ::block{#b-25f2c4e1}

@@ -65,7 +65,7 @@ default:
 
         ## What is a page? {#b-9bcf3ca6}
 
-        A page is a Markdown document in one space. It has a title, a body, a type, and optional tags, a summary and an owner. Its address is the space's address followed by the title, for example /engineering/onboarding. Moving a page to another space gives it a new address, see [Spaces](/openkb-user-guide/spaces). {#b-ce6563d9}
+        A page is a Markdown document in one space. It has a title, a body, a type, and optional tags, a description and an owner. Its address is the space's address followed by the title, for example /engineering/onboarding. Moving a page to another space gives it a new address, see [Spaces](/openkb-user-guide/spaces). {#b-ce6563d9}
 
         ## What is a block? {#b-929bb6c8}
 
@@ -81,7 +81,7 @@ default:
         - See who wrote it. Hover a block and click the ⓘ sign. The card "About this block" shows who edited it, its review state and its sources.
         ::
 
-        You never type a block id. In the Markdown of a page (the ".md" link and "Copy as Markdown") the ids appear as `{#b-…}` after a paragraph, or as a `::block{#b-…}` wrapper around a list or a table. {#b-2dfd9805}
+        You never type a block id. In the Markdown of a page (the ".md" link) the ids appear as `{#b-…}` after a paragraph, or as a `::block{#b-…}` wrapper around a list or a table. {#b-2dfd9805}
 
         ## Related topics {#b-981b6f8b}
 

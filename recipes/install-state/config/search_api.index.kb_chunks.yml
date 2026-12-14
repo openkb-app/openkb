@@ -7,6 +7,7 @@ dependencies:
     - comark
     - custom_elements
     - node
+    - openkb_search
     - openkb_space_access
     - search_api_opensearch
     - trash
@@ -15,6 +16,10 @@ name: 'KB chunks'
 description: 'One row per section of a published kb_page, with the section stored as analyzed text beside its vector. Search runs on it: one hybrid OpenSearch query, a kNN clause on the vector and a match clause on the text, fused by a search pipeline. The chat grounds on it, the search_pages tool retrieves from it, the search page ranks on it and the document-link picker matches a title prefix on its lexical clause alone, every hit naming the block a citation lands on.'
 read_only: false
 field_settings:
+  attachment_chunks:
+    label: 'Attachment chunks'
+    property_path: attachment_chunks
+    type: string
   changed:
     label: Changed
     datasource_id: 'entity:node'
@@ -38,6 +43,11 @@ field_settings:
     datasource_id: 'entity:node'
     property_path: created
     type: date
+  description:
+    label: Description
+    datasource_id: 'entity:node'
+    property_path: field_kb_description
+    type: text
   langcode:
     label: Language
     datasource_id: 'entity:node'
@@ -56,6 +66,11 @@ field_settings:
     label: Path
     property_path: path
     type: string
+  skill:
+    label: 'Agent skill'
+    datasource_id: 'entity:node'
+    property_path: field_kb_skill
+    type: string
   space:
     label: Space
     datasource_id: 'entity:node'
@@ -66,11 +81,6 @@ field_settings:
     datasource_id: 'entity:node'
     property_path: field_kb_space
     type: string
-  summary:
-    label: Summary
-    datasource_id: 'entity:node'
-    property_path: field_kb_summary
-    type: text
   tags:
     label: Tags
     datasource_id: 'entity:node'
@@ -98,6 +108,7 @@ datasource_settings:
 processor_settings:
   comark_indexable: {  }
   entity_status: {  }
+  kb_page_attachments: {  }
   kb_page_path: {  }
   space_access_filter: {  }
   trash_status: {  }

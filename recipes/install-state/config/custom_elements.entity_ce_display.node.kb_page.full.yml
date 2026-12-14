@@ -7,10 +7,11 @@ dependencies:
     - field.field.node.kb_page.field_kb_block_meta
     - field.field.node.kb_page.field_kb_body
     - field.field.node.kb_page.field_kb_contributors
+    - field.field.node.kb_page.field_kb_description
     - field.field.node.kb_page.field_kb_images
     - field.field.node.kb_page.field_kb_owner
+    - field.field.node.kb_page.field_kb_skill
     - field.field.node.kb_page.field_kb_space
-    - field.field.node.kb_page.field_kb_summary
     - field.field.node.kb_page.field_kb_tags
     - field.field.node.kb_page.field_kb_type
     - node.type.kb_page
@@ -56,6 +57,11 @@ content:
     configuration:
       include_label: true
       include_uuid: true
+  description:
+    formatter: auto
+    field_name: field_kb_description
+    is_slot: false
+    weight: -6
   images:
     formatter: page_file
     field_name: field_kb_images
@@ -89,6 +95,11 @@ content:
     weight: -9
     configuration:
       absolute: false
+  skill:
+    formatter: auto
+    field_name: field_kb_skill
+    is_slot: false
+    weight: -6
   space:
     formatter: entity_ce_render
     field_name: field_kb_space
@@ -98,11 +109,6 @@ content:
       mode: custom_elements_space
       flatten: false
       hide_element: true
-  summary:
-    formatter: auto
-    field_name: field_kb_summary
-    is_slot: false
-    weight: -6
   tags:
     formatter: entity_reference
     field_name: field_kb_tags

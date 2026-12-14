@@ -84,7 +84,7 @@ default:
 
         A page's own first heading is its title. Headings in the body start at level 2. {#b-61a8aafa}
 
-        There is no Markdown source mode. The ".md" link on a page shows the stored Markdown, and "Copy as Markdown" copies it. {#b-b6a80826}
+        There is no Markdown source mode. The ".md" link on a page, "View as Markdown" in the page menu and "Copy as Markdown" give the page as Markdown in the Open Knowledge Format (OKF), with its callouts and other components. In the page menu, Export → "Markdown (OKF)" downloads the same file, and "Markdown (OKF+Blocks)" adds the block IDs. Agents read the page with its block IDs over MCP. {#b-b6a80826}
 
         ## Expand your understanding {#b-8659fcb7}
 

@@ -1,0 +1,130 @@
+_meta:
+  version: '1.0'
+  entity_type: node
+  uuid: ffb3a69d-ce78-5969-87c7-d01013bf1c8e
+  bundle: kb_page
+  default_langcode: en
+  depends:
+    0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
+    8e52300b-70e7-5017-a4be-bd5625aae0cf: taxonomy_term
+default:
+  status:
+    -
+      value: true
+  moderation_state:
+    -
+      value: published
+  uid:
+    -
+      target_id: 1
+  revision_uid:
+    -
+      target_id: 1
+  title:
+    -
+      value: 'Skills'
+  created:
+    -
+      value: 1758585600
+  promote:
+    -
+      value: false
+  sticky:
+    -
+      value: false
+  default_langcode:
+    -
+      value: true
+  revision_translation_affected:
+    -
+      value: true
+  path:
+    -
+      alias: /openkb-user-guide/skills
+      langcode: en
+      # Pinned (pathauto=0): the alias is the address the guide's own links
+      # point at, so it may not drift with a retitling.
+      pathauto: 0
+  field_kb_type:
+    -
+      value: guide
+  field_kb_tags:
+    -
+      entity: 8e52300b-70e7-5017-a4be-bd5625aae0cf
+  field_kb_owner:
+    -
+      target_id: 1
+  field_kb_space:
+    -
+      entity: 0309780f-4ed8-5116-9778-d38b97adaea3
+  field_kb_body:
+    -
+      format: comark
+      value: |
+        # Skills {#b-e1e6261b}
+
+        ## What a skill is {#b-60e51822}
+
+        A skill is a page that agents get as instructions to follow. Any page can be one; a runbook is one by default. The page's description tells an agent when to use the skill, the body tells it what to do. The page path, as in `product-handbook/deployment-runbook`, is the skill's name. {#b-d10ed8f1}
+
+        ## Make a page a skill {#b-52b66448}
+
+        ::block{#b-bd495670}
+        1. Open the page in the editor and click "Details".
+        2. Under "Agent skill", choose "Yes". "Default" follows the page type and shows what it sets, as in "Default (yes)"; "No" keeps the page from agents.
+        3. Fill in "Description": when to use the skill, in a sentence or two. A skill cannot be saved without one.
+        4. Click "Save". Next to the page type, the badge reads "Agent skill".
+        5. Publish the page as any other.
+        ::
+
+        A page that becomes a skill because its type's default is turned on asks for a description at its next save. {#b-de4cddac}
+
+        ## Writing a skill {#b-2407df51}
+
+        ::block{#b-9d76102a}
+        - **Description: when to use it.** Name the task or the situation, as in "Use when deploying a change to production." An agent picks a skill by this text.
+        - **Steps.** A numbered list, one action per step, in the order to do them.
+        - **What it needs and how to check.** What must be in place first, and how to tell the task is done.
+        ::
+
+        ## The default of a page type {#b-50a5a5ca}
+
+        Each page type says whether its pages are skills by default. Runbooks are; the other types are not. A page's own choice always wins. {#b-b90446e4}
+
+        ::block{#b-1273a6be}
+        1. Open "Admin backend" in the account menu. You need the Site manager or Administrator role.
+        2. Go to Structure, then "Page types", and click "Edit" next to the type.
+        3. Tick or clear "Pages of this type are skills by default" and click "Save".
+        ::
+
+        ## Review {#b-fd6de4d5}
+
+        A skill is reviewed and published like any page of its space: see [Drafts, publish and sign-off](/openkb-user-guide/drafts-publish-and-sign-off). Edits to the steps, the description or the skill choice land in the draft and reach agents when the draft is published. {#b-0623a7bf}
+
+        ## Trust & Agent skills: whose skills your agents use {#b-f03362f2}
+
+        Your agents get the skills of every space you can read. You decide per space whether they use them. The choice is yours alone: nobody else sees it, and it changes nobody's access. {#b-da332adb}
+
+        ::block{#b-291af6c9}
+        - **Use**: your agents follow the space's skills when one fits.
+        - **Ask first**: your agents ask you before they follow one of the space's skills.
+        - **Ignore**: your agents leave the space's skills out.
+        ::
+
+        Until you choose, a space whose roster you are on counts as "Use", any other space you can read as "Ask first". {#b-287c35ec}
+
+        ::block{#b-b1497cfe}
+        1. Open "Trust & Agent skills" in the account menu.
+        2. Next to the space, choose Use, Ask first or Ignore under "Agent skills".
+        3. The choice saves right away.
+        ::
+
+        When you accept an invite to a space, the invite page and the welcome card offer the same choice, with "Use" preselected. {#b-04197eca}
+
+        ## Related topics {#b-4188565e}
+
+        ::block{#b-99c9130b}
+        - [Customizing page types](/openkb-user-guide/customizing-page-types)
+        - [Working with an agent on a page](/openkb-user-guide/working-with-an-agent)
+        - [How trust works](/openkb-user-guide/how-trust-works)
+        ::

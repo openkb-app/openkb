@@ -4,25 +4,16 @@ dependencies:
   module:
     - node
     - options
+  enforced:
+    module:
+      - openkb_schema
 id: node.field_kb_type
 field_name: field_kb_type
 entity_type: node
 type: list_string
 settings:
-  allowed_values:
-    -
-      value: article
-      label: Article
-    -
-      value: adr
-      label: ADR
-    -
-      value: guide
-      label: Guide
-    -
-      value: runbook
-      label: Runbook
-  allowed_values_function: ''
+  allowed_values: {  }
+  allowed_values_function: 'Drupal\openkb_schema\Entity\PageType::allowedValues'
 module: options
 locked: false
 cardinality: 1

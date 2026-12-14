@@ -1,0 +1,35 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - openkb_space
+    - options
+id: openkb_space.field_kb_trust
+field_name: field_kb_trust
+entity_type: openkb_space
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: highest
+      label: Highest
+    -
+      value: high
+      label: High
+    -
+      value: normal
+      label: Normal
+    -
+      value: low
+      label: Low
+    -
+      value: lowest
+      label: Lowest
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: false
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

@@ -36,6 +36,7 @@ third_party_settings:
   vercel_ai_sdk:
     guardrail_sets:
       - chat_input_length
+    bypass_hostname_filter: true
 id: openkb_chat
 label: 'Ask openKB'
 description: 'Knowledge-base assistant for the Ask openKB drawer.'

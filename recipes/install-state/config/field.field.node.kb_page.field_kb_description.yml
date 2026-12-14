@@ -2,13 +2,13 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.storage.node.field_kb_summary
+    - field.storage.node.field_kb_description
     - node.type.kb_page
-id: node.kb_page.field_kb_summary
-field_name: field_kb_summary
+id: node.kb_page.field_kb_description
+field_name: field_kb_description
 entity_type: node
 bundle: kb_page
-label: Summary
+label: Description
 description: 'One-paragraph abstract shown in listings and search results.'
 required: false
 translatable: false

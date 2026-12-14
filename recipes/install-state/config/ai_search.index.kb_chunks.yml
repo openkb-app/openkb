@@ -6,6 +6,9 @@ indexing_options:
   chunks:
     field_name: chunks
     indexing_option: main_content
+  attachment_chunks:
+    field_name: attachment_chunks
+    indexing_option: ignore
   cites:
     field_name: cites
     indexing_option: attributes
@@ -39,12 +42,15 @@ indexing_options:
   tags:
     field_name: tags
     indexing_option: attributes
-  summary:
-    field_name: summary
+  description:
+    field_name: description
     indexing_option: attributes
   owner:
     field_name: owner
     indexing_option: attributes
   contributors:
     field_name: contributors
+    indexing_option: attributes
+  skill:
+    field_name: skill
     indexing_option: attributes

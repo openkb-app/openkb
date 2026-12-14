@@ -12,6 +12,7 @@ third_party_settings:
       - 'tool:openkb_search_pages'
       - 'tool:openkb_get_page'
       - 'tool:openkb_list_spaces'
+    bypass_hostname_filter: true
   ai_rag_cite:
     grounding:
       mode: strict

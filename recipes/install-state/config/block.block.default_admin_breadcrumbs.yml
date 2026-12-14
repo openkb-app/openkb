@@ -4,9 +4,9 @@ dependencies:
   module:
     - system
   theme:
-    - claro
-id: claro_breadcrumbs
-theme: claro
+    - default_admin
+id: default_admin_breadcrumbs
+theme: default_admin
 region: breadcrumb
 weight: 0
 provider: null

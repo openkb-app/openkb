@@ -3,11 +3,13 @@ status: true
 dependencies:
   module:
     - openkb_space
+    - options
     - user
+    - views_bulk_operations
 id: openkb_spaces
 label: Spaces
 module: views
-description: 'Manage spaces; filter by creation date and owner.'
+description: 'Manage spaces; filter by name and manager, act on several at once.'
 tag: ''
 base_table: openkb_space
 base_field: id
@@ -20,6 +22,33 @@ display:
     display_options:
       title: Spaces
       fields:
+        views_bulk_operations_bulk_form:
+          id: views_bulk_operations_bulk_form
+          table: views
+          field: views_bulk_operations_bulk_form
+          plugin_id: views_bulk_operations_bulk_form
+          label: ''
+          batch: true
+          batch_size: 10
+          form_step: true
+          buttons: false
+          action_title: Action
+          clear_on_exposed: true
+          selected_actions:
+            -
+              action_id: 'entity:publish_action:openkb_space'
+              preconfiguration:
+                label_override: Enable
+            -
+              action_id: 'entity:unpublish_action:openkb_space'
+              preconfiguration:
+                label_override: Disable
+            -
+              action_id: 'openkb_space_add_to_roster:managers'
+            -
+              action_id: 'openkb_space_add_to_roster:members'
+            -
+              action_id: 'openkb_space_add_to_roster:viewers'
         label:
           id: label
           table: openkb_space
@@ -31,17 +60,39 @@ display:
           type: string
           settings:
             link_to_entity: true
-        uid:
-          id: uid
-          table: openkb_space
-          field: uid
+        managers_target_id:
+          id: managers_target_id
+          table: openkb_space__managers
+          field: managers_target_id
           entity_type: openkb_space
-          entity_field: uid
+          entity_field: managers
           plugin_id: field
-          label: Owner
+          label: Managers
+          alter:
+            alter_text: false
+            make_link: true
+            path: '/user/{{ managers_target_id__target_id }}/edit'
           type: entity_reference_label
           settings:
-            link: true
+            link: false
+          group_column: target_id
+          group_columns: {  }
+          group_rows: true
+          delta_limit: 0
+          delta_offset: 0
+          delta_reversed: false
+          delta_first_last: false
+          multi_type: separator
+          separator: ', '
+        read_access:
+          id: read_access
+          table: openkb_space
+          field: read_access
+          entity_type: openkb_space
+          entity_field: read_access
+          plugin_id: field
+          label: 'Read access'
+          type: list_default
         created:
           id: created
           table: openkb_space
@@ -121,48 +172,30 @@ display:
             label: Title
             operator: label_op
             identifier: label
-        uid:
-          id: uid
-          table: openkb_space
-          field: uid
+        managers_target_id:
+          id: managers_target_id
+          table: openkb_space__managers
+          field: managers_target_id
           entity_type: openkb_space
-          entity_field: uid
+          entity_field: managers
           plugin_id: user_name
           operator: in
           value: {  }
           exposed: true
           expose:
-            operator_id: uid_op
-            label: Owner
-            operator: uid_op
-            identifier: uid
+            operator_id: managers_target_id_op
+            label: Manager
+            operator: managers_target_id_op
+            identifier: manager
             multiple: false
-        created:
-          id: created
-          table: openkb_space
-          field: created
-          entity_type: openkb_space
-          entity_field: created
-          plugin_id: date
-          operator: '>='
-          value:
-            min: ''
-            max: ''
-            value: ''
-            type: date
-          exposed: true
-          expose:
-            operator_id: created_op
-            label: 'Created after'
-            description: 'A date, for example 2026-01-31.'
-            operator: created_op
-            identifier: created
       style:
         type: table
         options:
           columns:
+            views_bulk_operations_bulk_form: views_bulk_operations_bulk_form
             label: label
-            uid: uid
+            managers_target_id: managers_target_id
+            read_access: read_access
             created: created
             status: status
             operations: operations
@@ -170,8 +203,10 @@ display:
           info:
             label:
               sortable: true
-            uid:
+            managers_target_id:
               sortable: false
+            read_access:
+              sortable: true
             created:
               sortable: true
               default_sort_order: desc
@@ -190,7 +225,7 @@ display:
           disable_sql_rewrite: true
       display_extenders: {  }
     cache_metadata:
-      max-age: -1
+      max-age: 0
       contexts:
         - 'languages:language_content'
         - 'languages:language_interface'
@@ -207,7 +242,7 @@ display:
       display_extenders: {  }
       path: admin/content/space
     cache_metadata:
-      max-age: -1
+      max-age: 0
       contexts:
         - 'languages:language_content'
         - 'languages:language_interface'
