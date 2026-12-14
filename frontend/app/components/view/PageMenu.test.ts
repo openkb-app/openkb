@@ -4,6 +4,7 @@ import { createApp, h, nextTick } from 'vue'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import PageMenu from './PageMenu.vue'
 import { okfMarkdownHref } from '#shared/utils/export-name'
+import { createTestI18n } from '~~/test/i18n'
 
 const MD_HREF = '/api/kb/general/getting-started.md'
 
@@ -38,6 +39,7 @@ async function mountMenu(
   for (const name of ['UButton', 'UModal', 'SpaceMoveDialog']) {
     app.component(name, { render: () => h('div') })
   }
+  app.use(createTestI18n())
   app.mount(document.createElement('div'))
   await nextTick()
   return items

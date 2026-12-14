@@ -3,6 +3,7 @@
 // Anonymous users get this; everything else is locked.
 definePageMeta({ layout: false, middleware: [] })
 const route = useRoute()
+// Unlocalized link (`locale: false`): the router would re-encode the query.
 const loginHref = computed(() => {
   const next = route.query.from ? String(route.query.from) : '/'
   return `/user/login?destination=${encodeURIComponent(next)}`
@@ -21,6 +22,7 @@ const loginHref = computed(() => {
       </p>
       <UButton
         :to="loginHref"
+        :locale="false"
         color="primary"
         size="md"
         block

@@ -1,0 +1,41 @@
+{
+  "page": {
+    "menu": {
+      "more": "More",
+      "moreActions": "More actions",
+      "versions": "Versions",
+      "viewAsMarkdown": "View as Markdown",
+      "export": "Export",
+      "print": "Print…",
+      "shortcuts": "Shortcuts",
+      "revertUnsaved": "Revert unsaved changes",
+      "moveToSpace": "Move to space…",
+      "delete": "Delete page…"
+    },
+    "export": {
+      "okf": "Markdown (OKF)",
+      "okfDescription": "Open Knowledge Format.",
+      "okfBlocks": "Markdown (OKF+Blocks)",
+      "okfBlocksDescription": "With OpenKB block IDs.",
+      "bundle": "Markdown bundle (OKF, ZIP)",
+      "bundleDescription": "The page with all subpages.",
+      "html": "HTML",
+      "htmlDescription": "A standalone web page"
+    },
+    "delete": {
+      "title": "Delete this page?",
+      "description": "“{title}” moves to the trash and stops being readable. An administrator can restore it, with its revision history, until it is purged.",
+      "confirm": "Delete page",
+      "deleted": "Page deleted",
+      "deletedDescription": "“{title}” has been moved to the trash.",
+      "failed": "Delete failed",
+      "forbidden": "You do not have permission to delete this page.",
+      "error": "The page could not be deleted. Please try again."
+    },
+    "revert": {
+      "title": "Revert unsaved changes?",
+      "description": "The edits made since the last save are discarded and the document goes back to what is in history. Saved revisions are untouched.",
+      "confirm": "Discard changes"
+    }
+  }
+}

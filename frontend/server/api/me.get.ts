@@ -33,6 +33,7 @@ interface JsonApiUsers {
     attributes?: {
       name?: string
       display_name?: string
+      preferred_langcode?: string | null
     }
   }>
   included?: Array<{ type: string, attributes?: { uri?: { url?: string }, is_admin?: boolean } }>
@@ -63,12 +64,13 @@ export default defineEventHandler(async (event) => {
       canCreatePage: false,
       canInvite: false,
       canChat: false,
+      langcode: null,
     }
   }
 
   const params = new DrupalJsonApiParams()
     .addFilter('drupal_internal__uid', String(uid))
-    .addFields('user--user', ['name', 'display_name', 'user_picture', 'roles'])
+    .addFields('user--user', ['name', 'display_name', 'preferred_langcode', 'user_picture', 'roles'])
     .addFields('file--file', ['uri'])
     .addFields('user_role--user_role', ['is_admin'])
     .addInclude(['user_picture', 'roles'])
@@ -90,5 +92,6 @@ export default defineEventHandler(async (event) => {
     canCreatePage: permissions[PAGE_CREATE_PERMISSION] === true,
     canInvite: permissions[USER_INVITE_PERMISSION] === true,
     canChat: !isAdministratorAccount(uid, user),
+    langcode: attrs?.preferred_langcode || null,
   }
 })

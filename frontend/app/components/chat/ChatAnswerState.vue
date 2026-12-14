@@ -82,6 +82,7 @@ const searched = computed(() =>
 )
 
 // The cap is for reading; a search runs on the whole question.
+// Unlocalized link (`locale: false`): the router would re-encode the query.
 const searchHref = computed(() =>
   props.query ? `/search?q=${encodeURIComponent(props.query)}` : '/search',
 )
@@ -220,6 +221,7 @@ const noAnswerDescription = computed(() =>
           label="Search the pages yourself"
           :ui="WRAPPING_LABEL"
           :to="searchHref"
+          :locale="false"
         />
         <!-- The knowledge base has no answer because nobody has written it
              yet: writing it is the third way on. -->

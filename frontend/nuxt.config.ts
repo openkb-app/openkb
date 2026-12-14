@@ -1,3 +1,14 @@
+import { readdirSync } from 'node:fs'
+
+/**
+ * A locale's message files: `i18n/locales/<code>/<area>.json`, each holding
+ * one area under its own name, so the module's merge of them stays shallow.
+ */
+function localeMessageFiles(code: string): string[] {
+  const names = readdirSync(new URL(`./i18n/locales/${code}/`, import.meta.url))
+  return names.filter(name => name.endsWith('.json')).sort().map(name => `${code}/${name}`)
+}
+
 const drupalBaseUrl = process.env.NUXT_PUBLIC_DRUPAL_CE_DRUPAL_BASE_URL
   || process.env.BACKEND_URL
   || 'http://drupal:8080'
@@ -6,7 +17,20 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: true },
 
-  modules: ['@nuxt/ui', 'nuxtjs-drupal-ce'],
+  modules: ['@nuxt/ui', 'nuxtjs-drupal-ce', '@nuxtjs/i18n'],
+
+  // UI text only: page content stays in the language it was written in.
+  // - URLs carry no locale prefix.
+  // - The UI language comes from Drupal (plugins/ui-language.ts), never from
+  //   the browser.
+  i18n: {
+    defaultLocale: 'en',
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false,
+    locales: [
+      { code: 'en', language: 'en', name: 'English', files: localeMessageFiles('en') },
+    ],
+  },
 
   // Brand tokens are defined for both schemes (app/assets/css/main.css), so
   // the scheme follows `prefers-color-scheme` and `classSuffix: ''` puts the
@@ -66,11 +90,10 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      // Assistive technology picks the speech synthesiser from `lang`. The
-      // window/tab title is how a page is identified in a tab list or a
+      // The window/tab title is how a page is identified in a tab list or a
       // screen-reader's window switcher; app.vue holds its template, which a
       // nuxt.config head cannot (functions do not survive serialisation).
-      htmlAttrs: { lang: 'en' },
+      // app.vue sets `lang`, from the UI language.
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },

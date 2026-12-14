@@ -38,6 +38,7 @@ const ANONYMOUS = {
   canCreatePage: false,
   canInvite: false,
   canChat: false,
+  langcode: null,
 }
 
 function callMe() {
@@ -167,6 +168,15 @@ describe('GET /api/me', () => {
 
     stubSession(8, { name: 'root' }, [{ type: 'user_role--user_role', attributes: { is_admin: true } }])
     await expect(callMe()).resolves.toMatchObject({ canChat: false })
+  })
+
+  it('reports the preferred language of the account, null when it has none', async () => {
+    stubSession(3, { name: 'editor1', preferred_langcode: 'de' })
+    await expect(callMe()).resolves.toMatchObject({ langcode: 'de' })
+    expect(String(drupalFetch.mock.calls[0]?.[1])).toContain('preferred_langcode')
+
+    stubSession(3, { name: 'editor1', preferred_langcode: '' })
+    await expect(callMe()).resolves.toMatchObject({ langcode: null })
   })
 
   it('passes an upstream failure through instead of reporting anonymous', async () => {

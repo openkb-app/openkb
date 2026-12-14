@@ -86,6 +86,7 @@ const copy = computed(() => ({
 }[kind.value]))
 
 const route = useRoute()
+// Unlocalized link (`locale: false`): the router would re-encode the query.
 const loginHref = computed(() => `/user/login?destination=${encodeURIComponent(route.fullPath)}`)
 const showRetry = computed(() => props.retryable && kind.value === 'unavailable')
 const showSignIn = computed(() => !isSignedIn.value && kind.value === 'forbidden')
@@ -131,6 +132,7 @@ const homeIsPrimary = computed(() => !showRetry.value && !showSignIn.value && !s
         <UButton
           v-if="showSignIn"
           :to="loginHref"
+          :locale="false"
           color="primary"
           size="md"
           block

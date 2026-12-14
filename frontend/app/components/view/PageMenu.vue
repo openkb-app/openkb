@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 // Explicit, not auto-imported: the component's vitest suite renders it outside
 // a Nuxt app.
 import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { decode } from 'ufo'
 import { okfBundleHref, okfMarkdownHref, openKbMarkdownHref, pageExportFileName } from '#shared/utils/export-name'
 import { treeHasPublishedPage } from '#shared/utils/kb-outline'
@@ -55,6 +56,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'deleted'): void, (e: 'revert'): void }>()
 
+const { t } = useI18n()
 const toast = useToast()
 const { refresh: refreshSpaceTree, trailFor } = useKbOutline()
 // The page's alias, decoded from its encoded `/api/kb/<path>.md` address.
@@ -102,25 +104,25 @@ const items = computed<DropdownMenuItem[][]>(() => {
   // vanishes reads as a broken page, a greyed one states that this page has
   // no revisions this session may open.
   docGroup.push({
-    label: 'Versions',
+    label: t('page.menu.versions'),
     icon: 'i-lucide-history',
     to: props.historyHref ?? undefined,
     disabled: !props.historyHref,
   })
   if (!props.edit && props.markdownHref) {
     docGroup.push({
-      label: 'View as Markdown',
+      label: t('page.menu.viewAsMarkdown'),
       icon: 'i-lucide-file-code-2',
       to: okfMarkdownHref(props.markdownHref),
       target: '_blank',
     })
     docGroup.push({
-      label: 'Export',
+      label: t('page.menu.export'),
       icon: 'i-lucide-download',
       children: [
         {
-          label: 'Markdown (OKF)',
-          description: 'Open Knowledge Format.',
+          label: t('page.export.okf'),
+          description: t('page.export.okfDescription'),
           icon: 'i-lucide-file-text',
           to: okfMarkdownHref(props.markdownHref),
           // The routes answer inline; the attribute makes it a file.
@@ -128,8 +130,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
           external: true,
         },
         {
-          label: 'Markdown (OKF+Blocks)',
-          description: 'With OpenKB block IDs.',
+          label: t('page.export.okfBlocks'),
+          description: t('page.export.okfBlocksDescription'),
           icon: 'i-lucide-file-code-2',
           to: openKbMarkdownHref(props.markdownHref),
           download: pageExportFileName(pagePath.value, 'openkb.md'),
@@ -138,8 +140,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
         // Only where there are subpages: without them it is the OKF entry above.
         ...(hasSubpages.value
           ? [{
-              label: 'Markdown bundle (OKF, ZIP)',
-              description: 'The page with all subpages.',
+              label: t('page.export.bundle'),
+              description: t('page.export.bundleDescription'),
               icon: 'i-lucide-file-archive',
               // Answered as an attachment by the route.
               to: okfBundleHref(props.markdownHref),
@@ -147,8 +149,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
             }]
           : []),
         {
-          label: 'HTML',
-          description: 'A standalone web page',
+          label: t('page.export.html'),
+          description: t('page.export.htmlDescription'),
           icon: 'i-lucide-file-code',
           // Answered as an attachment by the route.
           to: props.markdownHref.replace(/\.md$/, '.html'),
@@ -159,7 +161,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
   }
   if (!props.edit) {
     docGroup.push({
-      label: 'Print…',
+      label: t('page.menu.print'),
       icon: 'i-lucide-printer',
       onSelect: printPage,
     })
@@ -168,14 +170,14 @@ const items = computed<DropdownMenuItem[][]>(() => {
   // What the editor understands when typed, and which keys it answers to. In
   // both modes, because the shortcuts are worth reading before editing starts.
   groups.push([{
-    label: 'Shortcuts',
+    label: t('page.menu.shortcuts'),
     icon: 'i-lucide-keyboard',
     to: '/help/shortcuts',
   }])
   // Discarding the live draft needs one to exist.
   if (props.edit && props.dirty) {
     groups.push([{
-      label: 'Revert unsaved changes',
+      label: t('page.menu.revertUnsaved'),
       icon: 'i-lucide-undo-2',
       color: 'error' as const,
       onSelect: () => { revertOpen.value = true },
@@ -184,14 +186,14 @@ const items = computed<DropdownMenuItem[][]>(() => {
   const pageGroup: DropdownMenuItem[] = []
   if (props.canMove) {
     pageGroup.push({
-      label: 'Move to space…',
+      label: t('page.menu.moveToSpace'),
       icon: 'i-lucide-folder-input',
       onSelect: () => { moveOpen.value = true },
     })
   }
   if (props.canDelete) {
     pageGroup.push({
-      label: 'Delete page…',
+      label: t('page.menu.delete'),
       icon: 'i-lucide-trash-2',
       color: 'error' as const,
       onSelect: () => { confirmOpen.value = true },
@@ -223,18 +225,18 @@ async function confirmDelete() {
     confirmOpen.value = false
     emit('deleted')
     toast.add({
-      title: 'Page deleted',
-      description: `“${props.title}” has been moved to the trash.`,
+      title: t('page.delete.deleted'),
+      description: t('page.delete.deletedDescription', { title: props.title }),
       icon: 'i-lucide-trash-2',
     })
   }
   catch (err: unknown) {
     const e = err as { statusCode?: number, statusMessage?: string }
     toast.add({
-      title: 'Delete failed',
+      title: t('page.delete.failed'),
       description: e?.statusCode === 403
-        ? 'You do not have permission to delete this page.'
-        : (e?.statusMessage ?? 'The page could not be deleted. Please try again.'),
+        ? t('page.delete.forbidden')
+        : (e?.statusMessage ?? t('page.delete.error')),
       icon: 'i-lucide-triangle-alert',
       color: 'error',
     })
@@ -261,10 +263,10 @@ async function confirmDelete() {
       size="sm"
       icon="i-lucide-ellipsis"
       :trailing-icon="edit ? undefined : 'i-lucide-chevron-down'"
-      aria-label="More actions"
+      :aria-label="t('page.menu.moreActions')"
       data-testid="page-menu"
     >
-      <span v-if="!edit" class="hidden sm:inline">More</span>
+      <span v-if="!edit" class="hidden sm:inline">{{ t('page.menu.more') }}</span>
     </UButton>
   </UDropdownMenu>
 
@@ -278,8 +280,8 @@ async function confirmDelete() {
 
   <UModal
     v-model:open="confirmOpen"
-    title="Delete this page?"
-    :description="`“${title}” moves to the trash and stops being readable. An administrator can restore it, with its revision history, until it is purged.`"
+    :title="t('page.delete.title')"
+    :description="t('page.delete.description', { title })"
     :dismissible="!deleting"
   >
     <template #footer>
@@ -290,7 +292,7 @@ async function confirmDelete() {
           :disabled="deleting"
           @click="confirmOpen = false"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="error"
@@ -299,7 +301,7 @@ async function confirmDelete() {
           :loading="deleting"
           @click="confirmDelete"
         >
-          Delete page
+          {{ t('page.delete.confirm') }}
         </UButton>
       </div>
     </template>
@@ -311,8 +313,8 @@ async function confirmDelete() {
   <UModal
     v-if="edit"
     v-model:open="revertOpen"
-    title="Revert unsaved changes?"
-    description="The edits made since the last save are discarded and the document goes back to what is in history. Saved revisions are untouched."
+    :title="t('page.revert.title')"
+    :description="t('page.revert.description')"
   >
     <template #footer>
       <div class="flex w-full justify-end gap-2">
@@ -322,7 +324,7 @@ async function confirmDelete() {
           data-testid="page-menu-revert-cancel"
           @click="revertOpen = false"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="error"
@@ -330,7 +332,7 @@ async function confirmDelete() {
           data-testid="page-menu-revert-confirm"
           @click="confirmRevert"
         >
-          Discard changes
+          {{ t('page.revert.confirm') }}
         </UButton>
       </div>
     </template>

@@ -39,6 +39,11 @@ export interface OkbUser {
    * administrator account no agent token. Gates handing a comment to it.
    */
   canChat: boolean
+  /**
+   * The account's preferred language in Drupal, which the UI follows when the
+   * app has messages for it. Null for an anonymous session.
+   */
+  langcode: string | null
 }
 
 export const ANONYMOUS_USER: OkbUser = Object.freeze({
@@ -50,6 +55,7 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   canCreatePage: false,
   canInvite: false,
   canChat: false,
+  langcode: null,
 })
 
 /**
