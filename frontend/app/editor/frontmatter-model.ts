@@ -15,6 +15,8 @@
  * business in the form.
  */
 
+import type { ComposerTranslation } from 'vue-i18n'
+
 /** JSON Schema for one field *item* (the whole property when cardinality 1). */
 interface SchemaItem {
   type?: string
@@ -116,11 +118,13 @@ export type FieldValueReader = (key: string) => unknown
  * The empty choice reads "Default", or "Default (<value>)" when the value it
  * resolves to is known.
  */
-function enumOptions(item: SchemaItem, optional: boolean, resolved: string | undefined): FrontmatterSelectOption[] {
+function enumOptions(t: ComposerTranslation, item: SchemaItem, optional: boolean, resolved: string | undefined): FrontmatterSelectOption[] {
   const labels = item['x-enum-labels'] ?? {}
   const options: FrontmatterSelectOption[] = (item.enum ?? []).map(value => ({ value, label: labels[value] ?? value }))
   if (!optional) return options
-  const label = resolved === undefined ? 'Default' : `Default (${(labels[resolved] ?? resolved).toLowerCase()})`
+  const label = resolved === undefined
+    ? t('properties.select.default')
+    : t('properties.select.defaultResolved', { value: (labels[resolved] ?? resolved).toLowerCase() })
   return [{ value: null, label }, ...options]
 }
 
@@ -144,7 +148,7 @@ function referenceTarget(item: SchemaItem): FrontmatterReferenceTarget {
  * `valueOf` reads the page's values, which name what an empty choice resolves
  * to.
  */
-export function toFormModel(schema: FrontmatterSchema | null | undefined, valueOf?: FieldValueReader): FrontmatterFormField[] {
+export function toFormModel(t: ComposerTranslation, schema: FrontmatterSchema | null | undefined, valueOf?: FieldValueReader): FrontmatterFormField[] {
   const properties = schema?.properties ?? {}
   const required = new Set(schema?.required ?? [])
   const fields: FrontmatterFormField[] = []
@@ -168,7 +172,7 @@ export function toFormModel(schema: FrontmatterSchema | null | undefined, valueO
       required: required.has(key),
       multiple,
       widget,
-      options: widget === 'select' ? enumOptions(item, !required.has(key) && !multiple, resolvedDefault(schema ?? {}, key, valueOf)) : [],
+      options: widget === 'select' ? enumOptions(t, item, !required.has(key) && !multiple, resolvedDefault(schema ?? {}, key, valueOf)) : [],
       reference: widget === 'reference' ? referenceTarget(item) : null,
       placeholder: typeof placeholder === 'string' && placeholder !== '' ? placeholder : undefined,
       rows: widget === 'textarea' && typeof rows === 'number' ? rows : undefined,
@@ -179,13 +183,13 @@ export function toFormModel(schema: FrontmatterSchema | null | undefined, valueO
 }
 
 /** The options of the select field `key`; none when the schema has no such field. */
-export function fieldOptions(schema: FrontmatterSchema | null | undefined, key: string): FrontmatterSelectOption[] {
-  return toFormModel(schema).find(field => field.key === key)?.options ?? []
+export function fieldOptions(t: ComposerTranslation, schema: FrontmatterSchema | null | undefined, key: string): FrontmatterSelectOption[] {
+  return toFormModel(t, schema).find(field => field.key === key)?.options ?? []
 }
 
 /** The label of `value` among the options of field `key`; the capitalised value when unlisted. */
-export function optionLabel(schema: FrontmatterSchema | null | undefined, key: string, value: string): string {
-  return fieldOptions(schema, key).find(option => option.value === value)?.label
+export function optionLabel(t: ComposerTranslation, schema: FrontmatterSchema | null | undefined, key: string, value: string): string {
+  return fieldOptions(t, schema, key).find(option => option.value === value)?.label
     ?? value.charAt(0).toUpperCase() + value.slice(1)
 }
 

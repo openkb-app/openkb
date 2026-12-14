@@ -1,0 +1,95 @@
+{
+  "chat": {
+    "title": "Ask OpenKnowledgebase",
+    "subtitle": "Answers grounded in your spaces",
+    "load": {
+      "failedTitle": "The chat could not load",
+      "failedDescription": "Check the connection, then reload the page.",
+      "reload": "Reload",
+      "close": "Close"
+    },
+    "header": {
+      "clearConversation": "Clear conversation",
+      "scopePill": "Search scope: {label}. Change it.",
+      "options": "Conversation options"
+    },
+    "composer": {
+      "placeholder": "Ask anything across your spaces — answers cite the pages they came from.",
+      "attach": "Attach",
+      "attachmentsTitle": "Attachments",
+      "attachmentsDescription": "File uploads land in beta2.",
+      "scopeTitle": "Scope: {scope}",
+      "scopeLabel": "Scope:"
+    },
+    "panel": {
+      "backToSideBar": "Back to side bar",
+      "enlarge": "Enlarge the chat",
+      "close": "Close the chat",
+      "loginTitle": "Log in to chat",
+      "loginLink": "Open the Drupal login page",
+      "loginAfterLink": "and come back to ask OpenKnowledgebase.",
+      "emptyTitle": "Ask anything across your spaces",
+      "emptyDescription": "Answers cite the pages they came from — and stay scoped to what you can see.",
+      "sources": "Sources",
+      "suggested": "Suggested",
+      "suggestionArchitecture": "Summarise the architecture overview",
+      "suggestionThisWeek": "What changed in this space this week?"
+    },
+    "searched": {
+      "label": "Searched for:",
+      "searching": "searching…",
+      "hits": "{count} hits | {count} hit | {count} hits"
+    },
+    "toolCalls": {
+      "calls": "{count} tool call | {count} tool calls",
+      "allFailed": "{calls} failed",
+      "someFailed": "{calls}, {failed} failed",
+      "running": "running",
+      "took": "{ms} ms",
+      "arguments": "Arguments",
+      "failed": "Failed",
+      "result": "Result"
+    },
+    "answer": {
+      "ungroundedLabel": "From AI knowledge",
+      "ungroundedExplanation": "This answer comes from the AI model's general knowledge, not from any page in your knowledge base.",
+      "searchedSpace": "the pages you can read in the space “{space}”",
+      "searchedAll": "the pages you can read",
+      "searchedFor": "Searched {scope} for “{query}”.",
+      "searched": "Searched {scope}.",
+      "unavailableLabel": "Search unavailable",
+      "nothingAnsweredLabel": "Nothing in your knowledge base answered this",
+      "labelSentence": "{label}.",
+      "unavailableDescription": "Search is unavailable right now, so there was nothing to answer from.",
+      "logIn": "Log in",
+      "tryAgain": "Try again",
+      "rephrase": "Ask in other words",
+      "searchYourself": "Search the pages yourself",
+      "writePage": "Write the page"
+    },
+    "announce": {
+      "grounded": "Answered from {count} sources. | Answered from {count} source. | Answered from {count} sources.",
+      "foundNothing": "Answered, but nothing in the pages you can read matched.",
+      "ungrounded": "Answered. {explanation}",
+      "insufficientEvidence": "Nothing in the pages you can read answers that.",
+      "unavailable": "Search is unavailable, so there was nothing to answer from."
+    },
+    "receipt": {
+      "changed": "Changed",
+      "nothingChanged": "Nothing changed",
+      "noChange": "The assistant wrote no change.",
+      "pageCreated": "Page created",
+      "blocksChanged": "{count} block changed | {count} blocks changed",
+      "blocksRemoved": "{count} block removed | {count} blocks removed",
+      "fieldsChanged": "{count} field changed | {count} fields changed",
+      "separator": ", ",
+      "announceChanged": "Changed: {summary}.",
+      "announceNothing": "Nothing changed."
+    },
+    "error": {
+      "transport": "The chat service could not be reached. Try again in a moment.",
+      "auth": "Log in to ask OpenKnowledgebase.",
+      "request": "OpenKnowledgebase could not take that question as sent. Reload the page and ask again."
+    }
+  }
+}

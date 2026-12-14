@@ -1,0 +1,45 @@
+{
+  "shortcuts": {
+    "app": {
+      "search": "Go to search, with the caret in the query field",
+      "chat": "Open or close the Ask OpenKnowledgebase chat"
+    },
+    "editor": {
+      "undo": "Undo your own last change — never a co-editor’s",
+      "underline": "Underline",
+      "heading": "Heading — the digit is the level, 1 to 6. A page’s own H1 is its title field, so its text starts at 2",
+      "paragraph": "Back to a plain paragraph",
+      "listIndent": "In a list: indent the item under the one above it",
+      "listOutdent": "In a list: move the item out one level",
+      "cutBlock": "Cut the block its ⠿ gutter selected",
+      "copyBlock": "Copy that block, as markdown carrying its id",
+      "paste": "Paste the clipboard at the caret. To put copied blocks in as blocks of their own, use “Paste below” in the ⠿ menu",
+      "linkBubble": "On a link, page link or citation: show where it points, with Open, Change and Remove. On selected words: link them to an address",
+      "openLink": "Open a link, page link or citation in a new tab. A middle-click does the same",
+      "tabForward": "Move into the link bubble while it shows. In a block’s title or field, such as a decision’s status: to the next field, after the last one to the block’s text",
+      "tabBack": "In a block’s field: to the field before. In a block’s text: to its last field",
+      "enterField": "In a block’s title or field: to the block’s text. On an empty last line of a callout, infobox or decision: leave it, onto a new line below",
+      "arrowUpTitle": "On the first line of a block’s text: up to its title",
+      "backspaceFields": "At the start of the text of a block with fields: nothing, the block stays",
+      "escape": "Leave a picker, keeping what was typed as text. In the link bubble: back to the text. In a block’s field: to the block’s text",
+      "lineBreak": "Line break inside the block"
+    },
+    "triggers": {
+      "blockMenu": "The block menu: every block this editor inserts — headings, lists, a table, code, a rule, an image, a callout, an infobox, a collapsible section, a decision — plus a link to a page and a citation",
+      "pageLink": "Link to another page. Typing a title offers pages; adding # offers that page’s blocks",
+      "citation": "Cite the source this text comes from: a page, one of its blocks, or a pasted https:// address",
+      "mention": "Mention a person",
+      "emoji": "Insert an emoji: a colon and the start of its name, e.g. :chec for ✅, or its whole name, e.g. :x: for ❌; short names like :warn, :done, :info, :tip work too"
+    },
+    "markdown": {
+      "heading": "Heading. Up to six hashes for level 6",
+      "bulletList": "Bullet list — a star or a plus does the same",
+      "orderedList": "Ordered list, starting at the number typed",
+      "taskList": "Task list item; put an x between the brackets for a ticked one",
+      "codeBlock": "Code block, in the language named after the fence. Three tildes open one too",
+      "decision": "Decision: accepted, dated today, owned by you, the caret in its title. In its owner field: type a name, then arrows and Enter pick; Backspace removes the last",
+      "bold": "Bold — two underscores do the same",
+      "italic": "Italic — one underscore does the same"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { checkPropValue, comarkPropTypeSchemas, userRefNames } from '#shared/utils/comark-prop-types'
 import type { IsoDate, UserNames, UserRefs } from '#shared/utils/comark-prop-types'
 
@@ -26,15 +27,19 @@ defineComarkComponent<Props>({
   },
 })
 const slots = useSlots()
+const { t } = useI18n()
 
 const STATUS_BADGES = {
-  proposed: { label: 'Proposed', color: 'neutral' },
-  accepted: { label: 'Accepted', color: 'success' },
-  superseded: { label: 'Superseded', color: 'warning' },
+  proposed: { label: 'comark.decision.status.proposed', color: 'neutral' },
+  accepted: { label: 'comark.decision.status.accepted', color: 'success' },
+  superseded: { label: 'comark.decision.status.superseded', color: 'warning' },
 } as const
 
-/** The status badge; an unknown status shows as proposed. */
-const badge = computed(() => STATUS_BADGES[props.status] ?? STATUS_BADGES.proposed)
+/** The status badge, its label translated; an unknown status shows as proposed. */
+const badge = computed(() => {
+  const { label, color } = STATUS_BADGES[props.status] ?? STATUS_BADGES.proposed
+  return { label: t(label), color }
+})
 /** The date when its schema takes it, else none. */
 const validDate = computed(() => props.date && checkPropValue(comarkPropTypeSchemas.IsoDate!, props.date) === null ? props.date : null)
 /** The owners' names, as the server looked them up for this reader. */

@@ -11,14 +11,17 @@
  * - An attachment has a "Show in attachments" checkbox: whether the read page
  *   lists it.
  */
+import { useI18n } from 'vue-i18n'
 import { FILE_NAME_MAX_LENGTH, PAGE_FILE_KEYS } from '#shared/utils/page-files'
 import type { EditorPageFiles } from '~/composables/useEditorPageFiles'
 
 const { files } = defineProps<{ files: EditorPageFiles }>()
 
+const { t } = useI18n()
+
 const entries = computed(() => [...new Set(PAGE_FILE_KEYS.flatMap(key => files.lists.value[key]))])
 
-const shownName = (uuid: string) => files.resolved.value[uuid]?.name ?? 'file'
+const shownName = (uuid: string) => files.resolved.value[uuid]?.name ?? t('editor.pageFiles.fallbackName')
 const ownName = (uuid: string) => files.fileNames.value[uuid] ?? files.resolved.value[uuid]?.name ?? ''
 
 const editing = ref<string | null>(null)
@@ -59,7 +62,7 @@ const INPUT = 'block w-full rounded-sm bg-default px-1.5 -mx-1.5 my-0.5 ring-1 r
 <template>
   <section v-if="entries.length" aria-labelledby="page-files-heading" class="mt-10 max-w-[720px]" data-field="files">
     <h2 id="page-files-heading" class="mb-3 text-sm font-semibold text-highlighted">
-      Attachments
+      {{ t('editor.pageFiles.heading') }}
     </h2>
     <ul class="flex flex-col gap-2">
       <li v-for="uuid in entries" :key="uuid" :data-file="uuid">
@@ -74,7 +77,7 @@ const INPUT = 'block w-full rounded-sm bg-default px-1.5 -mx-1.5 my-0.5 ring-1 r
               v-model="nameDraft"
               :placeholder="ownName(uuid)"
               :maxlength="FILE_NAME_MAX_LENGTH"
-              :aria-label="`Name of ${shownName(uuid)} on this page`"
+              :aria-label="t('editor.pageFiles.nameField', { name: shownName(uuid) })"
               :class="[INPUT, 'font-medium']"
               data-test="page-file-name"
               @change="rename(uuid)"
@@ -84,8 +87,8 @@ const INPUT = 'block w-full rounded-sm bg-default px-1.5 -mx-1.5 my-0.5 ring-1 r
           <template v-if="editing === uuid && files.carded.value.includes(uuid)" #description>
             <input
               v-model="descriptionDraft"
-              placeholder="Add a description"
-              :aria-label="`Description of ${shownName(uuid)}`"
+              :placeholder="t('editor.pageFiles.descriptionPlaceholder')"
+              :aria-label="t('editor.pageFiles.descriptionField', { name: shownName(uuid) })"
               :class="[INPUT, 'text-sm text-muted']"
               data-test="page-file-description"
               @change="files.describe(uuid, descriptionDraft)"
@@ -98,15 +101,15 @@ const INPUT = 'block w-full rounded-sm bg-default px-1.5 -mx-1.5 my-0.5 ring-1 r
               color="neutral"
               variant="ghost"
               size="sm"
-              :aria-label="editing === uuid ? `Done editing ${shownName(uuid)}` : `Edit name and description of ${shownName(uuid)}`"
+              :aria-label="editing === uuid ? t('editor.pageFiles.doneEditing', { name: shownName(uuid) }) : t('editor.pageFiles.edit', { name: shownName(uuid) })"
               :aria-expanded="editing === uuid"
               data-test="page-file-edit"
               @click="toggleEditing(uuid)"
             />
             <UCheckbox
               v-if="files.lists.value.attachments.includes(uuid)"
-              label="Show in attachments"
-              :aria-label="`Show in attachments ${shownName(uuid)}`"
+              :label="t('editor.pageFiles.showInAttachments')"
+              :aria-label="t('editor.pageFiles.showInAttachmentsFor', { name: shownName(uuid) })"
               :model-value="!files.hidden.value.includes(uuid)"
               class="shrink-0"
               data-test="page-file-display"
@@ -117,7 +120,7 @@ const INPUT = 'block w-full rounded-sm bg-default px-1.5 -mx-1.5 my-0.5 ring-1 r
               color="neutral"
               variant="ghost"
               size="sm"
-              :aria-label="`Remove ${shownName(uuid)} from the page`"
+              :aria-label="t('editor.pageFiles.remove', { name: shownName(uuid) })"
               @click="files.remove(uuid)"
             />
           </template>

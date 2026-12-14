@@ -1,3 +1,4 @@
+import type { ComposerTranslation } from 'vue-i18n'
 
 /**
  * One revision, exactly as the CE route serves it.
@@ -42,13 +43,13 @@ export interface RevisionMarker {
  * The moderation state is not a marker: every row has one, and a badge on every
  * row marks nothing.
  */
-export function revisionMarkers(revision: RevisionProps): RevisionMarker[] {
+export function revisionMarkers(t: ComposerTranslation, revision: RevisionProps): RevisionMarker[] {
   const markers: RevisionMarker[] = []
   if (revision.published) {
-    markers.push({ label: 'Live', color: 'success', icon: 'i-lucide-globe' })
+    markers.push({ label: t('sync.revision.live'), color: 'success', icon: 'i-lucide-globe' })
   }
   if (revision.current) {
-    markers.push({ label: 'Working copy', color: 'info', icon: 'i-lucide-pencil-line' })
+    markers.push({ label: t('sync.revision.workingCopy'), color: 'info', icon: 'i-lucide-pencil-line' })
   }
   return markers
 }
@@ -60,7 +61,7 @@ export function revisionMarkers(revision: RevisionProps): RevisionMarker[] {
  * never in doubt. Past the window the sentence has to carry the total, because
  * the rows can no longer be counted for it.
  */
-export function historyScope(shown: number, total: number): string | null {
+export function historyScope(t: ComposerTranslation, shown: number, total: number): string | null {
   if (total <= shown) return null
-  return `Showing the ${shown} most recent of ${total} revisions.`
+  return t('sync.revision.historyScope', { shown, total })
 }

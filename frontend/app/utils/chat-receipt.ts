@@ -1,4 +1,5 @@
 import type { UIMessage } from 'ai'
+import type { ComposerTranslation } from 'vue-i18n'
 import type { ToolRun } from '~/utils/chat-answer'
 
 /** The blocks a turn changed on one page. */
@@ -93,17 +94,20 @@ export interface ReceiptPart {
  * Changed blocks get one part per page, linking to the editor at the page's
  * first changed block.
  */
-export function receiptParts(receipt: Receipt): ReceiptPart[] {
+export function receiptParts(t: ComposerTranslation, receipt: Receipt): ReceiptPart[] {
   const parts: ReceiptPart[] = []
-  if (receipt.created) parts.push({ text: 'Page created', href: null })
+  if (receipt.created) parts.push({ text: t('chat.receipt.pageCreated'), href: null })
   for (const page of receipt.pages) {
-    parts.push({ text: `${countOf(page.blocks.length, 'block')} changed`, href: changedBlockHref(page) })
+    const count = page.blocks.length
+    parts.push({ text: t('chat.receipt.blocksChanged', { count }, count), href: changedBlockHref(page) })
   }
   if (receipt.removed.length) {
-    parts.push({ text: `${countOf(receipt.removed.length, 'block')} removed`, href: null })
+    const count = receipt.removed.length
+    parts.push({ text: t('chat.receipt.blocksRemoved', { count }, count), href: null })
   }
   if (receipt.fields.length) {
-    parts.push({ text: `${countOf(receipt.fields.length, 'field')} changed`, href: null })
+    const count = receipt.fields.length
+    parts.push({ text: t('chat.receipt.fieldsChanged', { count }, count), href: null })
   }
   return parts
 }
@@ -115,18 +119,15 @@ function changedBlockHref(page: ChangedPage): string | null {
 }
 
 /** What changed, in a few words: "1 block changed, 1 block removed, 2 fields changed". */
-export function receiptSummary(receipt: Receipt): string {
-  return receiptParts(receipt).map(part => part.text).join(', ')
-}
-
-/** "1 block", "2 blocks". */
-function countOf(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`
+export function receiptSummary(t: ComposerTranslation, receipt: Receipt): string {
+  return receiptParts(t, receipt).map(part => part.text).join(t('chat.receipt.separator'))
 }
 
 /** The receipt in one line to be heard: "Changed: 1 block changed." or "Nothing changed." */
-export function announceReceipt(receipt: Receipt): string {
-  return receipt.changed ? `Changed: ${receiptSummary(receipt)}.` : 'Nothing changed.'
+export function announceReceipt(t: ComposerTranslation, receipt: Receipt): string {
+  return receipt.changed
+    ? t('chat.receipt.announceChanged', { summary: receiptSummary(t, receipt) })
+    : t('chat.receipt.announceNothing')
 }
 
 /** The strings of a list, or none when the value is no list. */

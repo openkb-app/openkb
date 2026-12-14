@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createApp, h, ref } from 'vue'
 import SpaceMembers from './Members.vue'
 import type { KbSpaceDetail } from '#shared/utils/kb-spaces'
+import { createTestI18n } from '~~/test/i18n'
 
 /**
  * The members form in a bare Vue app, Nuxt UI stubbed to plain elements.
@@ -43,6 +44,7 @@ function mount() {
   const root = document.createElement('div')
   document.body.appendChild(root)
   const app = createApp({ render: () => h(SpaceMembers, { space: SPACE, canManage: true }) })
+  app.use(createTestI18n())
   for (const name of ['UIcon', 'UAlert', 'UBadge', 'UInputMenu', 'USelect']) {
     app.component(name, element('span'))
   }

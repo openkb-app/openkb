@@ -3,7 +3,11 @@ import { describe, it, expect, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import ChatAnswerState from './ChatAnswerState.vue'
 import type { Grounding, GroundingState } from '~/utils/chat-answer'
-import { UNGROUNDED_EXPLANATION, UNGROUNDED_LABEL } from '~/utils/chat-answer'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
+const UNGROUNDED_LABEL = t('chat.answer.ungroundedLabel')
+const UNGROUNDED_EXPLANATION = t('chat.answer.ungroundedExplanation')
 
 /**
  * The component in a bare Vue app.
@@ -27,6 +31,7 @@ function mount(
   const root = document.createElement('div')
   document.body.appendChild(root)
   const app = createApp({ render: () => h(ChatAnswerState, { ...props, ...handlers }) })
+  app.use(createTestI18n())
   // Render functions, not templates: the suite runs against Vue's runtime
   // build, which carries no template compiler.
   app.component('UIcon', { props: ['name'], render: () => h('span') })

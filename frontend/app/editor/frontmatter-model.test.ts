@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { fieldOptions, isSkillPage, optionLabel, toFormModel, type FrontmatterSchema } from './frontmatter-model'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
 
 /**
  * A schema shaped exactly like `GET /openkb/schema` for the v1 field set
@@ -65,19 +68,19 @@ const SCHEMA: FrontmatterSchema = {
 
 describe('toFormModel', () => {
   it('preserves schema (form-display weight) order', () => {
-    expect(toFormModel(SCHEMA).map(f => f.key)).toEqual([
+    expect(toFormModel(t, SCHEMA).map(f => f.key)).toEqual([
       'type', 'description', 'owner', 'contributors', 'tags',
     ])
   })
 
   it('carries the JSON:API machine name and drops the field_ prefix on the key', () => {
-    const owner = toFormModel(SCHEMA).find(f => f.key === 'owner')!
+    const owner = toFormModel(t, SCHEMA).find(f => f.key === 'owner')!
     expect(owner.name).toBe('field_kb_owner')
     expect(owner.key).toBe('owner')
   })
 
   it('maps a list_string field to a select with value/label options', () => {
-    const type = toFormModel(SCHEMA).find(f => f.key === 'type')!
+    const type = toFormModel(t, SCHEMA).find(f => f.key === 'type')!
     expect(type.widget).toBe('select')
     expect(type.multiple).toBe(false)
     expect(type.options).toEqual([
@@ -95,13 +98,13 @@ describe('toFormModel', () => {
       'x-enum-labels': { yes: 'Yes', no: 'No' },
       'x-field-name': 'field_kb_skill',
     }
-    const [field] = toFormModel({ properties: { skill } })
+    const [field] = toFormModel(t, { properties: { skill } })
     expect(field!.options).toEqual([
       { value: null, label: 'Default' },
       { value: 'yes', label: 'Yes' },
       { value: 'no', label: 'No' },
     ])
-    expect(toFormModel({ properties: { skill }, required: ['skill'] })[0]!.options.map(o => o.value)).toEqual(['yes', 'no'])
+    expect(toFormModel(t, { properties: { skill }, required: ['skill'] })[0]!.options.map(o => o.value)).toEqual(['yes', 'no'])
   })
 
   it('names what the empty skill choice resolves to for the page\'s type', () => {
@@ -111,7 +114,7 @@ describe('toFormModel', () => {
         skill: { 'type': 'string', 'enum': ['yes', 'no'], 'x-enum-labels': { yes: 'Yes', no: 'No' }, 'x-field-name': 'field_kb_skill' },
       },
     }
-    const emptyChoice = (type: string) => toFormModel(schema, key => key === 'type' ? type : null)
+    const emptyChoice = (type: string) => toFormModel(t, schema, key => key === 'type' ? type : null)
       .find(f => f.key === 'skill')!.options[0]!.label
     expect(emptyChoice('runbook')).toBe('Default (yes)')
     expect(emptyChoice('guide')).toBe('Default (no)')
@@ -127,13 +130,13 @@ describe('toFormModel', () => {
   })
 
   it('marks a field listed in `required`', () => {
-    const model = toFormModel(SCHEMA)
+    const model = toFormModel(t, SCHEMA)
     expect(model.find(f => f.key === 'type')!.required).toBe(true)
     expect(model.find(f => f.key === 'description')!.required).toBe(false)
   })
 
   it('maps a string_long field to a textarea and lifts placeholder + rows hints', () => {
-    const description = toFormModel(SCHEMA).find(f => f.key === 'description')!
+    const description = toFormModel(t, SCHEMA).find(f => f.key === 'description')!
     expect(description.widget).toBe('textarea')
     expect(description.rows).toBe(3)
     expect(description.placeholder).toBe('One-paragraph abstract for listings and search.')
@@ -142,14 +145,14 @@ describe('toFormModel', () => {
   })
 
   it('maps a single entity reference and reads its target from x-entity-reference', () => {
-    const owner = toFormModel(SCHEMA).find(f => f.key === 'owner')!
+    const owner = toFormModel(t, SCHEMA).find(f => f.key === 'owner')!
     expect(owner.widget).toBe('reference')
     expect(owner.multiple).toBe(false)
     expect(owner.reference).toEqual({ entityType: 'user', bundles: [] })
   })
 
   it('maps a multi-value reference and reads bundles off the items schema', () => {
-    const model = toFormModel(SCHEMA)
+    const model = toFormModel(t, SCHEMA)
     const contributors = model.find(f => f.key === 'contributors')!
     expect(contributors.widget).toBe('reference')
     expect(contributors.multiple).toBe(true)
@@ -161,7 +164,7 @@ describe('toFormModel', () => {
   })
 
   it('maps scalar JSON-Schema types to their controls', () => {
-    const model = toFormModel({
+    const model = toFormModel(t, {
       properties: {
         count: { type: 'integer', title: 'Count', 'x-widget': { type: 'number' }, 'x-field-name': 'field_count' },
         ratio: { type: 'number', title: 'Ratio', 'x-field-name': 'field_ratio' },
@@ -173,7 +176,7 @@ describe('toFormModel', () => {
   })
 
   it('falls back to a plain text input for a string with no textarea hint', () => {
-    const model = toFormModel({
+    const model = toFormModel(t, {
       properties: { note: { type: 'string', 'x-field-name': 'field_note' } },
     })
     expect(model[0]!.widget).toBe('text')
@@ -181,7 +184,7 @@ describe('toFormModel', () => {
   })
 
   it('skips a property with no x-field-name (un-addressable)', () => {
-    const model = toFormModel({
+    const model = toFormModel(t, {
       properties: {
         real: { type: 'string', 'x-field-name': 'field_real' },
         ghost: { type: 'string', title: 'Ghost' },
@@ -191,15 +194,15 @@ describe('toFormModel', () => {
   })
 
   it('returns an empty model for an empty or missing schema', () => {
-    expect(toFormModel({ properties: {} })).toEqual([])
-    expect(toFormModel(null)).toEqual([])
-    expect(toFormModel(undefined)).toEqual([])
+    expect(toFormModel(t, { properties: {} })).toEqual([])
+    expect(toFormModel(t, null)).toEqual([])
+    expect(toFormModel(t, undefined)).toEqual([])
   })
 })
 
 describe('fieldOptions', () => {
   it('lists the options of a select field with their schema labels', () => {
-    expect(fieldOptions(SCHEMA, 'type')).toEqual([
+    expect(fieldOptions(t, SCHEMA, 'type')).toEqual([
       { value: 'article', label: 'Article' },
       { value: 'adr', label: 'ADR' },
       { value: 'guide', label: 'Guide' },
@@ -208,15 +211,15 @@ describe('fieldOptions', () => {
   })
 
   it('has none for a field that is no select, or no field at all', () => {
-    expect(fieldOptions(SCHEMA, 'description')).toEqual([])
-    expect(fieldOptions(SCHEMA, 'missing')).toEqual([])
-    expect(fieldOptions({}, 'type')).toEqual([])
+    expect(fieldOptions(t, SCHEMA, 'description')).toEqual([])
+    expect(fieldOptions(t, SCHEMA, 'missing')).toEqual([])
+    expect(fieldOptions(t, {}, 'type')).toEqual([])
   })
 })
 
 describe('optionLabel', () => {
   it('labels a value from x-enum-labels', () => {
-    expect(optionLabel(SCHEMA, 'type', 'adr')).toBe('ADR')
+    expect(optionLabel(t, SCHEMA, 'type', 'adr')).toBe('ADR')
   })
 
   it('a site builder\'s new value and label reach the label', () => {
@@ -225,10 +228,10 @@ describe('optionLabel', () => {
         type: { ...SCHEMA.properties!.type!, enum: ['policy'], 'x-enum-labels': { policy: 'Company policy' } },
       },
     }
-    expect(optionLabel(schema, 'type', 'policy')).toBe('Company policy')
+    expect(optionLabel(t, schema, 'type', 'policy')).toBe('Company policy')
   })
 
   it('falls back to the capitalised value while the schema does not list it', () => {
-    expect(optionLabel({}, 'type', 'adr')).toBe('Adr')
+    expect(optionLabel(t, {}, 'type', 'adr')).toBe('Adr')
   })
 })

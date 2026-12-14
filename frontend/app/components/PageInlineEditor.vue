@@ -12,6 +12,7 @@ import { showAndPositionBubbleMenu } from '~/editor/show-bubble-menu'
 import { useEditorSession } from '~/composables/useEditorSession'
 import { selectedEmbed, useFilePickerRequest, useFilePickerStatus } from '~/editor/page-file-insert'
 import type { ReviewStep } from '#shared/page-blocks'
+import { useI18n } from 'vue-i18n'
 
 /**
  * The collab editor surface for the in-place edit mode of the read page.
@@ -38,6 +39,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'session', session: EditorSession): void }>()
 
+// Before the first await: setup context is gone after it.
+const { t } = useI18n()
+const blockActionsLabel = t('page.editor.blockActions')
 const filePickerRequest = useFilePickerRequest()
 const filePickerStatus = useFilePickerStatus()
 
@@ -215,7 +219,7 @@ function embedBubbleShouldShow({ editor, element, view }: { editor: Editor, elem
 const SCROLL_ROOM = { top: 96, bottom: 160, left: 0, right: 0 }
 
 const editorProps = {
-  attributes: { 'id': 'page-editor', 'aria-label': 'Page text' },
+  attributes: { 'id': 'page-editor', 'aria-label': t('page.editor.text') },
   scrollThreshold: SCROLL_ROOM,
   scrollMargin: SCROLL_ROOM,
 }
@@ -339,7 +343,7 @@ const dragHandleOptions = {
                 variant="ghost"
                 size="sm"
                 icon="i-lucide-grip-vertical"
-                aria-label="Block actions"
+                :aria-label="blockActionsLabel"
                 data-testid="block-menu-trigger"
                 class="cursor-grab group-hover:bg-elevated hover:bg-accented active:cursor-grabbing"
               />

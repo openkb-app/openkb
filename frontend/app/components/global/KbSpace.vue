@@ -12,6 +12,7 @@
  * writes back to, so an edit there refreshes without a page load. Whether the
  * session manages the space comes from the space list.
  */
+import { useI18n } from 'vue-i18n'
 import { descriptionText, spaceSlug, type KbSpaceDetail } from '#shared/utils/kb-spaces'
 import { treeHasPublishedPage } from '#shared/utils/kb-outline'
 
@@ -23,6 +24,7 @@ const props = defineProps<{
   description?: string
 }>()
 
+const { t } = useI18n()
 const slug = computed(() => spaceSlug(props.path ?? ''))
 
 // The space the settings dialog edits. An unknown — or invisible — space reads
@@ -95,12 +97,12 @@ function search() {
             data-testid="space-settings-open"
             @click="settingsOpen = true"
           >
-            Settings
+            {{ t('view.space.settings') }}
           </UButton>
           <!-- Answered as an attachment by the route. -->
           <UTooltip
             v-if="space && treeHasPublishedPage(space.tree, node => node.draft)"
-            text="Download all pages as a Markdown bundle (OKF, ZIP): an open format for other tools and AI agents."
+            :text="t('view.space.exportTooltip')"
           >
             <UButton
               color="neutral"
@@ -111,7 +113,7 @@ function search() {
               external
               data-testid="space-export"
             >
-              Export space
+              {{ t('view.space.export') }}
             </UButton>
           </UTooltip>
           <!-- Creation inherits the space it is invoked from: this one. -->
@@ -141,12 +143,12 @@ function search() {
             class="min-w-[220px] flex-1"
             size="md"
             icon="i-lucide-search"
-            :placeholder="`Search ${title}…`"
-            :aria-label="`Search ${title}`"
+            :placeholder="t('view.space.searchPlaceholder', { space: title })"
+            :aria-label="t('view.space.searchLabel', { space: title })"
             data-testid="space-search-input"
           />
           <UButton type="submit" color="neutral" variant="outline" size="md" data-testid="space-search-submit">
-            Search
+            {{ t('view.space.search') }}
           </UButton>
         </form>
 
@@ -160,7 +162,7 @@ function search() {
           data-testid="space-chat-open"
           @click="openChat()"
         >
-          Ask OpenKnowledgebase
+          {{ t('view.space.ask') }}
         </UButton>
       </div>
 
@@ -171,7 +173,7 @@ function search() {
         data-testid="space-no-pages"
         class="rounded-[12px] bg-default px-4 py-8 text-center text-[13px] italic text-muted shadow-[0_0_0_1px_var(--ui-border)]"
       >
-        No pages yet.
+        {{ t('view.space.noPages') }}
       </p>
 
       <SpaceDialog

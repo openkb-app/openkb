@@ -10,7 +10,9 @@
  * The model value is the space UUID, which is what both write endpoints take.
  */
 import type { SpaceOption } from '~/composables/useSpaceOptions'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const model = defineModel<string | undefined>()
 
 const props = defineProps<{
@@ -35,7 +37,7 @@ const items = computed(() =>
     :items="items"
     value-key="value"
     :disabled="disabled || !items.length"
-    :placeholder="placeholder ?? 'Choose a space…'"
+    :placeholder="placeholder ?? t('spaces.picker.placeholder')"
     icon="i-lucide-folder"
     size="sm"
     class="w-full"

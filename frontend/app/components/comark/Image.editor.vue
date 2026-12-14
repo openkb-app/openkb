@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { useI18n } from 'vue-i18n'
 import { isRemoteSource, remoteImageLinkParts } from '#shared/utils/comark-tree'
 
 /**
@@ -22,6 +23,14 @@ import { isRemoteSource, remoteImageLinkParts } from '#shared/utils/comark-tree'
  * to it.
  */
 const props = defineProps(nodeViewProps)
+const { t } = useI18n()
+// Resolved once: the node view re-renders as the document changes.
+const imageTexts = computed(() => ({
+  notAvailable: t('comark.image.notAvailable'),
+  loading: t('comark.image.loading'),
+  altPlaceholder: t('comark.image.altPlaceholder'),
+  altLabel: t('comark.image.altLabel'),
+}))
 
 const fileUuid = computed(() => props.node.attrs.file as string | null)
 const { file, state: fileState } = usePageFile(fileUuid)
@@ -125,19 +134,19 @@ function startResize(event: PointerEvent, side: -1 | 1): void {
       :class="{ 'ring-2 ring-primary': props.selected }"
     >
       <template v-if="fileState !== 'loading'">
-        <UIcon name="i-lucide-image-off" class="mr-2 size-5" /> Image not available
+        <UIcon name="i-lucide-image-off" class="mr-2 size-5" /> {{ imageTexts.notAvailable }}
       </template>
       <template v-else>
-        <UIcon name="i-lucide-loader-circle" class="mr-2 size-5 animate-spin" /> Loading image…
+        <UIcon name="i-lucide-loader-circle" class="mr-2 size-5 animate-spin" /> {{ imageTexts.loading }}
       </template>
     </div>
     <div v-if="props.selected" class="mt-2 flex items-center gap-2" contenteditable="false">
       <UInput
         :model-value="(props.node.attrs.alt as string | null) ?? ''"
-        placeholder="Alt text"
+        :placeholder="imageTexts.altPlaceholder"
         size="sm"
         class="w-full max-w-sm"
-        aria-label="Image alt text"
+        :aria-label="imageTexts.altLabel"
         @update:model-value="value => props.updateAttributes({ alt: value })"
       />
     </div>

@@ -1,4 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { toFormModel, type FrontmatterFormField } from '~/editor/frontmatter-model'
 import type { FieldPeer } from '~/composables/useEntityFields'
 import type { FieldValue } from '#shared/entity-fields'
@@ -51,8 +52,9 @@ export interface FrontmatterFormApi extends EntityFieldBindings {
  */
 export function useFrontmatterForm(bindings: EntityFieldBindings): FrontmatterFormApi {
   const { data, pending, error, refresh } = useOpenkbSchema()
+  const { t } = useI18n()
 
-  const model = computed(() => toFormModel(data.value, key => bindings.field(key).value))
+  const model = computed(() => toFormModel(t, data.value, key => bindings.field(key).value))
   const errorStatus = computed(
     () => Number((error.value as { statusCode?: number } | null)?.statusCode) || 503,
   )

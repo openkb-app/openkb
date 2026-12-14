@@ -1,0 +1,22 @@
+{
+  "home": {
+    "noPages": "No pages yet.",
+    "hero": {
+      "brandOpen": "Open",
+      "brandKnowledgebase": "Knowledgebase",
+      "pageCount": "{count} page | {count} pages",
+      "spaceCount": "{count} space | {count} spaces",
+      "tagline": "Markdown pages, collaboratively edited, readable by people and by agents through the same store.",
+      "askAi": "Ask AI",
+      "search": "Search"
+    },
+    "recent": {
+      "title": "Recently updated",
+      "inSpace": "in {space}"
+    },
+    "spaces": {
+      "title": "Spaces",
+      "pageCount": "{count} page | {count} pages"
+    }
+  }
+}

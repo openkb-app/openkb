@@ -31,9 +31,17 @@ export async function pageFileLimits(key: PageFileKey): Promise<PageFileLimits |
 
 let lastId = 0
 
+/**
+ * An upload message in the UI language. The app's i18n, not a setup's `t`:
+ * uploads start from drop and paste handlers, outside any component.
+ */
+function uploadText(key: string, named?: Record<string, unknown>): string {
+  return useNuxtApp().$i18n.t(key, named ?? {})
+}
+
 /** The message a refused upload shows. */
 function refusal(status: number, body: string): string {
-  if (status === 413) return 'The file is too large.'
+  if (status === 413) return uploadText('comark.upload.tooLarge')
   try {
     const parsed = JSON.parse(body) as { data?: { violations?: Array<{ detail?: string }> }, statusMessage?: string }
     const detail = parsed.data?.violations?.[0]?.detail
@@ -41,7 +49,7 @@ function refusal(status: number, body: string): string {
     if (parsed.statusMessage) return parsed.statusMessage
   }
   catch { /* not JSON */ }
-  return `Upload failed (${status}).`
+  return uploadText('comark.upload.failed', { status })
 }
 
 /** Streams one file to the upload route, reporting progress. Resolves with its UUID and stored name. */
@@ -63,7 +71,7 @@ async function send(file: File, key: PageFileKey, progress: (percent: number) =>
       }
       reject(new Error(refusal(xhr.status, xhr.responseText)))
     })
-    xhr.addEventListener('error', () => reject(new Error('The connection failed.')))
+    xhr.addEventListener('error', () => reject(new Error(uploadText('comark.upload.connectionFailed'))))
     xhr.send(file)
   })
 }
@@ -76,7 +84,7 @@ export function sessionDoc(editor: Editor): Y.Doc | null {
 
 /** Shows a refusal; an error toast stays until dismissed. */
 function refuse(name: string, message: string): void {
-  useToast().add({ title: `${name} was not uploaded`, description: message, color: 'error', icon: 'i-lucide-circle-alert', duration: 0 })
+  useToast().add({ title: uploadText('comark.upload.notUploaded', { name }), description: message, color: 'error', icon: 'i-lucide-circle-alert', duration: 0 })
 }
 
 /** A file to list on the page, and the name it gets there; without one, the file's own shows. */
@@ -95,12 +103,12 @@ interface PageFileOnPage {
 async function uploadPageFile(key: PageFileKey, file: File): Promise<PageFileOnPage | null> {
   const maxBytes = (await pageFileLimits(key))?.maxBytes
   if (maxBytes !== undefined && file.size > maxBytes) {
-    refuse(file.name, `It is too large: the limit is ${formatFileSize(maxBytes)}.`)
+    refuse(file.name, uploadText('comark.upload.overLimit', { limit: formatFileSize(maxBytes) }))
     return null
   }
   const toast = useToast()
   const id = `okb-upload-${++lastId}`
-  toast.add({ id, title: `Uploading ${file.name}`, description: '0%', icon: 'i-lucide-upload', duration: 0, close: false })
+  toast.add({ id, title: uploadText('comark.upload.uploading', { name: file.name }), description: '0%', icon: 'i-lucide-upload', duration: 0, close: false })
   let stored: { id: string, filename: string }
   try {
     stored = await send(file, key, progress => toast.update(id, { description: `${progress}%` }))
@@ -123,7 +131,7 @@ function listPageFile(doc: Y.Doc, key: PageFileKey, file: PageFileOnPage): void 
 
 /** Uploads need a connection; the text stays editable. */
 function refuseOffline(files: File[]): void {
-  refuse(files.map(file => file.name).join(', '), 'You are offline. Uploads need a connection; the text stays editable.')
+  refuse(files.map(file => file.name).join(', '), uploadText('comark.upload.offline'))
 }
 
 /**

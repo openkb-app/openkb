@@ -1,0 +1,22 @@
+{
+  "sync": {
+    "confirmLeave": "Your latest edits have not reached the server yet. Leave and lose them?",
+    "externalChange": "External change",
+    "chip": {
+      "notSignedIn": "Not signed in",
+      "noEditAccess": "No edit access",
+      "offline": "Offline",
+      "connecting": "Connecting…",
+      "saving": "Saving…",
+      "unsaved": "Unsaved changes",
+      "saveFailed": "Save failed",
+      "synced": "Synced",
+      "syncedAgo": "Synced · {ago}"
+    },
+    "revision": {
+      "live": "Live",
+      "workingCopy": "Working copy",
+      "historyScope": "Showing the {shown} most recent of {total} revisions."
+    }
+  }
+}

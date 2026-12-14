@@ -27,12 +27,14 @@
  * a phone.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { KB_SPACE_ROLES, type KbSpaceDetail, type KbSpaceMember, type KbSpaceRole } from '#shared/utils/kb-spaces'
 import { cancelSpaceInvite, inviteToSpaceByEmail, isSpaceInvitePending, loadSpacePendingInvites, type KbPendingInvite } from '~/utils/space-invites'
 
 const props = defineProps<{ space: KbSpaceDetail, canManage?: boolean }>()
 const emit = defineEmits<{ updated: [KbSpaceDetail] }>()
 
+const { t } = useI18n()
 const { canInvite: sessionMayInvite } = useCurrentUser()
 const canInvite = computed(() => props.canManage && sessionMayInvite.value)
 
@@ -43,9 +45,13 @@ interface RosterRow extends KbSpaceMember {
 /** A roster row as the PATCH sends it; a user just picked has no UUID yet. */
 type RosterEntry = Omit<RosterRow, 'id'> & { id?: string }
 
-const ROLE_LABELS: Record<KbSpaceRole, string> = { manager: 'Manager', member: 'Member', viewer: 'Viewer' }
+const roleLabels = computed<Record<KbSpaceRole, string>>(() => ({
+  manager: t('spaces.members.role.manager'),
+  member: t('spaces.members.role.member'),
+  viewer: t('spaces.members.role.viewer'),
+}))
 
-const ROLE_ITEMS = KB_SPACE_ROLES.map(value => ({ label: ROLE_LABELS[value], value }))
+const roleItems = computed(() => KB_SPACE_ROLES.map(value => ({ label: roleLabels.value[value], value })))
 
 /**
  * The space's roster as one row per user. Ranks are exclusive; if a user
@@ -102,10 +108,10 @@ async function saveRosterChange(change: (current: RosterEntry[]) => RosterEntry[
   catch (e: unknown) {
     const status = (e as { statusCode?: number })?.statusCode
     error.value = status === 403
-      ? 'You are not allowed to manage this space.'
+      ? t('spaces.members.errorForbidden')
       : status === 503
-        ? 'OpenKnowledgebase is temporarily unavailable — the roster was not changed.'
-        : 'Saving the roster failed. Please try again.'
+        ? t('spaces.members.errorUnavailable')
+        : t('spaces.members.errorFailed')
   }
   finally {
     saving.value = false
@@ -219,14 +225,14 @@ async function cancelInvite(pending: KbPendingInvite) {
     const status = (e as { statusCode?: number })?.statusCode
     const refused = status === 403 || status === 404
     if (refused && !(await isSpaceInvitePending(pending.id).catch(() => true))) {
-      inviteNotice.value = 'That invitation was no longer pending: it was accepted or has expired.'
+      inviteNotice.value = t('spaces.members.inviteNoLongerPending')
       await reloadSpace()
       await showPendingInvites()
     }
     else {
       error.value = refused
-        ? 'You may not cancel this invitation. Please sign in again.'
-        : 'Cancelling the invitation failed. Please try again.'
+        ? t('spaces.members.cancelInviteForbidden')
+        : t('spaces.members.cancelInviteFailed')
     }
   }
   finally {
@@ -248,8 +254,8 @@ function inviteErrorMessage(e: unknown): string {
   const err = e as { statusCode?: number, data?: { data?: { violations?: Array<{ detail?: string }> } } }
   const detail = err?.data?.data?.violations?.[0]?.detail
   if (err?.statusCode === 422 && detail) return detail.replace(/^(?:Entity is not valid|[a-z_]+(?:\.\d+(?:\.[a-z_]+)?)?): /, '')
-  if (err?.statusCode === 403) return 'You are not allowed to invite people.'
-  return 'Sending the invitation failed. Please try again.'
+  if (err?.statusCode === 403) return t('spaces.members.inviteForbidden')
+  return t('spaces.members.inviteFailed')
 }
 
 /** An email whose domain has a name and a top-level part, as Drupal requires. */
@@ -262,13 +268,13 @@ async function invite() {
   inviteError.value = null
   inviteNotice.value = null
   if (!MAIL_PATTERN.test(email)) {
-    inviteError.value = 'Enter a valid email address, such as name@example.com.'
+    inviteError.value = t('spaces.members.inviteInvalidEmail')
     return
   }
   inviting.value = true
   try {
     await inviteToSpaceByEmail(props.space, email, inviteRole.value)
-    inviteNotice.value = `Invitation sent to ${email}.`
+    inviteNotice.value = t('spaces.members.inviteSent', { email })
     inviteEmail.value = ''
   }
   catch (e: unknown) {
@@ -303,7 +309,7 @@ async function addPickedUser() {
     <header class="mb-3 flex items-center gap-2">
       <UIcon name="i-lucide-users" class="size-[15px] text-muted" />
       <h2 class="text-[14px] font-semibold tracking-tight text-highlighted">
-        Members
+        {{ t('spaces.members.title') }}
       </h2>
       <UBadge color="neutral" variant="soft" size="sm" data-testid="space-members-count">
         {{ rows.length }}
@@ -335,16 +341,16 @@ async function addPickedUser() {
           <USelect
             v-if="canManage"
             :model-value="row.role"
-            :items="ROLE_ITEMS"
+            :items="roleItems"
             value-key="value"
             size="xs"
             :disabled="saving"
-            :aria-label="`Role for ${row.name}`"
+            :aria-label="t('spaces.members.roleFor', { name: row.name })"
             :data-testid="`space-member-role-${row.name}`"
             @update:model-value="value => setRole(row, value as KbSpaceRole)"
           />
           <UBadge v-else color="neutral" variant="subtle" size="sm">
-            {{ ROLE_LABELS[row.role] }}
+            {{ roleLabels[row.role] }}
           </UBadge>
 
           <UButton
@@ -354,7 +360,7 @@ async function addPickedUser() {
             variant="ghost"
             size="xs"
             :disabled="saving"
-            :aria-label="`Remove ${row.name}`"
+            :aria-label="t('spaces.members.remove', { name: row.name })"
             :data-testid="`space-member-remove-${row.name}`"
             @click="removeMember(row)"
           />
@@ -363,7 +369,7 @@ async function addPickedUser() {
     </ul>
 
     <p v-else class="py-2 text-[13px] italic text-muted">
-      No members yet.
+      {{ t('spaces.members.empty') }}
     </p>
 
     <form
@@ -381,14 +387,14 @@ async function addPickedUser() {
           by="uid"
           label-key="name"
           ignore-filter
-          placeholder="Add a person…"
+          :placeholder="t('spaces.members.addPlaceholder')"
           size="sm"
           icon="i-lucide-user-plus"
           class="w-full"
         >
           <template #empty>
             <span class="text-[12px] text-muted">
-              {{ searchTerm ? 'No matches.' : 'Type to search…' }}
+              {{ searchTerm ? t('spaces.members.noMatches') : t('spaces.members.typeToSearch') }}
             </span>
           </template>
         </UInputMenu>
@@ -396,10 +402,10 @@ async function addPickedUser() {
 
       <USelect
         v-model="newRole"
-        :items="ROLE_ITEMS"
+        :items="roleItems"
         value-key="value"
         size="sm"
-        aria-label="Role for the person being added"
+        :aria-label="t('spaces.members.addRole')"
         class="min-w-0 flex-1 @md/members:w-28 @md/members:flex-none"
         data-testid="space-members-add-role"
       />
@@ -412,7 +418,7 @@ async function addPickedUser() {
         class="w-16 justify-center"
         data-testid="space-members-add-submit"
       >
-        Add
+        {{ t('spaces.members.add') }}
       </UButton>
     </form>
 
@@ -422,7 +428,7 @@ async function addPickedUser() {
       class="mt-3 border-t border-(--ui-border) pt-3"
     >
       <h3 class="text-[12.5px] font-semibold text-muted">
-        Pending invitations
+        {{ t('spaces.members.pending') }}
       </h3>
       <ul class="flex flex-col divide-y divide-(--ui-border)">
         <li
@@ -432,9 +438,9 @@ async function addPickedUser() {
           class="flex items-center gap-3 py-2"
         >
           <UIcon name="i-lucide-mail" class="size-[13px] shrink-0 text-muted" />
-          <span class="min-w-0 break-all text-[13.5px] text-toned">{{ pending.mail ?? 'Invited by another manager' }}</span>
+          <span class="min-w-0 break-all text-[13.5px] text-toned">{{ pending.mail ?? t('spaces.members.invitedByOther') }}</span>
           <UBadge color="neutral" variant="subtle" size="sm" class="ml-auto shrink-0">
-            {{ ROLE_LABELS[pending.role] }}
+            {{ roleLabels[pending.role] }}
           </UBadge>
           <UButton
             color="neutral"
@@ -443,11 +449,11 @@ async function addPickedUser() {
             class="shrink-0"
             :loading="cancelling === pending.id"
             :disabled="!!cancelling"
-            :aria-label="`Cancel the invitation of ${pending.mail ?? 'a person invited by another manager'}`"
+            :aria-label="t('spaces.members.cancelInvite', { invitee: pending.mail ?? t('spaces.members.invitedByOtherPerson') })"
             :data-testid="`space-invite-cancel-${pending.mail ?? pending.id}`"
             @click="cancelInvite(pending)"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </UButton>
         </li>
       </ul>
@@ -465,8 +471,8 @@ async function addPickedUser() {
           type="email"
           required
           autocomplete="off"
-          placeholder="Invite by email…"
-          aria-label="Email address to invite"
+          :placeholder="t('spaces.members.invitePlaceholder')"
+          :aria-label="t('spaces.members.inviteEmail')"
           size="sm"
           icon="i-lucide-mail"
           class="w-full @md/members:w-auto @md/members:min-w-0 @md/members:flex-1"
@@ -475,10 +481,10 @@ async function addPickedUser() {
 
         <USelect
           v-model="inviteRole"
-          :items="ROLE_ITEMS"
+          :items="roleItems"
           value-key="value"
           size="sm"
-          aria-label="Role for the person being invited"
+          :aria-label="t('spaces.members.inviteRole')"
           class="min-w-0 flex-1 @md/members:w-28 @md/members:flex-none"
           data-testid="space-members-invite-role"
         />
@@ -492,7 +498,7 @@ async function addPickedUser() {
           class="w-16 justify-center"
           data-testid="space-members-invite-submit"
         >
-          Invite
+          {{ t('spaces.members.invite') }}
         </UButton>
       </div>
 

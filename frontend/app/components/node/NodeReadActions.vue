@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { ModerationStatus } from '#shared/utils/moderation'
 
 const props = defineProps<{
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   (e: 'deleted'): void
 }>()
 
+const { t } = useI18n()
 const { toggleChat } = useSidePane()
 
 // Edit is a client-side handler, so a click before the app has hydrated reaches
@@ -57,7 +59,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
     v-if="nid && canEdit"
     role="status"
     :class="collabUnreachable ? 'sr-only sm:not-sr-only self-center text-sm text-toned' : 'sr-only'"
-  >{{ collabUnreachable ? 'Collab server unreachable, retrying' : '' }}</span>
+  ><template v-if="collabUnreachable">{{ t('page.readActions.collabUnreachable') }}</template></span>
   <template v-if="nid && canEdit && collabUnreachable">
     <UButton
       ref="retryButton"
@@ -68,7 +70,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
       data-testid="collab-unreachable"
       @click="emit('retry')"
     >
-      Retry
+      {{ t('page.readActions.retry') }}
     </UButton>
     <UButton
       color="neutral"
@@ -76,7 +78,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
       size="sm"
       @click="emit('cancel')"
     >
-      Cancel
+      {{ t('common.cancel') }}
     </UButton>
   </template>
   <UButton
@@ -85,7 +87,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
     variant="solid"
     size="sm"
     icon="i-lucide-pencil"
-    aria-label="Edit"
+    :aria-label="t('page.readActions.edit')"
     :disabled="!ready"
     :loading="mode === 'preparing'"
     @click="emit('edit')"
@@ -93,7 +95,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
     <!-- Icon-only below `sm`: every character the actions give back is a
          character the breadcrumb trail keeps, and the trail is the only
          orientation on a phone. -->
-    <span class="hidden sm:inline">Edit</span>
+    <span class="hidden sm:inline">{{ t('page.readActions.edit') }}</span>
   </UButton>
   <!-- No Edit means this session may read but not write here (a plain member of
        the space, say). Say so, rather than leaving the space where the Edit
@@ -107,7 +109,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
     icon="i-lucide-eye"
     data-testid="read-only-indicator"
   >
-    Read only
+    {{ t('page.readActions.readOnly') }}
   </UBadge>
   <!-- Ask AI sits right of Edit. Yields below md so the breadcrumb trail keeps
        its width: Edit is the only action worth the header on a phone, and the
@@ -120,7 +122,7 @@ watch(() => props.collabUnreachable, async (unreachable) => {
     class="hidden md:inline-flex"
     @click="toggleChat()"
   >
-    Ask AI
+    {{ t('page.readActions.askAi') }}
   </UButton>
   <!-- One page-actions menu, the same one edit mode shows. It is offered to
        every reader: Versions and View as Markdown are about the page, not

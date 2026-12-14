@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 interface TocLink {
   id: string
   text: string
@@ -12,6 +14,7 @@ const props = defineProps<{
   ui?: { trigger?: string }
 }>()
 
+const { t } = useI18n()
 const links = ref<TocLink[]>([])
 
 /** A heading's own words — without the ¶ that links the block to itself. */
@@ -72,7 +75,7 @@ onMounted(() => {
 <template>
   <UContentToc
     v-if="links.length"
-    title="On this page"
+    :title="t('page.toc.title')"
     :links="links"
     highlight
     :ui="{ root: 'lg:sticky lg:top-4', ...props.ui }"

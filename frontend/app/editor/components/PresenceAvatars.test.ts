@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
 import { createApp, h } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import PresenceAvatars from './PresenceAvatars.vue'
 import type { PresencePeer } from '#shared/utils/presence'
 
@@ -37,6 +38,7 @@ function mount(peers: PresencePeer[]): HTMLElement {
     props: ['name', 'size'],
     setup: props => () => h('span', { 'data-icon': props.name }),
   })
+  app.use(createTestI18n())
   app.mount(root)
   return root
 }

@@ -2,6 +2,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { receiptParts, type Receipt } from '~/utils/chat-receipt'
 
 const props = defineProps<{
@@ -9,11 +10,13 @@ const props = defineProps<{
   receipt: Receipt
 }>()
 
+const { t } = useI18n()
+
 /** "Changed" or "Nothing changed". */
-const title = computed(() => (props.receipt.changed ? 'Changed' : 'Nothing changed'))
+const title = computed(() => (props.receipt.changed ? t('chat.receipt.changed') : t('chat.receipt.nothingChanged')))
 
 /** What changed, in parts. */
-const parts = computed(() => receiptParts(props.receipt))
+const parts = computed(() => receiptParts(t, props.receipt))
 </script>
 
 <template>
@@ -33,7 +36,7 @@ const parts = computed(() => receiptParts(props.receipt))
     <template #description>
       <template v-if="receipt.changed">
         <template v-for="(part, i) in parts" :key="i">
-          <template v-if="i > 0">, </template>
+          <template v-if="i > 0">{{ t('chat.receipt.separator') }}</template>
           <ULink
             v-if="part.href"
             :to="part.href"
@@ -42,7 +45,7 @@ const parts = computed(() => receiptParts(props.receipt))
           <template v-else>{{ part.text }}</template>
         </template>
       </template>
-      <template v-else>The assistant wrote no change.</template>
+      <template v-else>{{ t('chat.receipt.noChange') }}</template>
     </template>
   </UAlert>
 </template>

@@ -30,6 +30,8 @@ export default defineNuxtConfig({
     locales: [
       { code: 'en', language: 'en', name: 'English', files: localeMessageFiles('en') },
     ],
+    // Messages ship as hashed static files, compressed like every public asset.
+    experimental: { prerenderMessages: true },
   },
 
   // Brand tokens are defined for both schemes (app/assets/css/main.css), so
@@ -145,6 +147,13 @@ export default defineNuxtConfig({
       // ai_assistant config entity id sent as `agentId` to /vercel-ai/chat.
       // Overridable via NUXT_PUBLIC_CHAT_AGENT_ID.
       chatAgentId: 'openkb_chat',
+    },
+  },
+
+  $production: {
+    routeRules: {
+      // The path carries the messages' hash.
+      '/_i18n/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
     },
   },
 

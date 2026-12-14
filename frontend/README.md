@@ -17,6 +17,7 @@ stack, `docs/` the parts.
 - The locale is fixed for the life of a page, so a text read once at setup is
   always right. A language that differs from the rendered one reloads the page
   once (`app/plugins/ui-language.ts`).
+- `npm run lint` fails on raw template text in `app/` (`eslint.config.mjs`).
 - A component a vitest suite renders imports `useI18n` from `vue-i18n`; the
   suite installs `createTestI18n()` from `test/i18n.ts`.
 

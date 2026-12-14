@@ -14,14 +14,15 @@ import CodeBlockNodeView from '../components/CodeBlockNodeView.vue'
 import ComponentNodeView from '../components/ComponentNodeView.vue'
 import { CaretMemory } from './cite-insert'
 import { ComponentFields } from './component-fields'
-import { CiteNumbers } from './cite-numbers'
+import { CiteNumbers, citationLabel } from './cite-numbers'
 import { codeHighlightPlugin } from './code-highlight'
 import { fenceErrorPlugin } from './fence-error'
 import { fenceFor } from '#shared/utils/fences'
 import { DocLinkSelection } from './doc-link-selection'
 import { HiddenCaretKeys } from './hidden-caret'
 import { PageFileDropHandler } from './drop-files'
-import { LinkOpen } from './link-open'
+import { LinkOpen, linkOpenHint } from './link-open'
+import type { ComposerTranslation } from 'vue-i18n'
 import { LinkTargetKeys } from './link-target'
 import { MentionNames } from './mention-names'
 import { PageImageFileHandler } from './paste-image'
@@ -71,17 +72,17 @@ function buildComarkComponentEditorExtensions(): AnyExtension[] {
  * <UEditorToolbar>, and the `:handlers` prop — no hand-rolled extensions
  * needed for those.
  */
-export function buildEditorExtensions() {
+export function buildEditorExtensions(t: ComposerTranslation) {
   return [
     SelectionKeydownSync,
     ComponentFields,
     CaretMemory,
     DocLinkSelection,
-    LinkOpen,
+    LinkOpen.configure({ hint: linkOpenHint(t) }),
     LinkTargetKeys,
     PageImageFileHandler,
     PageFileDropHandler,
-    CiteNumbers,
+    CiteNumbers.configure({ label: citationLabel(t) }),
     MentionNames,
     HiddenCaretKeys,
     BlockId,

@@ -6,14 +6,17 @@ import { DefaultChatTransport } from 'ai'
 import type { UIMessage } from 'ai'
 import { SCOPE_ALL } from '#shared/utils/chat-scope'
 
+// The errors are message keys: the session runs outside a component setup, so
+// the surface showing the error translates it.
+
 /** What the reader is told when the chat endpoint itself did not answer. */
-export const TRANSPORT_ERROR = 'The chat service could not be reached. Try again in a moment.'
+export const TRANSPORT_ERROR = 'chat.error.transport'
 
 /** The same, for the one status a reader can act on. */
-export const AUTH_ERROR = 'Log in to ask OpenKnowledgebase.'
+export const AUTH_ERROR = 'chat.error.auth'
 
 /** What the reader is told when the endpoint refused the turn as sent. */
-export const REQUEST_ERROR = 'OpenKnowledgebase could not take that question as sent. Reload the page and ask again.'
+export const REQUEST_ERROR = 'chat.error.request'
 
 /**
  * One conversation's worth of state. Every caller that wants a thread of its
@@ -67,8 +70,8 @@ export function useChatSession() {
      */
     needsAuth: computed(() => httpStatus.value === 401 && chat.status === 'error'),
     /**
-     * Why the last turn was not answered, in one sentence. The stream's
-     * `error` part arrives here, not as a message part.
+     * Why the last turn was not answered: a message key of the errors above,
+     * or the sentence of the stream's `error` part.
      */
     error: computed(() => chat.error?.message ?? null),
     /**

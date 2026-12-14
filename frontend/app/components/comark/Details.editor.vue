@@ -8,6 +8,7 @@ import { Selection, type Transaction } from '@tiptap/pm/state'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { useElementVisibility } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Details from './Details.vue'
 import ComponentSettingsMenu from '../ComponentSettingsMenu.vue'
 import { comarkComponentDeclarations, insertedComponentMeta } from '#shared/utils/comark-components'
@@ -21,6 +22,7 @@ import { comarkComponentDeclarations, insertedComponentMeta } from '#shared/util
  *   ArrowLeft / ArrowRight jumps over it while closed.
  */
 const props = defineProps(nodeViewProps)
+const { t } = useI18n()
 const declaration = comarkComponentDeclarations.details!
 const menuProps = { open: declaration.props.open! }
 const bodyId = `okb-details-body-${++bodyIds}`
@@ -34,7 +36,12 @@ watch(() => props.node.attrs.open, () => { shownOpen.value = null })
 const values = computed(() => ({ open: props.node.attrs.open }))
 
 /** Fixed, the state is in `aria-expanded`; the summary tells the sections apart. */
-const toggleLabel = computed(() => props.node.attrs.summary ? `Show section content: ${props.node.attrs.summary}` : 'Show section content')
+const toggleLabel = computed(() => props.node.attrs.summary ? t('comark.details.toggleNamed', { summary: props.node.attrs.summary }) : t('comark.details.toggle'))
+// Resolved once: the node view re-renders as the section's body is typed in.
+const summaryTexts = computed(() => ({
+  placeholder: t('comark.details.summaryPlaceholder'),
+  label: t('comark.details.summaryLabel'),
+}))
 
 /** Opens or closes the section for this user. */
 function toggleShownOpen() {
@@ -132,8 +139,8 @@ const inViewport = useElementVisibility(wrapper)
         <!-- Takes the look of the slot it stands in. -->
         <input
           :value="node.attrs.summary ?? ''"
-          placeholder="Details summary…"
-          aria-label="Details summary"
+          :placeholder="summaryTexts.placeholder"
+          :aria-label="summaryTexts.label"
           contenteditable="false"
           class="block w-full border-0 bg-transparent p-0 [font:inherit] [letter-spacing:inherit] [text-transform:inherit] [color:inherit] focus:outline-none focus:ring-0"
           @input="storeSummaryText"

@@ -5,13 +5,15 @@
  * (`/api/kb/recent`). Nothing on this page is authored here; a KB with no
  * content renders empty states rather than a furnished demo.
  */
+import { useI18n } from 'vue-i18n'
 import { descriptionText } from '#shared/utils/kb-spaces'
 
+const { t } = useI18n()
 const { spaces } = useSpaces()
 const { pages: recent } = useKbRecentPages()
 const { canCreateSpace } = useCurrentUser()
 
-const crumbs = [{ label: 'Home', icon: 'i-lucide-home' }]
+const crumbs = computed(() => [{ label: t('nav.home'), icon: 'i-lucide-home' }])
 
 const spaceCards = computed(() => spaces.value.map(space => ({
   id: space.id,
@@ -42,7 +44,7 @@ const pageCount = computed(() => spaces.value.reduce((total, space) => total + s
         v-if="!spaces.length"
         class="rounded-[12px] bg-default px-4 py-8 text-center text-[13px] italic text-muted shadow-[0_0_0_1px_var(--ui-border)]"
       >
-        No pages yet.
+        {{ t('home.noPages') }}
       </div>
     </main>
   </ChromePageBody>

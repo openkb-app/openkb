@@ -1,0 +1,18 @@
+{
+  "attachments": {
+    "card": {
+      "file": "File",
+      "notAvailableInline": "(file not available)",
+      "download": "Download {name}",
+      "loading": "Loading file…",
+      "notAvailable": "File not available"
+    },
+    "embed": {
+      "openFull": "Open full",
+      "download": "Download {name}"
+    },
+    "page": {
+      "heading": "Attachments"
+    }
+  }
+}

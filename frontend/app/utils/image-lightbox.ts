@@ -3,6 +3,7 @@
  * loads on the first hover or click on an image, so it stays out of the
  * initial bundle.
  */
+import type { ComposerTranslation } from 'vue-i18n'
 
 let loaded: Promise<typeof import('photoswipe')['default']> | null = null
 
@@ -32,7 +33,7 @@ async function naturalSize(link: HTMLAnchorElement): Promise<{ width: number, he
  * - Only the opener is measured up front; another image not loaded yet gets
  *   its size when PhotoSwipe loads it.
  */
-export async function openLightbox(opener: HTMLAnchorElement): Promise<void> {
+export async function openLightbox(t: ComposerTranslation, opener: HTMLAnchorElement): Promise<void> {
   const root = opener.closest('.okb-prose') ?? opener.parentElement ?? opener
   const links = [...root.querySelectorAll<HTMLAnchorElement>('a[data-lightbox]')]
   const [PhotoSwipe, openerSize] = await Promise.all([loadPhotoSwipe(), naturalSize(opener)])
@@ -47,6 +48,11 @@ export async function openLightbox(opener: HTMLAnchorElement): Promise<void> {
     dataSource: items,
     index: Math.max(0, links.indexOf(opener)),
     showHideAnimationType: 'none',
+    closeTitle: t('uploads.lightbox.close'),
+    zoomTitle: t('uploads.lightbox.zoom'),
+    arrowPrevTitle: t('uploads.lightbox.previous'),
+    arrowNextTitle: t('uploads.lightbox.next'),
+    errorMsg: t('uploads.lightbox.loadFailed'),
   })
   pswp.on('loadComplete', ({ content, slide }) => {
     const img = content.element
@@ -56,6 +62,6 @@ export async function openLightbox(opener: HTMLAnchorElement): Promise<void> {
     slide.resize()
   })
   pswp.init()
-  pswp.element?.setAttribute('aria-label', 'Image viewer')
+  pswp.element?.setAttribute('aria-label', t('uploads.lightbox.label'))
   pswp.element?.setAttribute('aria-modal', 'true')
 }

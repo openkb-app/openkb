@@ -8,6 +8,8 @@
  * off. The props are facts `openkb_agent`'s form alter put there; nothing is
  * decided here.
  */
+import { useI18n } from 'vue-i18n'
+
 const props = defineProps<{
   /** The client asking, as it is registered. */
   client: string
@@ -29,7 +31,9 @@ const props = defineProps<{
  */
 const action = useRequestURL().href
 
-useHead({ title: `Authorize ${props.client}` })
+const { t } = useI18n()
+
+useHead({ title: t('forms.consent.pageTitle', { client: props.client }) })
 
 const consentForm = ref<HTMLFormElement | null>(null)
 
@@ -58,7 +62,11 @@ onMounted(() => {
 
       <template v-if="refusal">
         <h1 class="mb-4 text-[20px] font-bold tracking-tight text-highlighted">
-          <span data-testid="consent-client">{{ client }}</span> cannot be connected here
+          <i18n-t keypath="forms.consent.refused" scope="global">
+            <template #client>
+              <span data-testid="consent-client">{{ client }}</span>
+            </template>
+          </i18n-t>
         </h1>
         <p data-testid="consent-refusal" class="mb-5 text-[13.5px] leading-relaxed text-toned">
           {{ refusal }}
@@ -66,11 +74,15 @@ onMounted(() => {
       </template>
       <template v-else>
         <h1 class="mb-4 text-[20px] font-bold tracking-tight text-highlighted">
-          Allow <span data-testid="consent-client">{{ client }}</span> to use OpenKnowledgebase
+          <i18n-t keypath="forms.consent.allow" scope="global">
+            <template #client>
+              <span data-testid="consent-client">{{ client }}</span>
+            </template>
+          </i18n-t>
         </h1>
 
         <h2 class="mb-2 text-[13px] font-semibold tracking-tight text-highlighted">
-          What it will be allowed to do
+          {{ t('forms.consent.scopesHeading') }}
         </h2>
         <ul
           v-if="scopes.length"
@@ -87,13 +99,16 @@ onMounted(() => {
           </li>
         </ul>
         <p v-else class="mb-5 text-[13.5px] leading-relaxed text-toned">
-          Nothing at all — the request names no access.
+          {{ t('forms.consent.noScopes') }}
         </p>
       </template>
 
       <p v-if="callback" class="mb-1 text-[11.5px] text-muted">
-        Either way you are sent back to
-        <code class="font-mono break-all">{{ callback }}</code>.
+        <i18n-t keypath="forms.consent.callback" scope="global">
+          <template #callback>
+            <code class="font-mono break-all">{{ callback }}</code>
+          </template>
+        </i18n-t>
       </p>
 
       <form

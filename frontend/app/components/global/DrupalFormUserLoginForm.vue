@@ -5,12 +5,15 @@
  * A wrong password or a flood block (the `user-form-flood-error` patch)
  * arrives with the re-rendered form.
  */
+import { useI18n } from 'vue-i18n'
+
 defineProps<{
   /** Drupal's own form attributes. */
   attributes?: Record<string, unknown>
   method?: string
 }>()
 
+const { t } = useI18n()
 const { title } = useKbCePage()
 const route = useRoute()
 
@@ -23,8 +26,8 @@ const action = isReset
   : route.query.destination ? route.fullPath : `${route.path}?destination=/`
 
 const other = isReset
-  ? { to: '/user/login', label: 'Back to log in' }
-  : { to: '/user/password', label: 'Forgot your password?' }
+  ? { to: '/user/login', label: t('forms.login.backToLogin') }
+  : { to: '/user/password', label: t('forms.login.forgotPassword') }
 
 useHead({ title })
 </script>

@@ -8,6 +8,7 @@
  */
 import { dropFor, outlineTreeKey, zoneAt } from '~/utils/outline-tree'
 import type { KbTreeNode } from '#shared/utils/kb-outline'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
   node: KbTreeNode
@@ -15,12 +16,16 @@ const props = defineProps<{
   index: number
 }>()
 
+const { t } = useI18n()
 const tree = inject(outlineTreeKey)!
 const route = useRoute()
 
 const id = computed(() => props.node.page.id)
 const hasChildren = computed(() => props.node.children.length > 0)
 const expanded = computed(() => tree.isExpanded(props.node))
+const toggleLabel = computed(() => (expanded.value
+  ? t('kb.outline.collapse', { title: props.node.page.title })
+  : t('kb.outline.expand', { title: props.node.page.title })))
 const isCurrent = computed(() => route.path === props.node.page.path)
 const canDrag = computed(() => tree.space.value.canRestructure)
 const isDragging = computed(() => tree.dragging.value === id.value)
@@ -101,7 +106,7 @@ function onDrop(event: DragEvent): void {
         :style="{ marginInlineStart: `${node.depth * 12}px` }"
         data-outline-toggle
         :aria-expanded="expanded"
-        :aria-label="expanded ? `Collapse ${node.page.title}` : `Expand ${node.page.title}`"
+        :aria-label="toggleLabel"
         @click="tree.toggle(node)"
       >
         <UIcon

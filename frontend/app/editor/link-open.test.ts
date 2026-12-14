@@ -11,6 +11,9 @@ import { createChipNode } from '#shared/editor/nodes/component-node'
 const OkbCite = createChipNode(comarkComponentDeclarations.citation!)
 const OkbDocLink = createChipNode(comarkComponentDeclarations.doc!)
 import { LinkOpen, linkOpenHint } from './link-open'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
 
 describe('opening a link from the editor', () => {
   let editor: Editor
@@ -23,7 +26,7 @@ describe('opening a link from the editor', () => {
     document.body.append(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, Link.configure({ openOnClick: false }), OkbDocLink, OkbCite, LinkOpen],
+      extensions: [Document, Paragraph, Text, Link.configure({ openOnClick: false }), OkbDocLink, OkbCite, LinkOpen.configure({ hint: linkOpenHint(t) })],
       content: '<p>See <a href="https://example.org/guide">the guide</a> and '
         + '<span data-type="doc-link" data-nid="42" data-block="b-4f2a">Rollback</span>.'
         + '<span data-type="citation" data-url="https://example.org/source"></span>'
@@ -144,7 +147,7 @@ describe('opening a link from the editor', () => {
     const titled = [...editor.view.dom.querySelectorAll('[title]')]
     expect(titled.map(element => element.getAttribute('data-type') ?? element.textContent))
       .toEqual(['the guide', 'doc-link', 'citation', 'citation'])
-    expect(titled.every(element => element.getAttribute('title') === linkOpenHint())).toBe(true)
+    expect(titled.every(element => element.getAttribute('title') === linkOpenHint(t))).toBe(true)
     expect(editor.getHTML()).not.toContain('title=')
   })
 })

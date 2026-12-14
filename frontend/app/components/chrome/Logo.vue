@@ -10,10 +10,13 @@
  * `mark` is the compact form — the sidebar collapsed, or any context under the
  * lockup's 100px minimum width. The mark itself never goes below 16px.
  */
+import { useI18n } from 'vue-i18n'
+
 withDefaults(defineProps<{ variant?: 'lockup' | 'mark' }>(), { variant: 'lockup' })
 
 // The mask is referenced by id, so two instances on one page must not share it.
 const maskId = useId()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -53,6 +56,6 @@ const maskId = useId()
       v-if="variant === 'lockup'"
       class="truncate text-base tracking-[-0.03em] text-(--okb-text)"
       data-logo-part="wordmark"
-    ><span class="font-normal">Open</span><span class="font-semibold">Knowledgebase</span></span>
+    ><span class="font-normal">{{ t('chrome.logo.open') }}</span><span class="font-semibold">{{ t('chrome.logo.knowledgebase') }}</span></span>
   </span>
 </template>

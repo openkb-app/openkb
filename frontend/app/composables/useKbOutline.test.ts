@@ -9,6 +9,14 @@ import {
   useSpaceDetail,
   useSpaceNavigation,
 } from './useKbOutline'
+import { createTestI18n } from '~~/test/i18n'
+
+// The composable runs outside a component here, so `useI18n` answers the
+// app's English messages directly.
+vi.mock('vue-i18n', async importOriginal => ({
+  ...await importOriginal<typeof import('vue-i18n')>(),
+  useI18n: () => createTestI18n().global,
+}))
 
 /**
  * The space in context and the write side of the navigation composable.

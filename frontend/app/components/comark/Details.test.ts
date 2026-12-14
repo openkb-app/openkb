@@ -4,10 +4,12 @@ import { createApp, createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { setBrowserPrintRender } from '~/composables/usePrintRender'
 import Details from './Details.vue'
+import { createTestI18n } from '~~/test/i18n'
 
 /** The read page's section, server-rendered. */
 function renderSection(props: Record<string, unknown>): Promise<string> {
   const app = createSSRApp({ render: () => h(Details, { summary: 'More', ...props }, { default: () => 'Inside.' }) })
+  app.use(createTestI18n())
   app.component('UIcon', { render: () => h('span') })
   return renderToString(app)
 }
@@ -16,6 +18,7 @@ function renderSection(props: Record<string, unknown>): Promise<string> {
 function mountSection(props: Record<string, unknown>): HTMLDetailsElement {
   const host = document.createElement('div')
   const app = createApp({ render: () => h(Details, { summary: 'More', ...props }, { default: () => 'Inside.' }) })
+  app.use(createTestI18n())
   app.component('UIcon', { render: () => h('span') })
   app.mount(host)
   return host.querySelector('details') as HTMLDetailsElement

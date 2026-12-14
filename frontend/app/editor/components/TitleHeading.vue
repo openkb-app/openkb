@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/core'
+import { useI18n } from 'vue-i18n'
 import { TITLE_KEY } from '#shared/entity-fields'
-import { reviewPills, type ReviewMark } from '~/editor/review-model'
+import { reviewLabels, reviewPills, type ReviewMark } from '~/editor/review-model'
 import type { FrontmatterFormApi } from '~/composables/useFrontmatterForm'
 import type { ReviewStep } from '#shared/page-blocks'
 
@@ -35,8 +36,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{ approve: [ReviewStep] }>()
 
+const { t } = useI18n()
+
 /** The same pills a pending block draws, about the title instead. */
-const pills = computed(() => (props.review ? reviewPills(props.review) : []))
+const reviewText = computed(() => reviewLabels(t))
+const pills = computed(() => (props.review ? reviewPills(reviewText.value, props.review) : []))
 
 /** Shape beside colour, the same glyphs the margin pills carry. */
 const GLYPH: Record<string, string> = {
@@ -46,6 +50,9 @@ const GLYPH: Record<string, string> = {
   'reviewed': '\u2713',
   'agent': '\u25C6',
 }
+
+/** Keeps the hidden copy one line tall while the title is empty. */
+const HEIGHT_KEEPER = '\u200B'
 
 const input = ref<HTMLTextAreaElement | null>(null)
 
@@ -87,12 +94,12 @@ function toBody(): void {
   <!-- Still the page's heading, and named by the value the textbox holds: a
        heading takes an embedded control's value as its accessible name. -->
   <h1 class="mb-3 grid text-[26px] font-bold leading-[1.15] tracking-tight text-highlighted sm:text-[34px]">
-    <span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words">{{ title }}&#8203;</span>
+    <span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words">{{ title }}{{ HEIGHT_KEEPER }}</span>
     <textarea
       ref="input"
       v-model="title"
       rows="1"
-      aria-label="Page title"
+      :aria-label="t('editor.title.label')"
       data-testid="editor-title"
       :readonly="!frontmatter.seeded.value"
       :aria-invalid="errors.length > 0"

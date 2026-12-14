@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import AssigneePicker from './AssigneePicker.vue'
 import AssigneeChip from './AssigneeChip.vue'
 import { assigneeCandidates } from '../comment-assignee'
@@ -82,6 +83,7 @@ function mount(component: unknown, props: Record<string, unknown>, highlighted =
   document.body.appendChild(root)
   const app = createApp({ render: () => h(component as never, props) })
   stubPalette(app, highlighted)
+  app.use(createTestI18n())
   app.mount(root)
   return root
 }
@@ -102,6 +104,7 @@ function mountOpenable(props: Record<string, unknown>) {
     }),
   })
   stubPalette(app, 0)
+  app.use(createTestI18n())
   app.mount(root)
   return { root, open }
 }

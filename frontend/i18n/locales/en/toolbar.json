@@ -1,0 +1,60 @@
+{
+  "toolbar": {
+    "slash": {
+      "groupText": "Text",
+      "heading2Description": "Section heading",
+      "heading3Description": "Sub-section heading",
+      "bulletListDescription": "Unordered list",
+      "orderedListDescription": "Numbered list",
+      "taskListDescription": "Checklist with checkboxes",
+      "tableDescription": "3×3 table with header row",
+      "codeBlockDescription": "Fenced code block",
+      "horizontalRuleDescription": "Divider line",
+      "imageDescription": "Upload an image or choose one you have",
+      "file": "File",
+      "fileDescription": "Upload a file or choose one you have",
+      "docLink": "Link to a page",
+      "docLinkDescription": "Link to another page or one of its blocks",
+      "cite": "Cite a source",
+      "citeDescription": "Cite the page or block this text comes from",
+      "groupComark": "Comark",
+      "groupEmbed": "Embed",
+      "htmlEmbedDescription": "Show an HTML file in the page, sandboxed",
+      "pdfEmbedDescription": "Show a PDF in the page"
+    },
+    "insertBlock": "Insert block",
+    "table": {
+      "insert": "Insert table",
+      "delete": "Delete table",
+      "addRowBefore": "Add row above",
+      "addRowAfter": "Add row below",
+      "deleteRow": "Delete row",
+      "addColumnBefore": "Add column left",
+      "addColumnAfter": "Add column right",
+      "deleteColumn": "Delete column"
+    },
+    "undo": "Undo",
+    "insertImage": "Insert image",
+    "insertFile": "Insert file",
+    "moreFormatting": "More formatting",
+    "imageSize": {
+      "menu": "Size",
+      "original": "Original size",
+      "small": "Small (25%)",
+      "medium": "Medium (50%)",
+      "large": "Large (75%)",
+      "full": "Full width"
+    },
+    "redo": "Redo",
+    "markReviewed": "Mark this block reviewed",
+    "commentOnBlock": "Comment on this block",
+    "comment": "Comment",
+    "commentOnSelection": "Comment on the selection",
+    "link": "Link",
+    "linkToPage": "Link to page",
+    "linkToPageTooltip": "Link to a page",
+    "download": "Download",
+    "replace": "Replace",
+    "delete": "Delete"
+  }
+}

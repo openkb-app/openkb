@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
 import { spaceColor, spaceInitials } from '#shared/utils/kb-spaces'
 import type { KbSpaceTree } from '#shared/utils/kb-outline'
 
+const { t } = useI18n()
 const route = useRoute()
 const { canCreateSpace } = useCurrentUser()
 await useSpacesListed()
@@ -103,10 +105,10 @@ function onEscape(event: KeyboardEvent) {
 }
 
 /** The collapsed rail's links. */
-const railItems = [
-  { id: 'home', to: '/', label: 'Home', icon: 'i-lucide-home' },
-  { id: 'search', to: '/search', label: 'Search', icon: 'i-lucide-search' },
-]
+const railItems = computed(() => [
+  { id: 'home', to: '/', label: t('nav.home'), icon: 'i-lucide-home' },
+  { id: 'search', to: '/search', label: t('nav.search'), icon: 'i-lucide-search' },
+])
 
 /** The accent bar on the rail's left edge, on the link to the current page. */
 const railAccentBarClass = 'aria-[current=page]:before:absolute aria-[current=page]:before:-left-3.25 aria-[current=page]:before:inset-y-1.5 aria-[current=page]:before:w-0.75 aria-[current=page]:before:rounded-r-[3px] aria-[current=page]:before:bg-primary'
@@ -144,7 +146,7 @@ watch(collapsed, endVisit)
     <template #header="{ collapsed }">
       <NuxtLink
         to="/"
-        aria-label="OpenKnowledgebase — home"
+        :aria-label="t('chrome.sidebar.homeLink')"
         class="flex min-w-0 items-center rounded-md px-1"
       >
         <ChromeLogo :variant="showIconRail(collapsed) ? 'mark' : 'lockup'" />
@@ -161,7 +163,7 @@ watch(collapsed, endVisit)
             v-if="activeSpace"
             :to="`/${activeSpace.slug}`"
             data-testid="space-home-link"
-            :title="`${activeSpace.name} — space home`"
+            :title="t('chrome.sidebar.spaceHome', { space: activeSpace.name })"
             class="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded hover:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ui-primary)"
           >
             <span
@@ -169,7 +171,7 @@ watch(collapsed, endVisit)
               class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white"
               :style="{ background: spaceColor(activeSpace.internalId) }"
             >{{ spaceInitials(activeSpace.name) }}</span>
-            <span class="sr-only">{{ activeSpace.name }} — space home</span>
+            <span class="sr-only">{{ t('chrome.sidebar.spaceHome', { space: activeSpace.name }) }}</span>
           </NuxtLink>
           <span v-else class="ml-1 flex h-9 w-9 shrink-0 items-center justify-center">
             <UIcon name="i-lucide-folders" class="size-4 text-dimmed" />
@@ -187,7 +189,7 @@ watch(collapsed, endVisit)
                 class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ui-primary)"
               >
                 <span class="min-w-0 flex-1 truncate text-left font-semibold text-highlighted">
-                  {{ activeSpace?.name ?? 'All spaces' }}
+                  {{ activeSpace?.name ?? t('chrome.sidebar.allSpaces') }}
                 </span>
                 <UIcon name="i-lucide-chevrons-up-down" class="size-3.5 shrink-0 text-dimmed" />
               </button>
@@ -202,7 +204,7 @@ watch(collapsed, endVisit)
           :class="NAV_ACTIVE_CLASS"
         >
           <UIcon name="i-lucide-search" class="size-3.5 text-dimmed" />
-          <span>Search</span>
+          <span>{{ t('nav.search') }}</span>
           <!-- `value="meta"` renders ⌘ on macOS and Ctrl elsewhere — the same
                mapping `useAppShortcuts` applies to the handler. -->
           <span class="ml-auto flex gap-1" aria-hidden="true">
@@ -224,16 +226,16 @@ watch(collapsed, endVisit)
 
       <!-- The roster is the space the switcher already names, so it carries no
            heading of its own. -->
-      <nav v-if="!showIconRail(collapsed) && roster" aria-label="Knowledge base pages" class="mt-2 px-1">
+      <nav v-if="!showIconRail(collapsed) && roster" :aria-label="t('chrome.sidebar.pagesNav')" class="mt-2 px-1">
         <KbOutlineTree :space="roster" dense />
         <div v-if="!roster.tree.length" class="px-2 py-2 text-xs italic text-dimmed">
-          No pages yet.
+          {{ t('chrome.sidebar.noPages') }}
         </div>
       </nav>
 
       <!-- Collapsed rail: icon-only links, so each carries its own name.
            The current page's link: exact path match, as in the outline. -->
-      <nav v-if="showIconRail(collapsed)" aria-label="Knowledge base" class="flex flex-col items-center gap-2 py-2">
+      <nav v-if="showIconRail(collapsed)" :aria-label="t('chrome.sidebar.railNav')" class="flex flex-col items-center gap-2 py-2">
         <NuxtLink
           v-for="item in railItems"
           :key="item.to"

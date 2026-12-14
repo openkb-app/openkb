@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import type { UIMessage } from 'ai'
 import type { ToolRun } from '~/utils/chat-answer'
 import { announceReceipt, isCommentTurn, receiptForToolRuns, receiptParts, receiptSummary, turnMetadata } from '~/utils/chat-receipt'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
 
 const PAGE = '/demo-wiki/authoring-workflow'
 const NOTHING_CHANGED = 'Nothing changed: block b-1 already holds exactly this markdown.'
@@ -31,7 +34,7 @@ describe('receiptForToolRuns', () => {
     const receipt = receiptForToolRuns([run('update_blocks', { path: PAGE }, written({ 'b-1': 'v2' }))])
 
     expect(receipt).toEqual({ changed: true, pages: [{ nid: 39, blocks: ['b-1'] }], removed: [], fields: [], created: false })
-    expect(receiptSummary(receipt!)).toBe('1 block changed')
+    expect(receiptSummary(t, receipt!)).toBe('1 block changed')
   })
 
   it('reads a write that changed nothing as "Nothing changed"', () => {
@@ -50,7 +53,7 @@ describe('receiptForToolRuns', () => {
 
     expect(receipt!.changed).toBe(true)
     expect(receipt!.pages).toEqual([{ nid: 39, blocks: ['b-1', 'b-3'] }])
-    expect(receiptSummary(receipt!)).toBe('2 blocks changed, 2 fields changed')
+    expect(receiptSummary(t, receipt!)).toBe('2 blocks changed, 2 fields changed')
   })
 
   it('counts changed blocks per page in one receipt', () => {
@@ -60,7 +63,7 @@ describe('receiptForToolRuns', () => {
       run('update_blocks', { path: '/demo-wiki/other' }, written({ 'b-7': 'v4', 'b-8': 'v1' }, [], [], [], 41)),
     ])
 
-    expect(receiptSummary(receipt!)).toBe('Page created, 1 block changed, 2 blocks changed')
+    expect(receiptSummary(t, receipt!)).toBe('Page created, 1 block changed, 2 blocks changed')
   })
 
   it('drops a block changed and then removed in the same turn from the changed ones', () => {
@@ -70,7 +73,7 @@ describe('receiptForToolRuns', () => {
     ])
 
     expect(receipt).toMatchObject({ pages: [{ nid: 39, blocks: ['b-2'] }], removed: ['b-1'] })
-    expect(receiptSummary(receipt!)).toBe('1 block changed, 1 block removed')
+    expect(receiptSummary(t, receipt!)).toBe('1 block changed, 1 block removed')
   })
 
   it('gives a comment turn that wrote nothing a "Nothing changed" receipt', () => {
@@ -114,7 +117,7 @@ describe('receiptParts', () => {
       run('update_blocks', { path: PAGE }, written({ 'b-3': 'v1' })),
     ])!
 
-    expect(receiptParts(receipt)).toEqual([
+    expect(receiptParts(t, receipt)).toEqual([
       { text: '3 blocks changed', href: '/node/39/edit#b-1' },
       { text: '1 block changed', href: '/node/41/edit#b-7' },
     ])
@@ -127,7 +130,7 @@ describe('receiptParts', () => {
       run('update_blocks', { path: PAGE }, written({}, ['title'], [], ['b-5'])),
     ])!
 
-    expect(receiptParts(receipt)).toEqual([
+    expect(receiptParts(t, receipt)).toEqual([
       { text: '1 block changed', href: null },
       { text: '1 block removed', href: null },
       { text: '1 field changed', href: null },
@@ -139,8 +142,8 @@ describe('receiptParts', () => {
     const unchanged = receiptForToolRuns([run('update_blocks', { path: PAGE }, undefined, NOTHING_CHANGED)])!
 
     expect(removed.changed).toBe(true)
-    expect(receiptParts(removed)).toEqual([{ text: '1 block removed', href: null }])
-    expect(receiptParts(unchanged)).toEqual([])
+    expect(receiptParts(t, removed)).toEqual([{ text: '1 block removed', href: null }])
+    expect(receiptParts(t, unchanged)).toEqual([])
   })
 })
 
@@ -149,8 +152,8 @@ describe('announceReceipt', () => {
     const changed = receiptForToolRuns([run('update_blocks', { path: PAGE }, written({ 'b-1': 'v2' }))])!
     const unchanged = receiptForToolRuns([run('update_blocks', { path: PAGE }, undefined, NOTHING_CHANGED)])!
 
-    expect(announceReceipt(changed)).toBe('Changed: 1 block changed.')
-    expect(announceReceipt(unchanged)).toBe('Nothing changed.')
+    expect(announceReceipt(t, changed)).toBe('Changed: 1 block changed.')
+    expect(announceReceipt(t, unchanged)).toBe('Nothing changed.')
   })
 })
 

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createSSRApp, createApp, defineComponent, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { createTestI18n } from '~~/test/i18n'
 import { setBrowserPrintRender } from '~/composables/usePrintRender'
 import FenceComponentFrame from './FenceComponentFrame.vue'
 import HighlightedCodeBlock from './HighlightedCodeBlock.vue'
@@ -15,6 +16,7 @@ const apps: Array<ReturnType<typeof createApp>> = []
 
 function withStubs<T extends ReturnType<typeof createApp>>(app: T): T {
   apps.push(app)
+  app.use(createTestI18n())
   app.component('UIcon', UIcon)
   app.component('HighlightedCodeBlock', HighlightedCodeBlock)
   return app

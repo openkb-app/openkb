@@ -10,6 +10,7 @@ import { computed, createApp, defineComponent, h } from 'vue'
 import type { Component } from 'vue'
 import { comarkComponentDeclarations } from '#shared/utils/comark-components'
 import Citation from '~/components/comark/inline/Citation.vue'
+import { createTestI18n } from '~~/test/i18n'
 import Doc from '~/components/comark/inline/Doc.vue'
 import Mention from '~/components/comark/inline/Mention.vue'
 import { createChipNode, createComponentNode } from '#shared/editor/nodes/component-node'
@@ -40,7 +41,7 @@ function editorChipElement(node: AnyExtension, chip: JSONContent): Element {
 /** The root element the read component renders for the props. */
 function readChipElement(component: Component, props: Record<string, unknown>, label = ''): Element | null {
   const root = document.createElement('div')
-  createApp({ render: () => h(component, props, () => label) }).component('NuxtLink', NuxtLink).component('UTooltip', UTooltip).mount(root)
+  createApp({ render: () => h(component, props, () => label) }).use(createTestI18n()).component('NuxtLink', NuxtLink).component('UTooltip', UTooltip).mount(root)
   return root.firstElementChild
 }
 

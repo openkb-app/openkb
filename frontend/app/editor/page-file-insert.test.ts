@@ -13,6 +13,7 @@ import { BlockIdMinter } from './block-id-minter'
 import { CollabHistory } from './collab-history'
 import { redo, undo, yUndoPluginKey } from '@tiptap/y-tiptap'
 import { closeFilePicker, type FilePickerChoice, insertPageFile, pickPageAttachment, removeFileEmbeds, removeFileFromPage, renamePageFile, replacePageFile, setFileDescription, undoableFileChange, uploadIntoEditor, useFilePickerRequest } from './page-file-insert'
+import { createTestI18n } from '~~/test/i18n'
 
 const FILE = '66666666-7777-4888-9999-000000000000'
 
@@ -92,6 +93,7 @@ beforeEach(() => {
   vi.stubGlobal('$fetch', async () => 'csrf-1')
   vi.stubGlobal('useNuxtData', () => ({ data: ref({}) }))
   vi.stubGlobal('refreshNuxtData', async () => {})
+  vi.stubGlobal('useNuxtApp', () => ({ $i18n: createTestI18n().global }))
   toasts.clear()
   let toastId = 0
   vi.stubGlobal('useToast', () => ({

@@ -12,6 +12,7 @@
  * cited, or one that is no longer there. The state carries a glyph as well as
  * a colour, and is named in the chip's own label and tooltip.
  */
+import { useI18n } from 'vue-i18n'
 import { CITE_STATE_GLYPH, CITE_STATE_NOTE, type CiteState } from '#shared/utils/citations'
 
 const props = defineProps<{
@@ -51,9 +52,11 @@ const props = defineProps<{
 /** A chip with nowhere to lead is not a link — see `path`. */
 const NuxtLink = resolveComponent('NuxtLink')
 
-const named = computed(() => (props.title ? `Source ${props.n}: ${props.title}` : `Source ${props.n}`))
+const { t } = useI18n()
+const source = computed(() => t('links.citation.source', { n: props.n }))
+const named = computed(() => (props.title ? t('links.citation.sourceTitled', { n: props.n, title: props.title }) : source.value))
 const note = computed(() => (props.state ? CITE_STATE_NOTE[props.state] : ''))
-const label = computed(() => (note.value ? `${named.value} — ${note.value}` : named.value))
+const label = computed(() => (note.value ? t('links.citation.withNote', { source: named.value, note: note.value }) : named.value))
 
 const TONE: Record<Exclude<CiteState, 'ok'>, string> = {
   stale: 'bg-warning text-inverted! hover:bg-warning/80 focus-visible:outline-(--ui-warning)',
@@ -79,7 +82,7 @@ const tone = computed(() => (props.state
     <template #content>
       <!-- Inside the tooltip's content slot, so its own colours apply. -->
       <span class="flex flex-col gap-0.5 text-left">
-        <span class="font-medium">{{ title || `Source ${n}` }}</span>
+        <span class="font-medium">{{ title || source }}</span>
         <span v-if="path" class="truncate opacity-70">{{ path }}</span>
         <span v-if="note" class="opacity-70">{{ note }}</span>
       </span>

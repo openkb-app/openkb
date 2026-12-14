@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import type { App } from 'vue'
 import { Editor } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
@@ -44,6 +45,7 @@ async function mount(markdown: string, type: string, resolved: ResolvedTarget | 
   app = createApp({ render: () => h(LinkTargetBubble as never, { editor, resolve: async () => resolved }) })
   app.component('UButton', { props: ['to', 'icon'], setup: (props, { attrs }) => () => h(props.to ? 'a' : 'button', { ...attrs, href: props.to }) })
   app.component('UInput', { setup: () => () => h('input') })
+  app.use(createTestI18n())
   app.mount(root)
   await vi.waitFor(async () => {
     await nextTick()
@@ -71,6 +73,7 @@ async function mountShared(markdown: string, select: (doc: Editor['state']['doc'
   app = createApp({ render: () => h(LinkTargetBubble as never, { editor, resolve: async () => null, files }) })
   app.component('UButton', { props: ['to', 'icon', 'loading'], setup: (props, { attrs, slots }) => () => h(props.to ? 'a' : 'button', { ...attrs, href: props.to }, slots.default?.()) })
   app.component('UInput', { setup: () => () => h('input') })
+  app.use(createTestI18n())
   app.mount(root)
   await nextTick()
   return peer
@@ -232,6 +235,7 @@ describe('LinkTargetBubble: links to this page\'s files', () => {
     app = createApp({ render: () => h(LinkTargetBubble as never, { editor, resolve: async () => null, files: source }) })
     app.component('UButton', { props: ['to', 'icon', 'loading'], setup: (props, { attrs, slots }) => () => h(props.to ? 'a' : 'button', { ...attrs, href: props.to }, slots.default?.()) })
     app.component('UInput', { setup: () => () => h('input') })
+    app.use(createTestI18n())
     app.mount(root)
     await nextTick()
   }
@@ -376,6 +380,7 @@ describe('LinkTargetBubble: focus back to the text', () => {
     app = createApp({ render: () => h(LinkTargetBubble as never, { editor, resolve: async () => null }) })
     app.component('UButton', { props: ['to', 'icon'], setup: (props, { attrs }) => () => h(props.to ? 'a' : 'button', { ...attrs, href: props.to }) })
     app.component('UInput', UInputWithModel)
+    app.use(createTestI18n())
     app.mount(root)
     requestLinkBubble(editor, 'url')
 
@@ -404,6 +409,7 @@ describe('LinkTargetBubble: focus back to the text', () => {
     app = createApp({ render: () => h(LinkTargetBubble as never, { editor, resolve: async () => null }) })
     app.component('UButton', { props: ['to', 'icon'], setup: (props, { attrs }) => () => h(props.to ? 'a' : 'button', { ...attrs, href: props.to }) })
     app.component('UInput', UInputWithModel)
+    app.use(createTestI18n())
     app.mount(root)
 
     const button = await vi.waitFor(() => {

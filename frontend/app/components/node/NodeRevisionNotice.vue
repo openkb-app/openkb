@@ -20,7 +20,11 @@ const stateText = computed(() => stateLabel(props.revision.state))
     data-testid="revision-notice"
   >
     <p>
-      Version of <strong class="text-highlighted">{{ when }}</strong>
+      <i18n-t keypath="revisions.notice.versionOf" scope="global">
+        <template #when>
+          <strong class="text-highlighted">{{ when }}</strong>
+        </template>
+      </i18n-t>
       <template v-if="stateText"> · {{ stateText }}</template>
       <template v-if="revision.author"> · {{ revision.author }}</template>
     </p>

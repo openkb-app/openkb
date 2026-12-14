@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { blockByline, type ActorNames, type PageBlock } from '#shared/page-blocks'
 import { blockCardView } from './block-card'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
 
 /** A block as Drupal's presave would have left it. */
 function block(entry: Partial<PageBlock>): PageBlock {
@@ -17,7 +20,7 @@ const NAMES: ActorNames = {
 
 /** The card for one block, under an optionally-known policy. */
 function card(entry: Partial<PageBlock>, enforced: ('peer' | 'agent')[] | null = null) {
-  return blockCardView(blockByline(block(entry), NAMES), enforced)
+  return blockCardView(t, blockByline(block(entry), NAMES), enforced)
 }
 
 /** The row for one step, or undefined when the step earned none. */

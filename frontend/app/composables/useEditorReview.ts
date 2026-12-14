@@ -2,9 +2,10 @@ import type * as Y from 'yjs'
 import type { Ref, UnwrapRef } from 'vue'
 import type { Editor } from '@tiptap/core'
 import type { HocuspocusProvider } from '@hocuspocus/provider'
+import { useI18n } from 'vue-i18n'
 import { runAfterTransactionsThatChange } from '~/editor/run-after-transaction'
 import { refreshReviewMarks } from '~/editor/review-marks'
-import { reviewAnswerFor, signOffKey, type BulkSignOff, type ReviewAnswer } from '~/editor/review-model'
+import { reviewAnswerFor, reviewLabels, signOffKey, type BulkSignOff, type ReviewAnswer } from '~/editor/review-model'
 import { approvalStanding } from '~/editor/block-menu'
 import {
   blockMetaRoot,
@@ -41,6 +42,7 @@ export interface EditorReviewOptions {
  */
 export function useEditorReview(options: EditorReviewOptions) {
   const { ydoc, provider, liveStatus, collabUser, signedInUid, enforced, mayModerate, editorRef, caretBlockId, toast } = options
+  const { t } = useI18n()
 
   /**
    * Who is reading: the account a review would be recorded against, and
@@ -84,8 +86,8 @@ export function useEditorReview(options: EditorReviewOptions) {
     if (!provider.value || liveStatus.value !== 'live') {
       // A stateless message on a dead socket is dropped without a word.
       toast.add({
-        title: 'Sign-off not sent',
-        description: 'It goes out over the live session, which is not connected right now.',
+        title: t('session.review.signOffNotSent'),
+        description: t('session.review.signOffNotSentDescription'),
         icon: 'i-lucide-wifi-off',
         color: 'error',
       })
@@ -123,7 +125,7 @@ export function useEditorReview(options: EditorReviewOptions) {
     const at = Number(answer?.at ?? 0)
     if (!answer || at <= lastReviewAt) return
     lastReviewAt = at
-    const result = reviewAnswerFor(answer, collabUser.uid, refusedSignOffs.value, bulkPending)
+    const result = reviewAnswerFor(t, answer, collabUser.uid, refusedSignOffs.value, bulkPending)
     refusedSignOffs.value = result.refused
     bulkPending = result.bulk
     for (const spec of result.toasts) toast.add(spec)
@@ -155,7 +157,9 @@ export function useEditorReview(options: EditorReviewOptions) {
    * Where the caret's block stands with the review policy. The block menu's
    * item reads the same standing over the same sidecar.
    */
+  const reviewText = reviewLabels(t)
   const caretStanding = computed(() => approvalStanding(
+    reviewText,
     caretBlockId.value ? blockMeta.value[caretBlockId.value] : undefined,
     enforced.value,
     reviewer.value,

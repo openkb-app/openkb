@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import type { UIMessage, UIMessagePart } from 'ai'
-import { announce, answerTextFor, citationsFor, searchesFor, shownCitationsFor, SEARCH_TOOL, sourceRowsFor, toolRunsFor, toolRunsLabel, UNGROUNDED_EXPLANATION } from './chat-answer'
+import { announce, answerTextFor, citationsFor, searchesFor, shownCitationsFor, SEARCH_TOOL, sourceRowsFor, toolRunsFor, toolRunsLabel } from './chat-answer'
 import type { GroundingState, ToolRun } from './chat-answer'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
+const UNGROUNDED_EXPLANATION = t('chat.answer.ungroundedExplanation')
 
 function grounding(state: GroundingState, retrieved?: number) {
   return { mode: 'grounded', state, retrieved }
@@ -33,26 +37,26 @@ function failedCall(name: string, errorText: string) {
 
 describe('announce', () => {
   it('says how many sources a grounded answer stands on', () => {
-    expect(announce(grounding('grounded'), 2)).toBe('Answered from 2 sources.')
-    expect(announce(grounding('grounded'), 1)).toBe('Answered from 1 source.')
+    expect(announce(t, grounding('grounded'), 2)).toBe('Answered from 2 sources.')
+    expect(announce(t, grounding('grounded'), 1)).toBe('Answered from 1 source.')
   })
 
   it('names the state an answer without sources is in', () => {
     // The same sentence the badge's tooltip explains it with.
-    expect(announce(grounding('ungrounded', 2), 0)).toContain(UNGROUNDED_EXPLANATION)
-    expect(announce(grounding('ungrounded', 0), 0)).toContain('nothing in the pages you can read matched')
-    expect(announce(grounding('insufficient_evidence'), 0)).toContain('Nothing in the pages you can read')
-    expect(announce(grounding('dependency_unavailable'), 0)).toContain('Search is unavailable')
+    expect(announce(t, grounding('ungrounded', 2), 0)).toContain(UNGROUNDED_EXPLANATION)
+    expect(announce(t, grounding('ungrounded', 0), 0)).toContain('nothing in the pages you can read matched')
+    expect(announce(t, grounding('insufficient_evidence'), 0)).toContain('Nothing in the pages you can read')
+    expect(announce(t, grounding('dependency_unavailable'), 0)).toContain('Search is unavailable')
   })
 
   it('says a turn without a search, under retrieval off, found nothing only once the model searched', () => {
     const off = { mode: 'grounded', retrieval: 'off' as const, state: 'ungrounded' as const, retrieved: 0 }
-    expect(announce(off, 0)).toContain(UNGROUNDED_EXPLANATION)
-    expect(announce(off, 0, 1)).toContain('nothing in the pages you can read matched')
+    expect(announce(t, off, 0)).toContain(UNGROUNDED_EXPLANATION)
+    expect(announce(t, off, 0, 1)).toContain('nothing in the pages you can read matched')
   })
 
   it('says nothing about an answer nothing grounded', () => {
-    expect(announce(null, 0)).toBe('')
+    expect(announce(t, null, 0)).toBe('')
   })
 })
 
@@ -130,21 +134,21 @@ describe('toolRunsLabel', () => {
     failed.map((f, i) => ({ toolCallId: `c-${i}`, name: 't', input: {}, failed: f, running: false }))
 
   it('counts the calls a turn made', () => {
-    expect(toolRunsLabel(runs(false))).toBe('1 tool call')
-    expect(toolRunsLabel(runs(false, false))).toBe('2 tool calls')
+    expect(toolRunsLabel(t, runs(false))).toBe('1 tool call')
+    expect(toolRunsLabel(t, runs(false, false))).toBe('2 tool calls')
   })
 
   it('says so when every call failed', () => {
-    expect(toolRunsLabel(runs(true))).toBe('1 tool call failed')
-    expect(toolRunsLabel(runs(true, true))).toBe('2 tool calls failed')
+    expect(toolRunsLabel(t, runs(true))).toBe('1 tool call failed')
+    expect(toolRunsLabel(t, runs(true, true))).toBe('2 tool calls failed')
   })
 
   it('counts the failures apart when only some failed', () => {
-    expect(toolRunsLabel(runs(true, false))).toBe('2 tool calls, 1 failed')
+    expect(toolRunsLabel(t, runs(true, false))).toBe('2 tool calls, 1 failed')
   })
 
   it('says nothing about a turn that called nothing', () => {
-    expect(toolRunsLabel([])).toBe('')
+    expect(toolRunsLabel(t, [])).toBe('')
   })
 })
 

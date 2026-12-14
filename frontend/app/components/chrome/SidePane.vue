@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import type { SidePaneContent } from '~/composables/useSidePane'
+import { useI18n } from 'vue-i18n'
 
 /**
  * The right pane: a column beside the page's body, so reading it and working in
  * the body happen at once. `wide` gates it — false until the app has mounted,
  * the one moment the server's render of this sibling and the browser's agree.
  */
+const { t } = useI18n()
 const { content, visible, wide, chatOpen, chatEnlarged, reviewCollapsed, openChat, closeChat } = useSidePane()
 const { el, width, dragging, onPointerDown, onTouchStart, onKeydown, reset } = useSidePaneWidth()
 
 /** What the region is called, in the words its own header shows. */
-const LABEL: Record<SidePaneContent, string> = {
-  outline: 'On this page',
-  chat: 'Ask OpenKnowledgebase',
-  comments: 'Review',
-  answer: 'AI answer',
-}
+const LABEL = computed<Record<SidePaneContent, string>>(() => ({
+  outline: t('chrome.sidePane.label.outline'),
+  chat: t('chrome.sidePane.label.chat'),
+  comments: t('chrome.sidePane.label.comments'),
+  answer: t('chrome.sidePane.label.answer'),
+}))
 </script>
 
 <template>
@@ -29,9 +31,9 @@ const LABEL: Record<SidePaneContent, string> = {
       role="separator"
       aria-orientation="vertical"
       aria-controls="okb-side-pane"
-      aria-label="Resize the side pane"
+      :aria-label="t('chrome.sidePane.resize')"
       :aria-valuenow="Math.round(width)"
-      :aria-valuetext="`${Math.round(width)} percent`"
+      :aria-valuetext="t('chrome.sidePane.widthPercent', { width: Math.round(width) })"
       :aria-valuemin="SIDE_PANE_MIN"
       :aria-valuemax="SIDE_PANE_MAX"
       :data-dragging="dragging"
@@ -110,7 +112,7 @@ const LABEL: Record<SidePaneContent, string> = {
                 size="sm"
                 data-testid="pane-chat-collapse"
                 aria-expanded="true"
-                aria-label="Collapse the chat"
+                :aria-label="t('chrome.sidePane.collapseChat')"
                 class="shrink-0"
                 @click="closeChat()"
               />
@@ -128,7 +130,7 @@ const LABEL: Record<SidePaneContent, string> = {
                 class="max-w-full"
                 @click="openChat()"
               >
-                <span class="truncate">AI assistant</span>
+                <span class="truncate">{{ t('chrome.sidePane.aiAssistant') }}</span>
               </UButton>
             </h2>
           </ChromeSidePaneBand>

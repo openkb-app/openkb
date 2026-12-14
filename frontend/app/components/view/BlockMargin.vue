@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { BlockByline, ReviewStep } from '#shared/page-blocks'
 import type { CitationSource } from '#shared/utils/comark-tree'
 import { clearBoards, markActiveBlock } from '~/utils/block-board'
@@ -97,6 +98,8 @@ const props = defineProps<{
   viewerUid?: number | null
 }>()
 
+const { t } = useI18n()
+
 const emit = defineEmits<{
   /** The reader asked about a block: its id, and the button to anchor to. */
   open: [blockId: string, trigger: HTMLElement]
@@ -151,8 +154,8 @@ function buildTrigger(id: string, view: BylineView, sources: number): HTMLElemen
 
 /** The trigger's accessible name, with the sources the card lists named too. */
 function triggerLabel(view: BylineView, sources: number): string {
-  const label = bylineTriggerLabel(view)
-  return sources > 0 ? `${label} — cites ${sources} source${sources === 1 ? '' : 's'}` : label
+  const label = bylineTriggerLabel(t, view)
+  return sources > 0 ? t('page.margin.citesSources', { label, count: sources }, sources) : label
 }
 
 /** What a block with citations but no sidecar record says about itself. */
@@ -194,7 +197,7 @@ function attach(): void {
     anchor.dataset.blockMargin = id
     const tools = document.createElement('div')
     tools.className = 'okb-block-margin-tools'
-    const view = byline ? bylineView(byline, props.steps, props.viewerUid ?? null) : NO_BYLINE
+    const view = byline ? bylineView(t, byline, props.steps, props.viewerUid ?? null) : NO_BYLINE
     const trigger = buildTrigger(id, view, citations[id]?.length ?? 0)
     triggers.set(id, trigger)
     tools.append(trigger)

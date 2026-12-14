@@ -21,12 +21,51 @@ import {
   type Reviewer,
   type ReviewStep,
 } from '#shared/page-blocks'
+import type { ComposerTranslation } from 'vue-i18n'
 
 /**
  * The review model the page reads: where each block stands, the labels and the
  * queue rows. No editor runtime, so the read page imports it without TipTap;
  * the editor's marks (`review-marks.ts`) draw it.
  */
+
+/**
+ * The review texts of the caller's setup. A text with values is a function
+ * that fills them in.
+ */
+export function reviewLabels(t: ComposerTranslation) {
+  return {
+    pendingAgent: t('review.pill.pendingAgent'),
+    pendingPeer: t('review.pill.pendingPeer'),
+    waitingPeer: t('review.pill.waitingPeer'),
+    unattributed: t('review.pill.unattributed'),
+    reviewed: t('review.pill.reviewed'),
+    reviewedBy: (name: string) => t('review.pill.reviewedBy', { name }),
+    approve: {
+      agent: t('review.approve.agent'),
+      peer: t('review.approve.peer'),
+    } as Record<ReviewStep, string>,
+    thisBlock: t('review.refusal.thisBlock'),
+    alreadyApproved: (subject: string) => t('review.refusal.alreadyApproved', { subject }),
+    fourEyes: (subject: string) => t('review.refusal.fourEyes', { subject }),
+    pageTitle: t('review.item.pageTitle'),
+    blockItem: (id: string) => t('review.item.block', { id }),
+    fieldItem: (key: string) => t('review.item.field', { key }),
+    image: t('format.image'),
+    imageAlt: (alt: string) => t('review.blockLabel.imageAlt', { alt }),
+    file: t('review.blockLabel.file'),
+    fileDescription: (description: string) => t('review.blockLabel.fileDescription', { description }),
+    embed: t('review.blockLabel.embed'),
+    embedTitle: (title: string) => t('review.blockLabel.embedTitle', { title }),
+    stepHeading: {
+      peer: t('review.stepHeading.peer'),
+      agent: t('review.stepHeading.agent'),
+    } as Record<ReviewStep, string>,
+  }
+}
+
+/** The review texts, as {@link reviewLabels} resolves them. */
+export type ReviewLabels = ReturnType<typeof reviewLabels>
 
 /**
  * Where a block stands with the reader in front of it.
@@ -121,18 +160,19 @@ function waitingState(
  * than a block — the title takes one of these (ADR 0017).
  */
 export function reviewMarkOf(
+  labels: ReviewLabels,
   block: PageBlock | undefined,
   steps: readonly ReviewStep[] = REVIEW_STEPS,
   reviewer: Reviewer,
   names: ActorNames = NO_ACTOR_NAMES,
-  subject = 'This block',
+  subject = labels.thisBlock,
 ): ReviewMark | null {
   if (!block) return null
   const pending = owedSteps(block, steps)
     .map(step => ({
       step,
       state: stepState(block, step, reviewer),
-      refusal: signOffRefusal(block, step, reviewer, subject),
+      refusal: signOffRefusal(labels, block, step, reviewer, subject),
     }))
   if (pending.length > 0) return { state: pending[0]!.state, steps: pending }
   const signed = reviewOf(block, 'peer') ?? reviewOf(block, 'agent')
@@ -154,28 +194,26 @@ export function reviewMarkOf(
  * a removed block and the title are nowhere to be looked at.
  */
 export function signOffRefusal(
+  labels: ReviewLabels,
   block: PageBlock | undefined,
   step: ReviewStep,
   reviewer: Reviewer,
-  subject = 'This block',
+  subject = labels.thisBlock,
 ): string | null {
   if (mayApprove(block, step, reviewer)) return null
-  if (hasApproved(block, step, reviewer.uid)) return `${subject} ${ALREADY_APPROVED}`
-  return `${subject} ${REFUSAL}`
+  if (hasApproved(block, step, reviewer.uid)) return labels.alreadyApproved(subject)
+  return labels.fourEyes(subject)
 }
-
-/** The refusal sentences `BlockReview::refusalReason()` answers with, without their subject. */
-export const ALREADY_APPROVED = 'is waiting for another writer: this account has already approved it.'
-export const REFUSAL = 'needs a second pair of eyes: its only contributor is the account approving it.'
 
 /** The lookup the session hands the extension, over a mirrored sidecar. */
 export function sidecarLookup(
+  labels: ReviewLabels,
   meta: BlockMetaMap,
   steps: readonly ReviewStep[] = REVIEW_STEPS,
   reviewer: Reviewer,
   names: ActorNames = NO_ACTOR_NAMES,
 ): ReviewLookup {
-  return blockId => reviewMarkOf(meta[blockId], steps, reviewer, names)
+  return blockId => reviewMarkOf(labels, meta[blockId], steps, reviewer, names)
 }
 
 /** A top-level block the editor can address by id. */
@@ -203,13 +241,14 @@ export function addressableBlocks(doc: PMNode): AddressableBlock[] {
  * What a block reads as in the review and comment lists: its text, or for a
  * block holding only an image, a file or an embed, its alt text, description or title.
  */
-export function blockLabel(node: PMNode): string {
+export function blockLabel(labels: ReviewLabels, node: PMNode): string {
   if (node.textContent.trim()) return node.textContent
   let label = ''
   const name = (embed: PMNode) => {
-    if (embed.type.name === 'image') label = embed.attrs.alt ? `Image: ${embed.attrs.alt}` : 'Image'
-    else if (embed.type.name === 'attachment') label = embed.attrs.description ? `File: ${embed.attrs.description}` : 'File'
-    else if (embed.type.name === 'embed') label = embed.attrs.title ? `Embed: ${embed.attrs.title}` : 'Embed'
+    const { alt, description, title } = embed.attrs
+    if (embed.type.name === 'image') label = alt ? labels.imageAlt(alt) : labels.image
+    else if (embed.type.name === 'attachment') label = description ? labels.fileDescription(description) : labels.file
+    else if (embed.type.name === 'embed') label = title ? labels.embedTitle(title) : labels.embed
   }
   name(node)
   node.descendants((child) => {
@@ -242,12 +281,12 @@ export function unidentifiedBlocks(doc: PMNode): AddressableBlock[] {
  * move. It also names itself, because it is drawn in its own colour and a
  * reader who cannot tell violet from blue reads the difference here.
  */
-export function stepMarkLabel({ step, state }: Pick<ReviewMarkStep, 'step' | 'state'>): string {
-  if (step === 'agent') return 'Pending agent review'
+export function stepMarkLabel(labels: ReviewLabels, { step, state }: Pick<ReviewMarkStep, 'step' | 'state'>): string {
+  if (step === 'agent') return labels.pendingAgent
   switch (state) {
-    case 'reviewable': return 'Pending peer review'
-    case 'awaiting-others': return 'Waiting for peer review'
-    case 'unattributed': return 'Pending review, no writer on record'
+    case 'reviewable': return labels.pendingPeer
+    case 'awaiting-others': return labels.waitingPeer
+    case 'unattributed': return labels.unattributed
   }
 }
 
@@ -255,14 +294,14 @@ export function stepMarkLabel({ step, state }: Pick<ReviewMarkStep, 'step' | 'st
  * What the control clearing one step is called — the wording the block menu
  * gives the same action, so the margin and the menu name one thing once.
  */
-export function approveActionLabel(step: ReviewStep): string {
-  return step === 'agent' ? 'Sign off the agent write' : 'Mark reviewed'
+export function approveActionLabel(labels: ReviewLabels, step: ReviewStep): string {
+  return labels.approve[step]
 }
 
 /**
  * Names each hold separately; the badge shows only the gate's total.
  */
-export function reviewToggleLabel(counts: {
+export function reviewToggleLabel(t: ComposerTranslation, counts: {
   unidentified: number
   awaiting: number
   reviewableNow: number
@@ -270,23 +309,23 @@ export function reviewToggleLabel(counts: {
 }): string {
   const parts: string[] = []
   if (counts.unidentified > 0) {
-    parts.push(`${counts.unidentified} block${counts.unidentified === 1 ? '' : 's'} without an id`)
+    parts.push(t('review.toggle.unidentified', { count: counts.unidentified }, counts.unidentified))
   }
   if (counts.awaiting > 0) {
     const yours = counts.reviewableNow > 0
-      ? `${counts.reviewableNow} you can sign off`
-      : 'none of them yours to sign off'
-    parts.push(`${counts.awaiting} awaiting, ${yours}`)
+      ? t('review.toggle.yours', { count: counts.reviewableNow })
+      : t('review.toggle.noneYours')
+    parts.push(t('review.toggle.awaiting', { count: counts.awaiting, yours }))
   }
   // The badge carries one number; whose move each part of it is reads here.
   const { mine, myAgents, total } = counts.assigned
   if (total > 0) {
-    const comments = (n: number): string => `${n} comment${n === 1 ? '' : 's'}`
-    if (myAgents === 0) parts.push(`${comments(mine)} assigned to you`)
-    else if (mine === 0) parts.push(`${comments(myAgents)} assigned to your agents`)
-    else parts.push(`${comments(mine)} assigned to you, ${myAgents} to your agents`)
+    const comments = (n: number): string => t('review.toggle.comments', { count: n }, n)
+    if (myAgents === 0) parts.push(t('review.toggle.assignedToYou', { comments: comments(mine) }))
+    else if (mine === 0) parts.push(t('review.toggle.assignedToAgents', { comments: comments(myAgents) }))
+    else parts.push(t('review.toggle.assignedToBoth', { comments: comments(mine), agents: myAgents }))
   }
-  return parts.length > 0 ? `Review — ${parts.join(', ')}` : 'Review'
+  return parts.length > 0 ? t('review.toggle.withParts', { parts: parts.join(', ') }) : t('review.toggle.label')
 }
 
 /** The checkmark one pending pill carries. */
@@ -320,21 +359,20 @@ export interface ReviewPill {
  * A block owing both steps draws two, because they are two approvals by two
  * people. The agent pill leads.
  */
-export function reviewPills(mark: ReviewMark): ReviewPill[] {
+export function reviewPills(labels: ReviewLabels, mark: ReviewMark): ReviewPill[] {
   if (mark.state === 'reviewed') {
-    return [{ tone: 'reviewed', label: mark.name ? `Reviewed by ${mark.name}` : 'Reviewed' }]
+    return [{ tone: 'reviewed', label: reviewedLabel(labels, mark.name) }]
   }
   return mark.steps.map(({ step, state, refusal }) => ({
     tone: step === 'agent' ? 'agent' as const : state,
-    label: stepMarkLabel({ step, state }),
-    approve: { step, label: approveActionLabel(step), refusal },
+    label: stepMarkLabel(labels, { step, state }),
+    approve: { step, label: approveActionLabel(labels, step), refusal },
   }))
 }
 
-/** How a step reads where it is named to a human. */
-export const STEP_LABEL: Record<ReviewStep, string> = {
-  peer: 'Waiting for a second pair of eyes',
-  agent: 'Waiting on a human to read what the agent wrote',
+/** "Reviewed by <name>", or "Reviewed" where the reviewer is not known. */
+export function reviewedLabel(labels: ReviewLabels, name: string | null | undefined): string {
+  return name ? labels.reviewedBy(name) : labels.reviewed
 }
 
 /**
@@ -373,14 +411,15 @@ export interface UnidentifiedRow {
 }
 
 /** How a review item names itself where there is no text to recognise it by. */
-export function itemName(id: string): string {
-  if (id === TITLE_REVIEW_KEY) return 'The page title'
+export function itemName(labels: ReviewLabels, id: string): string {
+  if (id === TITLE_REVIEW_KEY) return labels.pageTitle
   const key = fieldKeyOf(id)
-  return key === null ? `Block ${id}` : `The ${key} field`
+  return key === null ? labels.blockItem(id) : labels.fieldItem(key)
 }
 
 /** The sign-offs one item's owed steps offer this reader. */
 function approvalsFor(
+  labels: ReviewLabels,
   block: PageBlock | undefined,
   steps: readonly ReviewStep[],
   reviewer: Reviewer,
@@ -388,8 +427,8 @@ function approvalsFor(
 ): PillApproval[] {
   return steps.map(step => ({
     step,
-    label: approveActionLabel(step),
-    refusal: signOffRefusal(block, step, reviewer, subject),
+    label: approveActionLabel(labels, step),
+    refusal: signOffRefusal(labels, block, step, reviewer, subject),
   }))
 }
 
@@ -402,6 +441,7 @@ function approvalsFor(
  * block and a frontmatter field are signed off from the row itself.
  */
 export function reviewQueue(
+  labels: ReviewLabels,
   doc: PMNode,
   awaiting: Record<string, ReviewStep[]>,
   meta: BlockMetaMap,
@@ -417,10 +457,10 @@ export function reviewQueue(
       id,
       kind: meta[id]?.moved ? 'moved' : 'block',
       pos,
-      text: blockLabel(node),
+      text: blockLabel(labels, node),
       steps,
       state: waitingState(meta[id], steps, reviewer),
-      approvals: approvalsFor(meta[id], steps, reviewer, 'This block'),
+      approvals: approvalsFor(labels, meta[id], steps, reviewer, labels.thisBlock),
     })
   }
   for (const [id, steps] of Object.entries(awaiting)) {
@@ -432,15 +472,15 @@ export function reviewQueue(
       text: '',
       steps,
       state: waitingState(meta[id], steps, reviewer),
-      approvals: approvalsFor(meta[id], steps, reviewer, itemName(id)),
+      approvals: approvalsFor(labels, meta[id], steps, reviewer, itemName(labels, id)),
     })
   }
   return rows
 }
 
 /** "3 changes", "1 change". */
-export function changesLabel(count: number): string {
-  return count === 1 ? '1 change' : `${count} changes`
+export function changesLabel(t: ComposerTranslation, count: number): string {
+  return t('review.changes', { count }, count)
 }
 
 /**
@@ -451,11 +491,11 @@ export function changesLabel(count: number): string {
  * - `refusals`: per refused change, its distinct reasons.
  * - `waiting`: the changes that still need somebody else.
  */
-export function bulkSignOffToast(approved: number, refusals: ReadonlyArray<readonly string[]>, waiting: number) {
-  const left = waiting > 0 ? `${changesLabel(waiting)} still ${waiting === 1 ? 'needs' : 'need'} approval by somebody else.` : ''
+export function bulkSignOffToast(t: ComposerTranslation, approved: number, refusals: ReadonlyArray<readonly string[]>, waiting: number) {
+  const left = waiting > 0 ? t('review.bulk.stillWaiting', { changes: changesLabel(t, waiting) }, waiting) : ''
   if (refusals.length === 0) {
     return {
-      title: `Approved ${changesLabel(approved)}.`,
+      title: t('review.bulk.approved', { changes: changesLabel(t, approved) }),
       description: left || undefined,
       icon: 'i-lucide-check-check',
       color: 'success' as const,
@@ -463,9 +503,9 @@ export function bulkSignOffToast(approved: number, refusals: ReadonlyArray<reado
   }
   const counts = new Map<string, number>()
   for (const reason of refusals.flat()) counts.set(reason, (counts.get(reason) ?? 0) + 1)
-  const grouped = [...counts].map(([reason, count]) => (count > 1 ? `${reason} (${count}×)` : reason))
+  const grouped = [...counts].map(([reason, count]) => (count > 1 ? t('review.bulk.reasonCount', { reason, count }) : reason))
   return {
-    title: `${approved} approved, ${refusals.length} refused`,
+    title: t('review.bulk.refusedTitle', { approved, refused: refusals.length }),
     description: [...grouped, left].filter(Boolean).join(' '),
     icon: 'i-lucide-lock',
     color: approved > 0 ? 'warning' as const : 'error' as const,
@@ -518,6 +558,7 @@ export interface BulkSignOff {
  * Entries of other readers are ignored.
  */
 export function reviewAnswerFor(
+  t: ComposerTranslation,
   answer: ReviewAnswer,
   uid: number,
   refused: readonly string[],
@@ -539,12 +580,12 @@ export function reviewAnswerFor(
       refusals.set(entry.item, (refusals.get(entry.item) ?? new Set()).add(entry.reason))
     }
     const signed = new Set(approved.filter(inBulk).map(entry => entry.item).filter(item => !refusals.has(item)))
-    toasts.push(bulkSignOffToast(signed.size, [...refusals.values()].map(reasons => [...reasons]), bulk.waiting))
+    toasts.push(bulkSignOffToast(t, signed.size, [...refusals.values()].map(reasons => [...reasons]), bulk.waiting))
     nextBulk = null
   }
   for (const entry of denied.filter(entry => !(bulk && inBulk(entry)))) {
     toasts.push({
-      title: 'Sign-off refused',
+      title: t('review.bulk.signOffRefused'),
       description: entry.reason,
       icon: 'i-lucide-lock',
       color: 'error' as const,
@@ -573,8 +614,8 @@ export interface CommentThreadView extends CommentThread {
  * thread whose block has left the document is dropped: there is nowhere to
  * send anybody, exactly as in the review queue beside it.
  */
-export function commentRows(doc: PMNode, threads: CommentThread[]): CommentThreadView[] {
-  const text = new Map(addressableBlocks(doc).map(b => [b.id, blockLabel(b.node)]))
+export function commentRows(labels: ReviewLabels, doc: PMNode, threads: CommentThread[]): CommentThreadView[] {
+  const text = new Map(addressableBlocks(doc).map(b => [b.id, blockLabel(labels, b.node)]))
   return threads
     .filter(thread => text.has(thread.blockId))
     .map(thread => ({ ...thread, blockText: text.get(thread.blockId) ?? '' }))

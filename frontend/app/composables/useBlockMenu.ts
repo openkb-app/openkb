@@ -2,15 +2,13 @@ import type { Ref, UnwrapRef } from 'vue'
 import type { Editor } from '@tiptap/core'
 import type { Node as ProseNode } from '@tiptap/pm/model'
 import { mapEditorItems } from '@nuxt/ui/utils/editor'
-import { blockMenuItems, NO_BLOCK_MENU, type BlockMenuNode } from '~/editor/block-menu'
+import { blockMenuItems, blockMenuLabels, noBlockMenu, type BlockMenuNode } from '~/editor/block-menu'
 import { comarkHandlers } from '~/editor/menu-items'
+import type { ComposerTranslation } from 'vue-i18n'
 import { caretInBlock } from '~/editor/cite-insert'
 import { parseMarkdownToJson, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 import { openThreads, type CommentThread } from '#shared/block-comments'
 import { blockIdOf, type ActorNames, type BlockMetaMap, type Reviewer, type ReviewStep } from '#shared/page-blocks'
-
-/** Said when the system clipboard is out of reach, so the toast is honest. */
-const OFF_CLIPBOARD = 'Kept for Paste below — this page cannot reach the system clipboard.'
 
 /** What the block menu reads from the editor session. */
 export interface BlockMenuOptions {
@@ -25,6 +23,8 @@ export interface BlockMenuOptions {
   markSelectedBlockReviewed: () => void
   commentOnSelection: () => void
   toast: ReturnType<typeof useToast>
+  /** The session's `t`, taken before its first await. */
+  t: ComposerTranslation
 }
 
 /**
@@ -33,6 +33,9 @@ export interface BlockMenuOptions {
  */
 export function useBlockMenu(options: BlockMenuOptions) {
   const { editorRef, selectedBlock, blockMeta, enforced, reviewer, actorNames, threads, toast } = options
+  const menuLabels = computed(() => blockMenuLabels(options.t))
+  // Said when the system clipboard is out of reach, so the toast is honest.
+  const offClipboard = () => ({ description: options.t('session.blockMenu.offClipboard') })
 
   /**
    * The block the drag handle last floated over, and the one its menu is open
@@ -71,10 +74,10 @@ export function useBlockMenu(options: BlockMenuOptions) {
     const taken = await takeBlock()
     if (taken === 'none') return
     toast.add({
-      title: 'Block copied',
+      title: options.t('session.blockMenu.copied'),
       icon: 'i-lucide-clipboard-check',
       color: 'success',
-      ...(taken === 'buffer' ? { description: OFF_CLIPBOARD } : {}),
+      ...(taken === 'buffer' ? offClipboard() : {}),
     })
   }
 
@@ -91,10 +94,10 @@ export function useBlockMenu(options: BlockMenuOptions) {
       .deleteRange({ from: block.pos, to: block.pos + block.node.nodeSize })
       .run()
     toast.add({
-      title: 'Block cut',
+      title: options.t('session.blockMenu.cut'),
       icon: 'i-lucide-scissors',
       color: 'success',
-      ...(taken === 'buffer' ? { description: OFF_CLIPBOARD } : {}),
+      ...(taken === 'buffer' ? offClipboard() : {}),
     })
   }
 
@@ -114,7 +117,7 @@ export function useBlockMenu(options: BlockMenuOptions) {
   async function pasteBlockBelow() {
     const markdown = await clipboardMarkdown()
     if (!markdown?.trim()) {
-      toast.add({ title: 'Nothing to paste', icon: 'i-lucide-info' })
+      toast.add({ title: options.t('session.blockMenu.nothingToPaste'), icon: 'i-lucide-info' })
       return
     }
     const content = (await parseMarkdownToJson(markdown)).content
@@ -177,10 +180,10 @@ export function useBlockMenu(options: BlockMenuOptions) {
    */
   const blockMenu = computed<ReturnType<typeof mapEditorItems>>((previous) => {
     // Closed: keep the last items for the dropdown's close animation.
-    if (!blockMenuOpen.value) return previous ?? NO_BLOCK_MENU
+    if (!blockMenuOpen.value) return previous ?? noBlockMenu(menuLabels.value)
     const editor = editorRef.value?.editor
     const anchor = blockMenuAnchor.value
-    if (!editor || !anchor) return NO_BLOCK_MENU
+    if (!editor || !anchor) return noBlockMenu(menuLabels.value)
     const block = selectedBlock()
     const id = block ? blockIdOf(block.node) : null
     return mapEditorItems(editor, blockMenuItems({
@@ -198,7 +201,7 @@ export function useBlockMenu(options: BlockMenuOptions) {
       cite: citeFromBlockMenu,
       review: options.markSelectedBlockReviewed,
       comment: commentFromBlockMenu,
-    }), comarkHandlers)
+    }, menuLabels.value), comarkHandlers)
   })
 
   /**

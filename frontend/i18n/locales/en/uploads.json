@@ -1,0 +1,12 @@
+{
+  "uploads": {
+    "lightbox": {
+      "label": "Image viewer",
+      "close": "Close",
+      "zoom": "Zoom",
+      "previous": "Previous",
+      "next": "Next",
+      "loadFailed": "The image cannot be loaded"
+    }
+  }
+}

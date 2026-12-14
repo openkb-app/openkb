@@ -6,16 +6,19 @@
  * button (or palette option) is the control. `compact` (the longer "My files"
  * list) takes a smaller thumbnail and puts the detail line beside the name.
  */
+import { useI18n } from 'vue-i18n'
 import { fileIcon, formatFileSize } from '#shared/utils/files'
 
 const props = defineProps<{ name: string, url: string, mime: string, size: number, detail?: string | null, compact?: boolean }>()
+
+const { t } = useI18n()
 
 const line = computed(() => [props.detail, formatFileSize(props.size)].filter(Boolean).join(' · '))
 </script>
 
 <template>
   <span class="flex w-full min-w-0 items-center text-start" :class="compact ? 'gap-2' : 'gap-3'">
-    <img v-if="mime.startsWith('image/')" :src="url" alt="" loading="lazy" class="shrink-0 rounded object-cover" :class="compact ? 'size-7' : 'size-12'">
+    <img v-if="mime.startsWith('image/')" :src="url" :alt="''" loading="lazy" class="shrink-0 rounded object-cover" :class="compact ? 'size-7' : 'size-12'">
     <span v-else class="flex shrink-0 items-center justify-center rounded bg-elevated" :class="compact ? 'size-7' : 'size-12'">
       <UIcon :name="fileIcon(mime)" class="text-muted" :class="compact ? 'size-4' : 'size-6'" aria-hidden="true" />
     </span>
@@ -26,6 +29,6 @@ const line = computed(() => [props.detail, formatFileSize(props.size)].filter(Bo
     <span
       class="shrink-0 rounded-md px-2 py-1 text-xs font-medium ring ring-inset ring-accented opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-highlighted:opacity-100"
       aria-hidden="true"
-    >Select</span>
+    >{{ t('editor.filePicker.select') }}</span>
   </span>
 </template>

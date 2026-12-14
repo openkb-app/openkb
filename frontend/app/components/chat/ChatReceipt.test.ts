@@ -3,12 +3,14 @@ import { describe, it, expect } from 'vitest'
 import { createApp, h } from 'vue'
 import ChatReceipt from './ChatReceipt.vue'
 import type { Receipt } from '~/utils/chat-receipt'
+import { createTestI18n } from '~~/test/i18n'
 
 /** The component in a bare Vue app, the Nuxt UI parts stubbed to what they show. */
 function mount(receipt: Receipt) {
   const root = document.createElement('div')
   document.body.appendChild(root)
   const app = createApp({ render: () => h(ChatReceipt, { receipt }) })
+  app.use(createTestI18n())
   app.component('UAlert', {
     props: ['title', 'description', 'icon', 'color', 'variant'],
     setup: (props, { slots, attrs }) => () =>

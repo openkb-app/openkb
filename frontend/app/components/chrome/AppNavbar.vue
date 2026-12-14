@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 interface Crumb {
   label: string
   icon?: string
@@ -10,6 +12,7 @@ defineProps<{
   title?: string
 }>()
 
+const { t } = useI18n()
 const { content: paneContent, hidden: paneHidden, wide: paneWide, show: showPane } = useSidePane()
 </script>
 
@@ -52,7 +55,7 @@ const { content: paneContent, hidden: paneHidden, wide: paneWide, show: showPane
         variant="ghost"
         size="sm"
         data-testid="side-pane-show"
-        aria-label="Show the side pane"
+        :aria-label="t('chrome.sidePane.show')"
         class="shrink-0"
         @click="showPane({ focus: true })"
       />

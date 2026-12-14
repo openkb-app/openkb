@@ -10,6 +10,7 @@ import { hasMenuEntry, inTableCell, insertComponentAtCaret } from '~/editor/comp
 import { CITATION_TAG } from '#shared/utils/citations'
 import { labelOfComarkComponent, listBlockComponentDeclarations } from '#shared/utils/comark-components'
 import { FENCES, fenceFor } from '#shared/utils/fences'
+import type { ComposerTranslation } from 'vue-i18n'
 
 interface ComponentCmd { component?: string }
 
@@ -273,51 +274,56 @@ export const editorHandlers = handlersAnsweringThroughComputeds({ ...createHandl
  * so does the formatting toolbar's (+) menu, so the two never drift. `kind`
  * routes a row through the editor handler map (createHandlers +
  * comarkHandlers); a `type: 'label'` row heads the group under it.
+ * Block component and fence rows carry the labels they declare.
  */
-export const slashItems = [[
-  { type: 'label', label: 'Text' },
-  { kind: 'heading', level: 2, label: 'Heading 2', icon: 'i-lucide-heading-2', description: 'Section heading' },
-  { kind: 'heading', level: 3, label: 'Heading 3', icon: 'i-lucide-heading-3', description: 'Sub-section heading' },
-  { kind: 'bulletList', label: 'Bullet list', icon: 'i-lucide-list', description: 'Unordered list' },
-  { kind: 'orderedList', label: 'Ordered list', icon: 'i-lucide-list-ordered', description: 'Numbered list' },
-  { kind: 'taskList', label: 'Task list', icon: 'i-lucide-list-todo', description: 'Checklist with checkboxes' },
-  { kind: 'table', label: 'Table', icon: 'i-lucide-table', description: '3×3 table with header row' },
-  { kind: 'codeBlock', label: 'Code block', icon: 'i-lucide-code', description: 'Fenced code block' },
-  { kind: 'horizontalRule', label: 'Horizontal rule', icon: 'i-lucide-minus', description: 'Divider line' },
-  { kind: 'image', label: 'Image', icon: 'i-lucide-image', description: 'Upload an image or choose one you have' },
-  { kind: 'attachment', label: 'File', icon: 'i-lucide-paperclip', description: 'Upload a file or choose one you have' },
-  { kind: 'docLink', label: 'Link to a page', icon: 'i-lucide-file-symlink', description: 'Link to another page or one of its blocks' },
-  { kind: 'cite', label: 'Cite a source', icon: 'i-lucide-quote', description: 'Cite the page or block this text comes from' },
-  { type: 'label', label: 'Comark' },
-  ...componentMenuItems(),
-  ...FENCES.map(fence => ({ kind: 'fence', fence: fence.language, label: fence.label, icon: fence.icon, description: fence.description })),
-  { type: 'label', label: 'Embed' },
-  { kind: 'htmlEmbed', label: 'HTML embed', icon: 'i-lucide-file-code', description: 'Show an HTML file in the page, sandboxed' },
-  { kind: 'pdfEmbed', label: 'PDF embed', icon: 'i-lucide-file-text', description: 'Show a PDF in the page' },
-]]
+export function slashItems(t: ComposerTranslation) {
+  return [[
+    { type: 'label', label: t('toolbar.slash.groupText') },
+    { kind: 'heading', level: 2, label: t('format.heading2'), icon: 'i-lucide-heading-2', description: t('toolbar.slash.heading2Description') },
+    { kind: 'heading', level: 3, label: t('format.heading3'), icon: 'i-lucide-heading-3', description: t('toolbar.slash.heading3Description') },
+    { kind: 'bulletList', label: t('format.bulletList'), icon: 'i-lucide-list', description: t('toolbar.slash.bulletListDescription') },
+    { kind: 'orderedList', label: t('format.orderedList'), icon: 'i-lucide-list-ordered', description: t('toolbar.slash.orderedListDescription') },
+    { kind: 'taskList', label: t('format.taskList'), icon: 'i-lucide-list-todo', description: t('toolbar.slash.taskListDescription') },
+    { kind: 'table', label: t('format.table'), icon: 'i-lucide-table', description: t('toolbar.slash.tableDescription') },
+    { kind: 'codeBlock', label: t('format.codeBlock'), icon: 'i-lucide-code', description: t('toolbar.slash.codeBlockDescription') },
+    { kind: 'horizontalRule', label: t('format.horizontalRule'), icon: 'i-lucide-minus', description: t('toolbar.slash.horizontalRuleDescription') },
+    { kind: 'image', label: t('format.image'), icon: 'i-lucide-image', description: t('toolbar.slash.imageDescription') },
+    { kind: 'attachment', label: t('toolbar.slash.file'), icon: 'i-lucide-paperclip', description: t('toolbar.slash.fileDescription') },
+    { kind: 'docLink', label: t('toolbar.slash.docLink'), icon: 'i-lucide-file-symlink', description: t('toolbar.slash.docLinkDescription') },
+    { kind: 'cite', label: t('toolbar.slash.cite'), icon: 'i-lucide-quote', description: t('toolbar.slash.citeDescription') },
+    { type: 'label', label: t('toolbar.slash.groupComark') },
+    ...componentMenuItems(),
+    ...FENCES.map(fence => ({ kind: 'fence', fence: fence.language, label: fence.label, icon: fence.icon, description: fence.description })),
+    { type: 'label', label: t('toolbar.slash.groupEmbed') },
+    { kind: 'htmlEmbed', label: t('format.htmlEmbed'), icon: 'i-lucide-file-code', description: t('toolbar.slash.htmlEmbedDescription') },
+    { kind: 'pdfEmbed', label: t('format.pdfEmbed'), icon: 'i-lucide-file-text', description: t('toolbar.slash.pdfEmbedDescription') },
+  ]]
+}
 
 /**
- * The slash menu's rows at the caret. A row its handler disables there is
- * left out: the suggestion menu shows a disabled row greyed, but Enter still
- * runs it.
+ * The slash menu's rows at the caret, out of `items` ({@link slashItems}). A
+ * row its handler disables there is left out: the suggestion menu shows a
+ * disabled row greyed, but Enter still runs it.
  */
-export function slashItemsAtCaret(editor: Editor) {
-  return slashItems.map(group => group.filter((item) => {
+export function slashItemsAtCaret(editor: Editor, items: ReturnType<typeof slashItems>) {
+  return items.map(group => group.filter((item) => {
     const handler = 'kind' in item && item.kind ? editorHandlers[item.kind] : undefined
     return !handler?.isDisabled?.(editor, item)
   }))
 }
 
 /**
- * The (+) menu on the formatting toolbar: the slash menu's list as a dropdown,
- * so neither surface holds a list of its own. The session adds the `content`
- * hook that keeps the caret in the editor once the menu closes.
+ * The (+) menu on the formatting toolbar: the slash menu's list (`slash`) as
+ * a dropdown, so neither surface holds a list of its own. The session adds
+ * the `content` hook that keeps the caret in the editor once the menu closes.
  */
-export const insertToolbarItem = {
-  icon: 'i-lucide-plus',
-  tooltip: { text: 'Insert block' },
-  'aria-label': 'Insert block',
-  items: slashItems,
+export function insertToolbarItem(t: ComposerTranslation, slash: ReturnType<typeof slashItems>) {
+  return {
+    icon: 'i-lucide-plus',
+    tooltip: { text: t('toolbar.insertBlock') },
+    'aria-label': t('toolbar.insertBlock'),
+    items: slash,
+  }
 }
 
 /**
@@ -326,96 +332,118 @@ export const insertToolbarItem = {
  * menu never drift. `op` is the TipTap command name the block menu runs
  * against a position; `kind` the handler the other two dispatch by.
  */
-export const tableOpItems = [
-  { kind: 'tableAddRowBefore', op: 'addRowBefore', label: 'Add row above', icon: 'i-lucide-between-horizontal-start' },
-  { kind: 'tableAddRowAfter', op: 'addRowAfter', label: 'Add row below', icon: 'i-lucide-between-horizontal-end' },
-  { kind: 'tableDeleteRow', op: 'deleteRow', label: 'Delete row', icon: 'i-lucide-rows-3' },
-  { kind: 'tableAddColumnBefore', op: 'addColumnBefore', label: 'Add column left', icon: 'i-lucide-between-vertical-start' },
-  { kind: 'tableAddColumnAfter', op: 'addColumnAfter', label: 'Add column right', icon: 'i-lucide-between-vertical-end' },
-  { kind: 'tableDeleteColumn', op: 'deleteColumn', label: 'Delete column', icon: 'i-lucide-columns-3' },
-] as const satisfies ReadonlyArray<{ kind: string, op: TableOp, label: string, icon: string }>
+export function tableOpItems(t: ComposerTranslation) {
+  return [
+    { kind: 'tableAddRowBefore', op: 'addRowBefore', label: t('toolbar.table.addRowBefore'), icon: 'i-lucide-between-horizontal-start' },
+    { kind: 'tableAddRowAfter', op: 'addRowAfter', label: t('toolbar.table.addRowAfter'), icon: 'i-lucide-between-horizontal-end' },
+    { kind: 'tableDeleteRow', op: 'deleteRow', label: t('toolbar.table.deleteRow'), icon: 'i-lucide-rows-3' },
+    { kind: 'tableAddColumnBefore', op: 'addColumnBefore', label: t('toolbar.table.addColumnBefore'), icon: 'i-lucide-between-vertical-start' },
+    { kind: 'tableAddColumnAfter', op: 'addColumnAfter', label: t('toolbar.table.addColumnAfter'), icon: 'i-lucide-between-vertical-end' },
+    { kind: 'tableDeleteColumn', op: 'deleteColumn', label: t('toolbar.table.deleteColumn'), icon: 'i-lucide-columns-3' },
+  ] as const satisfies ReadonlyArray<{ kind: string, op: TableOp, label: string, icon: string }>
+}
 
 /** The contextual table controls — a dropdown on the formatting toolbar. */
-export const tableToolbarItem = {
-  label: 'Table',
-  icon: 'i-lucide-table',
-  tooltip: { text: 'Table' },
-  items: [
-    { kind: 'table', label: 'Insert table', icon: 'i-lucide-table' },
-    ...tableOpItems.map(({ kind, label, icon }) => ({ kind, label, icon })),
-    { kind: 'tableDeleteTable', label: 'Delete table', icon: 'i-lucide-trash-2' },
-  ],
+export function tableToolbarItem(t: ComposerTranslation) {
+  return {
+    label: t('format.table'),
+    icon: 'i-lucide-table',
+    tooltip: { text: t('format.table') },
+    items: [
+      { kind: 'table', label: t('toolbar.table.insert'), icon: 'i-lucide-table' },
+      ...tableOpItems(t).map(({ kind, label, icon }) => ({ kind, label, icon })),
+      { kind: 'tableDeleteTable', label: t('toolbar.table.delete'), icon: 'i-lucide-trash-2' },
+    ],
+  }
 }
 
 /** The same operations as the bubble toolbar's icon-only group. */
-export const tableBubbleItems = tableOpItems.map(({ kind, icon, label }) => ({
-  kind,
-  icon,
-  'aria-label': label,
-  tooltip: { text: label },
-}))
+export function tableBubbleItems(t: ComposerTranslation) {
+  return tableOpItems(t).map(({ kind, icon, label }) => ({
+    kind,
+    icon,
+    'aria-label': label,
+    tooltip: { text: label },
+  }))
+}
 
 /**
  * Undo and redo: the Y.js UndoManager's, so they undo only this user's own
  * changes. StarterKit's history is off, so no second history competes.
  */
-export const historyItems = [
-  [
-    { kind: 'undo', icon: 'i-lucide-undo-2', 'aria-label': 'Undo', tooltip: { text: 'Undo' } },
-    { kind: 'redo', icon: 'i-lucide-redo-2', 'aria-label': 'Redo', tooltip: { text: 'Redo' } },
-  ],
-]
+export function historyItems(t: ComposerTranslation) {
+  return [
+    [
+      { kind: 'undo', icon: 'i-lucide-undo-2', 'aria-label': t('toolbar.undo'), tooltip: { text: t('toolbar.undo') } },
+      { kind: 'redo', icon: 'i-lucide-redo-2', 'aria-label': t('toolbar.redo'), tooltip: { text: t('toolbar.redo') } },
+    ],
+  ]
+}
 
 /** The toolbar marks that survive the tightest collapse (B · I · ＋). */
-export const toolbarMarkItems = [
-  { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': 'Bold', tooltip: { text: 'Bold' } },
-  { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': 'Italic', tooltip: { text: 'Italic' } },
-]
+export function toolbarMarkItems(t: ComposerTranslation) {
+  return [
+    { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': t('format.bold'), tooltip: { text: t('format.bold') } },
+    { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': t('format.italic'), tooltip: { text: t('format.italic') } },
+  ]
+}
 
 /** The toolbar half that yields first: headings, lists, quote, image, table. */
-export const toolbarExtendedItems = [
-  [
-    { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': 'Heading 2', tooltip: { text: 'Heading 2' } },
-    { kind: 'bulletList', icon: 'i-lucide-list', 'aria-label': 'Bullet list', tooltip: { text: 'Bullet list' } },
-    { kind: 'blockquote', icon: 'i-lucide-quote', 'aria-label': 'Quote', tooltip: { text: 'Quote' } },
-  ],
-  [
-    { kind: 'image', icon: 'i-lucide-image', 'aria-label': 'Insert image', tooltip: { text: 'Insert image' } },
-    { kind: 'attachment', icon: 'i-lucide-paperclip', 'aria-label': 'Insert file', tooltip: { text: 'Insert file' } },
-  ],
-  [tableToolbarItem],
-]
+export function toolbarExtendedItems(t: ComposerTranslation) {
+  return [
+    [
+      { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': t('format.heading2'), tooltip: { text: t('format.heading2') } },
+      { kind: 'bulletList', icon: 'i-lucide-list', 'aria-label': t('format.bulletList'), tooltip: { text: t('format.bulletList') } },
+      { kind: 'blockquote', icon: 'i-lucide-quote', 'aria-label': t('format.quote'), tooltip: { text: t('format.quote') } },
+    ],
+    [
+      { kind: 'image', icon: 'i-lucide-image', 'aria-label': t('toolbar.insertImage'), tooltip: { text: t('toolbar.insertImage') } },
+      { kind: 'attachment', icon: 'i-lucide-paperclip', 'aria-label': t('toolbar.insertFile'), tooltip: { text: t('toolbar.insertFile') } },
+    ],
+    [tableToolbarItem(t)],
+  ]
+}
 
 /**
  * The extended set as one dropdown, for a row too short to lay it out. Table
  * actions are spread in flat, so every command is one click deep.
  */
-export const toolbarOverflowItems = [
-  [{
-    icon: 'i-lucide-ellipsis',
-    'aria-label': 'More formatting',
-    tooltip: { text: 'More formatting' },
-    items: toolbarExtendedItems.flat().flatMap(item =>
-      ('items' in item ? item.items : [{ ...item, label: item['aria-label'] }])),
-  }],
-]
+export function toolbarOverflowItems(t: ComposerTranslation) {
+  return [
+    [{
+      icon: 'i-lucide-ellipsis',
+      'aria-label': t('toolbar.moreFormatting'),
+      tooltip: { text: t('toolbar.moreFormatting') },
+      items: toolbarExtendedItems(t).flat().flatMap(item =>
+        ('items' in item ? item.items : [{ ...item, label: item['aria-label'] }])),
+    }],
+  ]
+}
 
-/** The image bubble's width presets: percent of the column, `null` = natural size. */
-export const IMAGE_SIZES: { label: string, width: number | null }[] = [
-  { label: 'Original size', width: null },
-  { label: 'Small (25%)', width: 25 },
-  { label: 'Medium (50%)', width: 50 },
-  { label: 'Large (75%)', width: 75 },
-  { label: 'Full width', width: 100 },
-]
+/** The image bubble's Size menu labels and width presets: percent of the column, `null` = natural size. */
+export function imageSizeMenu(t: ComposerTranslation) {
+  return {
+    label: t('toolbar.imageSize.menu'),
+    sizes: [
+      { label: t('toolbar.imageSize.original'), width: null },
+      { label: t('toolbar.imageSize.small'), width: 25 },
+      { label: t('toolbar.imageSize.medium'), width: 50 },
+      { label: t('toolbar.imageSize.large'), width: 75 },
+      { label: t('toolbar.imageSize.full'), width: 100 },
+    ] as { label: string, width: number | null }[],
+  }
+}
 
-/** The image bubble's Size menu; it acts on the image selected when an item is picked. */
-export function imageSizeItem(image: { width: number | null }, editor: () => Editor | undefined) {
+/**
+ * The image bubble's Size menu, labeled by `menu` ({@link imageSizeMenu}); it
+ * acts on the image selected when an item is picked.
+ */
+export function imageSizeItem(image: { width: number | null }, editor: () => Editor | undefined, menu: ReturnType<typeof imageSizeMenu>) {
   return {
     icon: 'i-lucide-scaling',
-    'aria-label': 'Size',
-    tooltip: { text: 'Size' },
-    items: IMAGE_SIZES.map(({ label, width }) => ({
+    'aria-label': menu.label,
+    tooltip: { text: menu.label },
+    items: menu.sizes.map(({ label, width }) => ({
       label,
       type: 'checkbox' as const,
       checked: image.width === width,

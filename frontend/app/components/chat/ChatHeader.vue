@@ -16,6 +16,7 @@
 // reasoning line names it. This header picks no model.
 //
 // Closing belongs to whichever frame is around it, so it is not here.
+import { useI18n } from 'vue-i18n'
 import { spaceColor, spaceInitials } from '#shared/utils/kb-spaces'
 import { SCOPE_ALL, SCOPE_ALL_LABEL, scopeLabel } from '#shared/utils/chat-scope'
 
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   (e: 'clear'): void
 }>()
 
+const { t } = useI18n()
 const { spaces } = useSpaces()
 
 const menuOpen = ref(false)
@@ -38,7 +40,7 @@ const picked = computed(() => spaces.value.find(space => space.slug === scope.va
 const overflowItems = computed(() => [
   [
     {
-      label: 'Clear conversation',
+      label: t('chat.header.clearConversation'),
       icon: 'i-lucide-trash-2',
       onSelect: () => emit('clear'),
     },
@@ -55,10 +57,10 @@ const overflowItems = computed(() => [
     </span>
     <div class="min-w-0 flex-1">
       <div class="truncate text-sm font-semibold leading-tight text-(--ui-text-highlighted)">
-        Ask OpenKnowledgebase
+        {{ t('chat.title') }}
       </div>
       <div class="mt-0.5 hidden text-[11.5px] leading-tight text-(--ui-text-muted) @sm/band:block">
-        Answers grounded in your spaces
+        {{ t('chat.subtitle') }}
       </div>
     </div>
 
@@ -74,7 +76,7 @@ const overflowItems = computed(() => [
       <button
         type="button"
         data-test="chat-scope-pill"
-        :aria-label="`Search scope: ${label}. Change it.`"
+        :aria-label="t('chat.header.scopePill', { label })"
         :title="label"
         class="inline-flex min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-(--ui-bg-muted) px-2.5 py-1 text-[11.5px] text-(--ui-text-toned) ring-1 ring-(--ui-border) hover:bg-(--ui-bg-elevated)"
       >
@@ -100,7 +102,7 @@ const overflowItems = computed(() => [
         variant="ghost"
         size="sm"
         data-test="chat-overflow"
-        aria-label="Conversation options"
+        :aria-label="t('chat.header.options')"
       />
     </UDropdownMenu>
   </div>

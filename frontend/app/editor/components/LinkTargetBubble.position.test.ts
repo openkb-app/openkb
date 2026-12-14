@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import type { App } from 'vue'
 import { Editor } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
@@ -38,6 +39,7 @@ describe('LinkTargetBubble with the floating plugin', () => {
     app = createApp({ render: () => h(LinkTargetBubble as never, { editor, resolve: async () => null }) })
     app.component('UButton', { setup: (_props, { attrs }) => () => h('button', attrs) })
     app.component('UInput', { setup: () => () => h('input') })
+    app.use(createTestI18n())
     app.mount(host)
     await nextTick()
 

@@ -38,9 +38,14 @@ import {
   sidecarLookup,
   stepMarkLabel,
   unidentifiedBlocks,
+  reviewLabels,
   type ReviewLookup,
   type WaitingState,
 } from './review-model'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
+const LABELS = reviewLabels(t)
 
 function para(text: string, id: string | null): PMNode {
   return editorSchema.node('paragraph', { id }, text ? [editorSchema.text(text)] : [])
@@ -112,7 +117,7 @@ function owes(...steps: Array<[ReviewStep, WaitingState, boolean?]>) {
 
 /** The checkmark a pending pill carries, as every case below asserts it. */
 function approves(step: ReviewStep, state: WaitingState, refused?: boolean) {
-  return { step, label: approveActionLabel(step), refusal: refusalOf(state, refused) }
+  return { step, label: approveActionLabel(LABELS, step), refusal: refusalOf(state, refused) }
 }
 
 /** The accounts the fixtures speak of: 3 wrote, 7 did not, 9 may moderate. */
@@ -123,7 +128,7 @@ const NOBODY = { uid: null, isAdmin: false }
 
 /** Decoration specs in document order, for asserting the projection. */
 function specs(doc: PMNode, lookup: ReviewLookup): Array<Record<string, unknown>> {
-  return reviewDecorations(doc, lookup)
+  return reviewDecorations(doc, lookup, LABELS)
     .find()
     .map(d => (d as unknown as { type: { attrs?: Record<string, unknown> } }).type.attrs)
     .filter((attrs): attrs is Record<string, unknown> => !!attrs)
@@ -131,7 +136,7 @@ function specs(doc: PMNode, lookup: ReviewLookup): Array<Record<string, unknown>
 
 /** The pills each marked block's widget draws, in document order. */
 function drawnPills(doc: PMNode, lookup: ReviewLookup): Array<Array<[string, string]>> {
-  return reviewDecorations(doc, lookup)
+  return reviewDecorations(doc, lookup, LABELS)
     .find()
     .map(d => (d as unknown as { spec?: { pills?: Array<{ tone: string, label: string }> } }).spec?.pills)
     .filter(pills => !!pills)
@@ -235,65 +240,65 @@ describe('blockAtSelection', () => {
  */
 describe('reviewMarkOf', () => {
   it('says nothing about a block the sidecar does not mention', () => {
-    expect(reviewMarkOf(undefined, undefined, OTHER)).toBeNull()
-    expect(reviewMarkOf({ contributors: [] }, undefined, OTHER)).toBeNull()
+    expect(reviewMarkOf(LABELS, undefined, undefined, OTHER)).toBeNull()
+    expect(reviewMarkOf(LABELS, { contributors: [] }, undefined, OTHER)).toBeNull()
   })
 
   // --- The peer step: four eyes ------------------------------------------
 
   it('offers the block to an account that wrote none of it', () => {
-    expect(reviewMarkOf(awaiting([3]), ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaiting([3]), ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
   })
 
   it('offers it to a co-author — somebody else wrote part of it too', () => {
-    expect(reviewMarkOf(awaiting([3, 7]), ['peer'], WRITER)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaiting([3, 7]), ['peer'], WRITER)).toEqual(owes(['peer', 'reviewable']))
   })
 
   it('stops offering it to a co-author who already approved, and leaves it to the other', () => {
     const approvedByWriter = coApproved([3, 7], 3)
     expect(mayApprove(approvedByWriter, 'peer', WRITER)).toBe(false)
-    expect(reviewMarkOf(approvedByWriter, ['peer'], WRITER)).toEqual({
+    expect(reviewMarkOf(LABELS, approvedByWriter, ['peer'], WRITER)).toEqual({
       state: 'awaiting-others',
       steps: [{ step: 'peer', state: 'awaiting-others', refusal: ALREADY_APPROVED_SENTENCE }],
     })
     expect(mayApprove(approvedByWriter, 'peer', OTHER)).toBe(true)
-    expect(reviewMarkOf(approvedByWriter, ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, approvedByWriter, ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
   })
 
   // What fago asked to see: my own writing is not mine to sign off.
   it('tells the sole author of the change that it needs other eyes', () => {
-    expect(reviewMarkOf(awaiting([3]), ['peer'], WRITER)).toEqual(owes(['peer', 'awaiting-others']))
+    expect(reviewMarkOf(LABELS, awaiting([3]), ['peer'], WRITER)).toEqual(owes(['peer', 'awaiting-others']))
   })
 
   // The state stampSession() produces for a change no server could attribute.
   // It names no author to exclude, so anybody may sign it off (ADR 0004).
   it('marks an episode naming nobody as unattributed, and anybody\'s to sign off', () => {
-    expect(reviewMarkOf(awaiting([]), ['peer'], WRITER)).toEqual(owes(['peer', 'unattributed']))
-    expect(reviewMarkOf(awaiting([]), ['peer'], OTHER)).toEqual(owes(['peer', 'unattributed']))
+    expect(reviewMarkOf(LABELS, awaiting([]), ['peer'], WRITER)).toEqual(owes(['peer', 'unattributed']))
+    expect(reviewMarkOf(LABELS, awaiting([]), ['peer'], OTHER)).toEqual(owes(['peer', 'unattributed']))
   })
 
   it('marks an episode naming nobody where the space does not enforce its step', () => {
-    expect(reviewMarkOf(awaiting([]), ['agent'], OTHER)).toEqual(owes(['peer', 'unattributed']))
-    expect(reviewMarkOf(awaiting([3]), ['agent'], OTHER)).toBeNull()
+    expect(reviewMarkOf(LABELS, awaiting([]), ['agent'], OTHER)).toEqual(owes(['peer', 'unattributed']))
+    expect(reviewMarkOf(LABELS, awaiting([3]), ['agent'], OTHER)).toBeNull()
   })
 
   it('offers nothing to a session with no account behind it', () => {
-    expect(reviewMarkOf(awaiting([3]), ['peer'], NOBODY)).toEqual(owes(['peer', 'awaiting-others']))
-    expect(reviewMarkOf(awaiting([]), ['peer'], NOBODY)).toEqual(owes(['peer', 'unattributed', true]))
+    expect(reviewMarkOf(LABELS, awaiting([3]), ['peer'], NOBODY)).toEqual(owes(['peer', 'awaiting-others']))
+    expect(reviewMarkOf(LABELS, awaiting([]), ['peer'], NOBODY)).toEqual(owes(['peer', 'unattributed', true]))
   })
 
   // The mirrored estimate reads exactly as the flag it will become: the peer it
   // is drawn for is offered it, and its writer still owes other eyes. A pill
   // that changed words at the checkpoint would be worse than a slow one.
   it('reads a mirrored estimate as the flag it will become', () => {
-    expect(reviewMarkOf(estimated([3]), ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
-    expect(reviewMarkOf(estimated([3]), ['peer'], WRITER)).toEqual(owes(['peer', 'awaiting-others']))
-    expect(reviewMarkOf(estimated([]), ['peer'], OTHER)).toEqual(owes(['peer', 'unattributed']))
+    expect(reviewMarkOf(LABELS, estimated([3]), ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, estimated([3]), ['peer'], WRITER)).toEqual(owes(['peer', 'awaiting-others']))
+    expect(reviewMarkOf(LABELS, estimated([]), ['peer'], OTHER)).toEqual(owes(['peer', 'unattributed']))
   })
 
   it('labels a mirrored estimate the reader\'s own move, and offers the sign-off on it', () => {
-    const mark = reviewMarkOf(estimated([3]), ['peer'], OTHER)!
-    expect(reviewPills(mark)).toEqual([{
+    const mark = reviewMarkOf(LABELS, estimated([3]), ['peer'], OTHER)!
+    expect(reviewPills(LABELS, mark)).toEqual([{
       tone: 'reviewable',
       label: 'Pending peer review',
       approve: approves('peer', 'reviewable'),
@@ -303,32 +308,32 @@ describe('reviewMarkOf', () => {
   // --- The agent step: a human, not a second one -------------------------
 
   it('offers an agent-step block to anybody, its own writer included', () => {
-    expect(reviewMarkOf(awaitingAgent([3]), ['agent'], WRITER)).toEqual(owes(['agent', 'reviewable']))
-    expect(reviewMarkOf(awaitingAgent([3]), ['agent'], OTHER)).toEqual(owes(['agent', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaitingAgent([3]), ['agent'], WRITER)).toEqual(owes(['agent', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaitingAgent([3]), ['agent'], OTHER)).toEqual(owes(['agent', 'reviewable']))
   })
 
   it('still refuses an agent-step block to a session with no account', () => {
-    expect(reviewMarkOf(awaitingAgent([3]), ['agent'], NOBODY)).toEqual(owes(['agent', 'awaiting-others']))
+    expect(reviewMarkOf(LABELS, awaitingAgent([3]), ['agent'], NOBODY)).toEqual(owes(['agent', 'awaiting-others']))
   })
 
   // One approvable step is enough to make the block worth going to, whatever
   // the other one is waiting on.
   it('reads as reviewable when any enforced pending step is', () => {
     const block = awaitingBoth([3])
-    expect(reviewMarkOf(block, ['peer', 'agent'], WRITER))
+    expect(reviewMarkOf(LABELS, block, ['peer', 'agent'], WRITER))
       .toEqual(owes(['agent', 'reviewable'], ['peer', 'awaiting-others']))
-    expect(reviewMarkOf(block, ['peer'], WRITER)).toEqual(owes(['peer', 'awaiting-others']))
+    expect(reviewMarkOf(LABELS, block, ['peer'], WRITER)).toEqual(owes(['peer', 'awaiting-others']))
   })
 
   // --- The admin exception (ADR 0002) ------------------------------------
 
   it('offers a moderator anything pending, their own writing included', () => {
-    expect(reviewMarkOf(awaiting([9]), ['peer'], MODERATOR)).toEqual(owes(['peer', 'reviewable']))
-    expect(reviewMarkOf(awaiting([]), ['peer'], MODERATOR)).toEqual(owes(['peer', 'unattributed']))
+    expect(reviewMarkOf(LABELS, awaiting([9]), ['peer'], MODERATOR)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaiting([]), ['peer'], MODERATOR)).toEqual(owes(['peer', 'unattributed']))
   })
 
   it('does not let the admin flag stand in for an account', () => {
-    expect(reviewMarkOf(awaiting([]), ['peer'], { uid: null, isAdmin: true }))
+    expect(reviewMarkOf(LABELS, awaiting([]), ['peer'], { uid: null, isAdmin: true }))
       .toEqual(owes(['peer', 'unattributed', true]))
   })
 
@@ -338,36 +343,36 @@ describe('reviewMarkOf', () => {
   // asks for `agent`, and the drawer's queue is empty. A chip here would send
   // an editor looking for work nothing is waiting on.
   it('says nothing about a step the space does not enforce', () => {
-    expect(reviewMarkOf(awaiting(), ['agent'], OTHER)).toBeNull()
+    expect(reviewMarkOf(LABELS, awaiting(), ['agent'], OTHER)).toBeNull()
   })
 
   it('still reports a sign-off given on an unenforced step', () => {
-    expect(reviewMarkOf(signedOff(), ['agent'], OTHER, NAMES))
+    expect(reviewMarkOf(LABELS, signedOff(), ['agent'], OTHER, NAMES))
       .toEqual({ state: 'reviewed', steps: [], name: 'fago' })
   })
 
   it('lets an enforced pending step outrank a completed one', () => {
     const block: PageBlock = { ...signedOff(), ...awaitingAgent([3]) }
-    expect(reviewMarkOf(block, ['agent'], WRITER)).toEqual(owes(['agent', 'reviewable']))
-    expect(reviewMarkOf(block, ['peer'], WRITER, NAMES)).toEqual({ state: 'reviewed', steps: [], name: 'fago' })
+    expect(reviewMarkOf(LABELS, block, ['agent'], WRITER)).toEqual(owes(['agent', 'reviewable']))
+    expect(reviewMarkOf(LABELS, block, ['peer'], WRITER, NAMES)).toEqual({ state: 'reviewed', steps: [], name: 'fago' })
   })
 
   // A recorded sign-off is a fact about the block, not a question about who is
   // reading it.
   it('reads a signed-off block the same way for everybody', () => {
     for (const reviewer of [WRITER, OTHER, MODERATOR, NOBODY]) {
-      expect(reviewMarkOf(signedOff(), ['peer'], reviewer, NAMES))
+      expect(reviewMarkOf(LABELS, signedOff(), ['peer'], reviewer, NAMES))
         .toEqual({ state: 'reviewed', steps: [], name: 'fago' })
     }
   })
 
   it('reads a sign-off by an account it has no name for unnamed', () => {
-    expect(reviewMarkOf(signedOff(), ['peer'], OTHER))
+    expect(reviewMarkOf(LABELS, signedOff(), ['peer'], OTHER))
       .toEqual({ state: 'reviewed', steps: [], name: null })
   })
 
   it('enforces both steps when handed no policy', () => {
-    expect(reviewMarkOf(awaiting([3]), undefined, OTHER)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaiting([3]), undefined, OTHER)).toEqual(owes(['peer', 'reviewable']))
   })
 
   // --- Both steps, agent first -------------------------------------------
@@ -380,7 +385,7 @@ describe('reviewMarkOf', () => {
    */
   it('reports both owed steps, agent first, whatever order the policy names them in', () => {
     for (const policy of [['agent', 'peer'], ['peer', 'agent']] as ReviewStep[][]) {
-      expect(reviewMarkOf(awaitingBoth([3]), policy, OTHER))
+      expect(reviewMarkOf(LABELS, awaitingBoth([3]), policy, OTHER))
         .toEqual(owes(['agent', 'reviewable'], ['peer', 'reviewable']))
     }
   })
@@ -388,26 +393,26 @@ describe('reviewMarkOf', () => {
   /** Each step answers for itself: the agent step is anybody's to clear, the
    *  peer step is not its own writer's. */
   it('states each owed step separately for the account that wrote the block', () => {
-    expect(reviewMarkOf(awaitingBoth([3]), undefined, WRITER))
+    expect(reviewMarkOf(LABELS, awaitingBoth([3]), undefined, WRITER))
       .toEqual(owes(['agent', 'reviewable'], ['peer', 'awaiting-others']))
-    expect(reviewMarkOf(awaitingBoth([]), undefined, NOBODY))
+    expect(reviewMarkOf(LABELS, awaitingBoth([]), undefined, NOBODY))
       .toEqual(owes(['agent', 'unattributed', true], ['peer', 'unattributed', true]))
   })
 
   it('leads with the peer step where the space asks for that one alone', () => {
-    expect(reviewMarkOf(awaitingBoth([3]), ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
-    expect(reviewMarkOf(awaitingBoth([3]), ['agent'], OTHER)).toEqual(owes(['agent', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaitingBoth([3]), ['peer'], OTHER)).toEqual(owes(['peer', 'reviewable']))
+    expect(reviewMarkOf(LABELS, awaitingBoth([3]), ['agent'], OTHER)).toEqual(owes(['agent', 'reviewable']))
   })
 })
 
 describe('reviewPills', () => {
   it('names the reviewer when the record captured one', () => {
-    expect(reviewPills({ state: 'reviewed', steps: [], name: 'fago' }))
+    expect(reviewPills(LABELS, { state: 'reviewed', steps: [], name: 'fago' }))
       .toEqual([{ tone: 'reviewed', label: 'Reviewed by fago' }])
   })
 
   it('degrades to an unnamed label', () => {
-    expect(reviewPills({ state: 'reviewed', steps: [], name: null }))
+    expect(reviewPills(LABELS, { state: 'reviewed', steps: [], name: null }))
       .toEqual([{ tone: 'reviewed', label: 'Reviewed' }])
   })
 
@@ -417,19 +422,19 @@ describe('reviewPills', () => {
   // somebody else's, and each names the review that is owed rather than a
   // person who is not there.
   it('says which review is owed, and whose move it is', () => {
-    expect(reviewPills(owes(['peer', 'reviewable']))).toEqual([
+    expect(reviewPills(LABELS, owes(['peer', 'reviewable']))).toEqual([
       { tone: 'reviewable', label: 'Pending peer review', approve: approves('peer', 'reviewable') },
     ])
-    expect(reviewPills(owes(['peer', 'awaiting-others']))).toEqual([
+    expect(reviewPills(LABELS, owes(['peer', 'awaiting-others']))).toEqual([
       { tone: 'awaiting-others', label: 'Waiting for peer review', approve: approves('peer', 'awaiting-others') },
     ])
-    expect(reviewPills(owes(['peer', 'unattributed']))).toEqual([
+    expect(reviewPills(LABELS, owes(['peer', 'unattributed']))).toEqual([
       { tone: 'unattributed', label: 'Pending review, no writer on record', approve: approves('peer', 'unattributed') },
     ])
   })
 
   it('names nobody on a block that is still waiting', () => {
-    expect(reviewPills({ ...owes(['peer', 'awaiting-others']), name: 'fago' }))
+    expect(reviewPills(LABELS, { ...owes(['peer', 'awaiting-others']), name: 'fago' }))
       .toEqual([{
         tone: 'awaiting-others',
         label: 'Waiting for peer review',
@@ -443,14 +448,14 @@ describe('reviewPills', () => {
    * The agent step is anybody's to clear, so it reads the same in every state.
    */
   it('names the agent step in words, never in colour alone', () => {
-    expect(reviewPills(owes(['agent', 'reviewable']))).toEqual([
+    expect(reviewPills(LABELS, owes(['agent', 'reviewable']))).toEqual([
       { tone: 'agent', label: 'Pending agent review', approve: approves('agent', 'reviewable') },
     ])
-    expect(reviewPills(owes(['agent', 'unattributed']))).toEqual([
+    expect(reviewPills(LABELS, owes(['agent', 'unattributed']))).toEqual([
       { tone: 'agent', label: 'Pending agent review', approve: approves('agent', 'unattributed') },
     ])
-    expect(stepMarkLabel({ step: 'agent', state: 'reviewable' }))
-      .not.toBe(stepMarkLabel({ step: 'peer', state: 'reviewable' }))
+    expect(stepMarkLabel(LABELS, { step: 'agent', state: 'reviewable' }))
+      .not.toBe(stepMarkLabel(LABELS, { step: 'peer', state: 'reviewable' }))
   })
 
   /**
@@ -458,7 +463,7 @@ describe('reviewPills', () => {
    * saying both would read as a single verdict.
    */
   it('draws a block owing both steps as two pills, the agent approval first', () => {
-    expect(reviewPills(owes(['agent', 'reviewable'], ['peer', 'awaiting-others']))).toEqual([
+    expect(reviewPills(LABELS, owes(['agent', 'reviewable'], ['peer', 'awaiting-others']))).toEqual([
       { tone: 'agent', label: 'Pending agent review', approve: approves('agent', 'reviewable') },
       { tone: 'awaiting-others', label: 'Waiting for peer review', approve: approves('peer', 'awaiting-others') },
     ])
@@ -466,9 +471,9 @@ describe('reviewPills', () => {
 
   it('labels one step the same whether it stands alone or beside the other', () => {
     const step = { step: 'peer' as const, state: 'reviewable' as const }
-    expect(stepMarkLabel(step)).toBe('Pending peer review')
-    expect(reviewPills(owes(['agent', 'reviewable'], ['peer', 'reviewable']))[1])
-      .toEqual({ tone: 'reviewable', label: stepMarkLabel(step), approve: approves('peer', 'reviewable') })
+    expect(stepMarkLabel(LABELS, step)).toBe('Pending peer review')
+    expect(reviewPills(LABELS, owes(['agent', 'reviewable'], ['peer', 'reviewable']))[1])
+      .toEqual({ tone: 'reviewable', label: stepMarkLabel(LABELS, step), approve: approves('peer', 'reviewable') })
   })
 })
 
@@ -477,27 +482,27 @@ describe('signOffRefusal', () => {
    * The sentence says what would unblock the block: a colleague's eyes.
    */
   it('names the four-eyes rule where the reader is the only contributor', () => {
-    expect(signOffRefusal(awaiting([3]), 'peer', WRITER)).toBe(FOUR_EYES)
-    expect(signOffRefusal(awaiting([3]), 'peer', OTHER)).toBeNull()
+    expect(signOffRefusal(LABELS, awaiting([3]), 'peer', WRITER)).toBe(FOUR_EYES)
+    expect(signOffRefusal(LABELS, awaiting([3]), 'peer', OTHER)).toBeNull()
   })
 
   it('refuses nobody where nobody is on record', () => {
-    expect(signOffRefusal(awaiting([]), 'peer', WRITER)).toBeNull()
-    expect(signOffRefusal(awaiting([]), 'peer', OTHER)).toBeNull()
+    expect(signOffRefusal(LABELS, awaiting([]), 'peer', WRITER)).toBeNull()
+    expect(signOffRefusal(LABELS, awaiting([]), 'peer', OTHER)).toBeNull()
   })
 
   // ADR 0002: an account that may moderate clears anything, its own writing
   // and a block naming nobody included.
   it('refuses a moderator nothing', () => {
-    expect(signOffRefusal(awaiting([9]), 'peer', MODERATOR)).toBeNull()
-    expect(signOffRefusal(awaiting([]), 'peer', MODERATOR)).toBeNull()
+    expect(signOffRefusal(LABELS, awaiting([9]), 'peer', MODERATOR)).toBeNull()
+    expect(signOffRefusal(LABELS, awaiting([]), 'peer', MODERATOR)).toBeNull()
   })
 
   // The agent step asks for a human, not a second one.
   it('refuses nobody the agent step', () => {
     for (const reviewer of [WRITER, OTHER, MODERATOR]) {
-      expect(signOffRefusal(awaitingAgent([3]), 'agent', reviewer)).toBeNull()
-      expect(signOffRefusal(awaitingAgent([]), 'agent', reviewer)).toBeNull()
+      expect(signOffRefusal(LABELS, awaitingAgent([3]), 'agent', reviewer)).toBeNull()
+      expect(signOffRefusal(LABELS, awaitingAgent([]), 'agent', reviewer)).toBeNull()
     }
   })
 
@@ -507,7 +512,7 @@ describe('signOffRefusal', () => {
     for (const block of blocks) {
       for (const step of ['peer', 'agent'] as const) {
         for (const reviewer of [WRITER, OTHER, MODERATOR]) {
-          expect(signOffRefusal(block, step, reviewer) === null, `${step} for uid ${reviewer.uid}`)
+          expect(signOffRefusal(LABELS, block, step, reviewer) === null, `${step} for uid ${reviewer.uid}`)
             .toBe(mayApprove(block, step, reviewer))
         }
       }
@@ -519,7 +524,7 @@ describe('reviewDecorations', () => {
   it('decorates only the blocks the sidecar says something about', () => {
     const map: BlockMetaMap = { 'b-1': signedOff(), 'b-2': { contributors: [] } }
     const d = doc(para('first', 'b-1'), para('second', 'b-2'))
-    expect(specs(d, sidecarLookup(map, undefined, OTHER))).toEqual([
+    expect(specs(d, sidecarLookup(LABELS, map, undefined, OTHER))).toEqual([
       { 'class': 'okb-review okb-review--reviewed' },
     ])
   })
@@ -527,7 +532,7 @@ describe('reviewDecorations', () => {
   it('renders a flagged block as waiting, whatever it was signed off as before', () => {
     const map: BlockMetaMap = { 'b-1': { ...signedOff(), ...awaiting([3]) } }
     const d = doc(para('rewritten', 'b-1'))
-    expect(specs(d, sidecarLookup(map, undefined, OTHER)))
+    expect(specs(d, sidecarLookup(LABELS, map, undefined, OTHER)))
       .toEqual([{ 'class': 'okb-review okb-review--reviewable okb-review--peer' }])
   })
 
@@ -536,21 +541,21 @@ describe('reviewDecorations', () => {
   it('draws one block differently for the account that wrote it', () => {
     const map: BlockMetaMap = { 'b-1': awaiting([3]) }
     const d = doc(para('mine', 'b-1'))
-    expect(specs(d, sidecarLookup(map, undefined, WRITER)))
+    expect(specs(d, sidecarLookup(LABELS, map, undefined, WRITER)))
       .toEqual([{ 'class': 'okb-review okb-review--awaiting-others okb-review--peer' }])
-    expect(drawnPills(d, sidecarLookup(map, undefined, WRITER)))
+    expect(drawnPills(d, sidecarLookup(LABELS, map, undefined, WRITER)))
       .toEqual([[['awaiting-others', 'Waiting for peer review']]])
-    expect(specs(d, sidecarLookup(map, undefined, MODERATOR)))
+    expect(specs(d, sidecarLookup(LABELS, map, undefined, MODERATOR)))
       .toEqual([{ 'class': 'okb-review okb-review--reviewable okb-review--peer' }])
-    expect(drawnPills(d, sidecarLookup(map, undefined, MODERATOR)))
+    expect(drawnPills(d, sidecarLookup(LABELS, map, undefined, MODERATOR)))
       .toEqual([[['reviewable', 'Pending peer review']]])
   })
 
   it('draws an episode naming nobody as its own state', () => {
     const map: BlockMetaMap = { 'b-1': awaiting([]) }
-    expect(specs(doc(para('orphaned', 'b-1')), sidecarLookup(map, undefined, OTHER)))
+    expect(specs(doc(para('orphaned', 'b-1')), sidecarLookup(LABELS, map, undefined, OTHER)))
       .toEqual([{ 'class': 'okb-review okb-review--unattributed okb-review--peer' }])
-    expect(drawnPills(doc(para('orphaned', 'b-1')), sidecarLookup(map, undefined, OTHER)))
+    expect(drawnPills(doc(para('orphaned', 'b-1')), sidecarLookup(LABELS, map, undefined, OTHER)))
       .toEqual([[['unattributed', 'Pending review, no writer on record']]])
   })
 
@@ -563,10 +568,10 @@ describe('reviewDecorations', () => {
   it('draws the agent step apart from the peer step', () => {
     const map: BlockMetaMap = { 'b-1': awaiting([3]), 'b-2': awaitingAgent([3]) }
     const d = doc(para('a peer wrote this', 'b-1'), para('an agent wrote this', 'b-2'))
-    const [peerBlock, agentBlock] = specs(d, sidecarLookup(map, undefined, OTHER))
+    const [peerBlock, agentBlock] = specs(d, sidecarLookup(LABELS, map, undefined, OTHER))
     expect(peerBlock).toEqual({ 'class': 'okb-review okb-review--reviewable okb-review--peer' })
     expect(agentBlock).toEqual({ 'class': 'okb-review okb-review--reviewable okb-review--agent' })
-    expect(drawnPills(d, sidecarLookup(map, undefined, OTHER))).toEqual([
+    expect(drawnPills(d, sidecarLookup(LABELS, map, undefined, OTHER))).toEqual([
       [['reviewable', 'Pending peer review']],
       [['agent', 'Pending agent review']],
     ])
@@ -580,9 +585,9 @@ describe('reviewDecorations', () => {
   it('draws a block owing both steps as two pills, the agent step first', () => {
     const map: BlockMetaMap = { 'b-1': awaitingBoth([3]) }
     const d = doc(para('an agent wrote this too', 'b-1'))
-    expect(specs(d, sidecarLookup(map, undefined, WRITER)))
+    expect(specs(d, sidecarLookup(LABELS, map, undefined, WRITER)))
       .toEqual([{ 'class': 'okb-review okb-review--reviewable okb-review--agent okb-review--peer' }])
-    expect(drawnPills(d, sidecarLookup(map, undefined, WRITER))).toEqual([[
+    expect(drawnPills(d, sidecarLookup(LABELS, map, undefined, WRITER))).toEqual([[
       ['agent', 'Pending agent review'],
       ['awaiting-others', 'Waiting for peer review'],
     ]])
@@ -592,7 +597,7 @@ describe('reviewDecorations', () => {
   it('anchors the pills inside the block they describe', () => {
     const map: BlockMetaMap = { 'b-2': awaiting() }
     const d = doc(para('first', 'b-1'), para('second', 'b-2'))
-    const widget = reviewDecorations(d, sidecarLookup(map, undefined, OTHER))
+    const widget = reviewDecorations(d, sidecarLookup(LABELS, map, undefined, OTHER), LABELS)
       .find()
       .find(deco => deco.from === deco.to)
     expect(widget!.from).toBe(d.child(0).nodeSize + 1)
@@ -603,7 +608,7 @@ describe('reviewDecorations', () => {
     const rule = editorSchema.node('horizontalRule', { id: 'b-1' })
     const d = doc(rule, para('after', 'b-2'))
     const map: BlockMetaMap = { 'b-1': awaiting() }
-    const widget = reviewDecorations(d, sidecarLookup(map, undefined, OTHER))
+    const widget = reviewDecorations(d, sidecarLookup(LABELS, map, undefined, OTHER), LABELS)
       .find()
       .find(deco => deco.from === deco.to)
     expect(rule.isLeaf).toBe(true)
@@ -615,7 +620,7 @@ describe('reviewDecorations', () => {
     const code = editorSchema.node('codeBlock', { id: 'b-1', language: 'js' }, editorSchema.text('const x = 1'))
     const d = doc(code, para('after', 'b-2'))
     const map: BlockMetaMap = { 'b-1': awaiting() }
-    const widget = reviewDecorations(d, sidecarLookup(map, undefined, OTHER))
+    const widget = reviewDecorations(d, sidecarLookup(LABELS, map, undefined, OTHER), LABELS)
       .find()
       .find(deco => deco.from === deco.to)
     expect(widget!.from).toBe(code.nodeSize)
@@ -624,26 +629,26 @@ describe('reviewDecorations', () => {
   it('draws no chip in a space that does not enforce the pending step', () => {
     const map: BlockMetaMap = { 'b-1': awaiting() }
     const d = doc(para('untouched by any policy', 'b-1'))
-    expect(specs(d, sidecarLookup(map, ['peer'], OTHER))).toHaveLength(1)
-    expect(specs(d, sidecarLookup(map, ['agent'], OTHER))).toEqual([])
-    expect(drawnPills(d, sidecarLookup(map, ['agent'], OTHER))).toEqual([])
+    expect(specs(d, sidecarLookup(LABELS, map, ['peer'], OTHER))).toHaveLength(1)
+    expect(specs(d, sidecarLookup(LABELS, map, ['agent'], OTHER))).toEqual([])
+    expect(drawnPills(d, sidecarLookup(LABELS, map, ['agent'], OTHER))).toEqual([])
   })
 
   it('anchors the decoration to the reviewed block, not the first one', () => {
     const map: BlockMetaMap = { 'b-2': signedOff() }
     const d = doc(para('first', 'b-1'), para('second', 'b-2'))
-    const [decoration] = reviewDecorations(d, sidecarLookup(map, undefined, OTHER)).find()
+    const [decoration] = reviewDecorations(d, sidecarLookup(LABELS, map, undefined, OTHER), LABELS).find()
     expect(decoration!.from).toBe(d.child(0).nodeSize)
   })
 
   it('ignores a sidecar entry whose block is gone', () => {
     const map: BlockMetaMap = { 'b-orphan': signedOff() }
-    expect(specs(doc(para('here', 'b-1')), sidecarLookup(map, undefined, OTHER))).toEqual([])
+    expect(specs(doc(para('here', 'b-1')), sidecarLookup(LABELS, map, undefined, OTHER))).toEqual([])
   })
 
   it('skips an id-less block — a review has nothing to key on', () => {
     const map: BlockMetaMap = { 'b-1': signedOff() }
-    expect(specs(doc(para('text', null)), sidecarLookup(map, undefined, OTHER))).toEqual([])
+    expect(specs(doc(para('text', null)), sidecarLookup(LABELS, map, undefined, OTHER))).toEqual([])
   })
 })
 
@@ -664,8 +669,8 @@ describe('the checkmark', () => {
     const cases = [[awaiting([3]), 'peer'], [awaitingAgent([3]), 'agent']] as const
     for (const [block, step] of cases) {
       for (const reviewer of [WRITER, OTHER, MODERATOR, NOBODY]) {
-        const pill = reviewPills(reviewMarkOf(block, [step], reviewer)!)[0]!
-        expect(pill.approve!.label).toBe(approveActionLabel(step))
+        const pill = reviewPills(LABELS, reviewMarkOf(LABELS, block, [step], reviewer)!)[0]!
+        expect(pill.approve!.label).toBe(approveActionLabel(LABELS, step))
         expect(pill.approve!.refusal === null, `${step} for uid ${reviewer.uid}`)
           .toBe(mayApprove(block, step, reviewer))
       }
@@ -673,7 +678,7 @@ describe('the checkmark', () => {
   })
 
   it('offers nothing on the pill that records a sign-off', () => {
-    expect(reviewPills({ state: 'reviewed', steps: [], name: 'fago' })[0]!.approve).toBeUndefined()
+    expect(reviewPills(LABELS, { state: 'reviewed', steps: [], name: 'fago' })[0]!.approve).toBeUndefined()
   })
 
   /**
@@ -684,15 +689,15 @@ describe('the checkmark', () => {
   it('names the control after the step it clears, in every state', () => {
     const waiting = ['reviewable', 'awaiting-others', 'unattributed'] as const
     for (const state of waiting) {
-      expect(reviewPills(owes(['agent', state]))[0]!.approve).toEqual(approves('agent', state))
-      expect(reviewPills(owes(['peer', state]))[0]!.approve).toEqual(approves('peer', state))
+      expect(reviewPills(LABELS, owes(['agent', state]))[0]!.approve).toEqual(approves('agent', state))
+      expect(reviewPills(LABELS, owes(['peer', state]))[0]!.approve).toEqual(approves('peer', state))
     }
-    expect(approveActionLabel('agent')).not.toBe(approveActionLabel('peer'))
-    expect(reviewPills({ state: 'reviewed', steps: [] })).toEqual([{ tone: 'reviewed', label: 'Reviewed' }])
+    expect(approveActionLabel(LABELS, 'agent')).not.toBe(approveActionLabel(LABELS, 'peer'))
+    expect(reviewPills(LABELS, { state: 'reviewed', steps: [] })).toEqual([{ tone: 'reviewed', label: 'Reviewed' }])
   })
 
   it('gives a block owing both steps one control per step, the agent\u2019s first', () => {
-    const pills = reviewPills(reviewMarkOf(awaitingBoth([3]), undefined, WRITER)!)
+    const pills = reviewPills(LABELS, reviewMarkOf(LABELS, awaitingBoth([3]), undefined, WRITER)!)
     expect(pills.map(pill => pill.approve!.step)).toEqual(['agent', 'peer'])
     // The writer may clear what an agent wrote for them, and may not stand in
     // for the peer their own writing still owes.
@@ -702,7 +707,7 @@ describe('the checkmark', () => {
   // The widget's events are the widget's own: a click must not move the caret
   // or reach the document under it.
   it('keeps its events out of the document', () => {
-    const widget = reviewDecorations(doc(para('text', 'b-1')), sidecarLookup({ 'b-1': awaiting() }, undefined, OTHER))
+    const widget = reviewDecorations(doc(para('text', 'b-1')), sidecarLookup(LABELS, { 'b-1': awaiting() }, undefined, OTHER), LABELS)
       .find()
       .find(deco => deco.from === deco.to)!
     expect((widget as unknown as { spec: { stopEvent: () => boolean } }).spec.stopEvent()).toBe(true)
@@ -746,7 +751,8 @@ describe('the checkmark, mounted', () => {
         ListItem,
         HorizontalRule.extend({ addAttributes: () => ({ id: { default: null } }) }),
         ReviewMarks.configure({
-          lookup: sidecarLookup(map, undefined, reviewer),
+          lookup: sidecarLookup(LABELS, map, undefined, reviewer),
+          labels: LABELS,
           approve: (id, step) => { asked.push([id, step]) },
         }),
       ],
@@ -941,7 +947,7 @@ describe('the plugin', () => {
     return EditorState.create({
       schema: editorSchema,
       doc: doc(para(text, 'b-1')),
-      plugins: [createReviewMarksPlugin(sidecarLookup(map, undefined, OTHER))],
+      plugins: [createReviewMarksPlugin(sidecarLookup(LABELS, map, undefined, OTHER), LABELS)],
     })
   }
 
@@ -953,7 +959,7 @@ describe('the plugin', () => {
 
   describe('across a local edit', () => {
     const marks: BlockMetaMap = { 'b-1': awaiting(), 'b-2': awaiting(), 'b-3': signedOff() }
-    const lookup = sidecarLookup(marks, undefined, OTHER)
+    const lookup = sidecarLookup(LABELS, marks, undefined, OTHER)
 
     function caretIn(block: number, ...blocks: PMNode[]): EditorState {
       const d = doc(...blocks)
@@ -963,7 +969,7 @@ describe('the plugin', () => {
         schema: editorSchema,
         doc: d,
         selection: TextSelection.create(d, at),
-        plugins: [createReviewMarksPlugin(lookup)],
+        plugins: [createReviewMarksPlugin(lookup, LABELS)],
       })
     }
 
@@ -975,7 +981,7 @@ describe('the plugin', () => {
       (d.spec as { key?: string }).key ?? (d as unknown as { type: { attrs: object } }).type.attrs,
     ])
     const rebuilt = (state: EditorState) =>
-      reviewDecorations(state.doc, lookup, { activePos: topLevelBlockPos(state) }).find()
+      reviewDecorations(state.doc, lookup, LABELS, { activePos: topLevelBlockPos(state) }).find()
 
     it('maps to what a rebuild draws when typing inside a marked block', () => {
       let state = caretIn(1, para('one', 'b-1'), para('two', 'b-2'), para('three', 'b-3'))
@@ -1062,7 +1068,7 @@ describe('the plugin', () => {
       schema: editorSchema,
       doc: d,
       selection: TextSelection.near(d.resolve(pos), 1),
-      plugins: [createReviewMarksPlugin(sidecarLookup(map, undefined, OTHER)), plugin],
+      plugins: [createReviewMarksPlugin(sidecarLookup(LABELS, map, undefined, OTHER), LABELS), plugin],
     })
 
     const first = caretAt(1)
@@ -1077,7 +1083,7 @@ describe('the plugin', () => {
     const state = EditorState.create({
       schema: editorSchema,
       doc: doc(para('text', 'b-1')),
-      plugins: [createReviewMarksPlugin(sidecarLookup(sidecar, undefined, OTHER))],
+      plugins: [createReviewMarksPlugin(sidecarLookup(LABELS, sidecar, undefined, OTHER), LABELS)],
     })
     expect(reviewMarksKey.getState(state)!.find()).toHaveLength(0)
 
@@ -1091,12 +1097,12 @@ describe('the plugin', () => {
 describe('blockLabel', () => {
   it('names a block holding only an image or a file by its embed', () => {
     const file = '11111111-2222-4333-8444-555555555555'
-    expect(blockLabel(editorSchema.node('image', { file, alt: 'Floor plan' }))).toBe('Image: Floor plan')
-    expect(blockLabel(editorSchema.node('image', { file, alt: '' }))).toBe('Image')
-    expect(blockLabel(editorSchema.node('attachment', { file, description: 'Q3 numbers' }))).toBe('File: Q3 numbers')
-    expect(blockLabel(editorSchema.node('attachment', { file }))).toBe('File')
-    expect(blockLabel(para('text wins', 'b-1'))).toBe('text wins')
-    expect(blockLabel(para('', 'b-1'))).toBe('')
+    expect(blockLabel(LABELS, editorSchema.node('image', { file, alt: 'Floor plan' }))).toBe('Image: Floor plan')
+    expect(blockLabel(LABELS, editorSchema.node('image', { file, alt: '' }))).toBe('Image')
+    expect(blockLabel(LABELS, editorSchema.node('attachment', { file, description: 'Q3 numbers' }))).toBe('File: Q3 numbers')
+    expect(blockLabel(LABELS, editorSchema.node('attachment', { file }))).toBe('File')
+    expect(blockLabel(LABELS, para('text wins', 'b-1'))).toBe('text wins')
+    expect(blockLabel(LABELS, para('', 'b-1'))).toBe('')
   })
 })
 
@@ -1110,12 +1116,12 @@ describe('blockLabel', () => {
 describe('reviewQueue', () => {
   it('lists the flagged blocks in document order, whatever order the sidecar names them in', () => {
     const document = doc(para('first', 'b-1'), para('second', 'b-2'), para('third', 'b-3'))
-    const rows = reviewQueue(document, { 'b-3': ['peer'], 'b-1': ['agent'] }, {}, OTHER)
+    const rows = reviewQueue(LABELS, document, { 'b-3': ['peer'], 'b-1': ['agent'] }, {}, OTHER)
     expect(rows.map(r => r.id)).toEqual(['b-1', 'b-3'])
   })
 
   it('carries each block text and the steps it owes', () => {
-    const rows = reviewQueue(doc(para('needs a look', 'b-1')), { 'b-1': ['agent', 'peer'] }, {}, OTHER)
+    const rows = reviewQueue(LABELS, doc(para('needs a look', 'b-1')), { 'b-1': ['agent', 'peer'] }, {}, OTHER)
     expect(rows).toEqual([{
       id: 'b-1',
       kind: 'block',
@@ -1136,7 +1142,7 @@ describe('reviewQueue', () => {
     const document = doc(para('mine', 'b-1'), para('theirs', 'b-2'), para('orphan', 'b-3'))
     const meta: BlockMetaMap = { 'b-1': awaiting([3]), 'b-2': awaiting([7]), 'b-3': awaiting([]) }
     const owed = { 'b-1': ['peer' as const], 'b-2': ['peer' as const], 'b-3': ['peer' as const] }
-    const rows = reviewQueue(document, owed, meta, WRITER)
+    const rows = reviewQueue(LABELS, document, owed, meta, WRITER)
     expect(rows.map(r => r.state)).toEqual(['awaiting-others', 'reviewable', 'unattributed'])
     expect(signableRows(rows)).toHaveLength(2)
   })
@@ -1148,16 +1154,16 @@ describe('reviewQueue', () => {
     const meta: BlockMetaMap = { 'b-1': estimated([3]) }
     const owed = { 'b-1': ['peer' as const] }
 
-    expect(reviewQueue(document, owed, meta, OTHER).map(r => r.state)).toEqual(['reviewable'])
-    expect(signableRows(reviewQueue(document, owed, meta, OTHER))).toHaveLength(1)
-    expect(signableRows(reviewQueue(document, owed, meta, WRITER))).toHaveLength(0)
+    expect(reviewQueue(LABELS, document, owed, meta, OTHER).map(r => r.state)).toEqual(['reviewable'])
+    expect(signableRows(reviewQueue(LABELS, document, owed, meta, OTHER))).toHaveLength(1)
+    expect(signableRows(reviewQueue(LABELS, document, owed, meta, WRITER))).toHaveLength(0)
   })
 
   it('offers the whole queue to a moderator', () => {
     const document = doc(para('mine', 'b-1'), para('orphan', 'b-2'))
     const meta: BlockMetaMap = { 'b-1': awaiting([9]), 'b-2': awaiting([]) }
     const owed = { 'b-1': ['peer' as const], 'b-2': ['peer' as const] }
-    expect(signableRows(reviewQueue(document, owed, meta, MODERATOR))).toHaveLength(2)
+    expect(signableRows(reviewQueue(LABELS, document, owed, meta, MODERATOR))).toHaveLength(2)
   })
 
   /**
@@ -1167,13 +1173,13 @@ describe('reviewQueue', () => {
    * comes back the moment the sidecar lands.
    */
   it('reads a row with no sidecar entry conservatively', () => {
-    const rows = reviewQueue(doc(para('refused', 'b-1')), { 'b-1': ['peer'] }, {}, OTHER)
+    const rows = reviewQueue(LABELS, doc(para('refused', 'b-1')), { 'b-1': ['peer'] }, {}, OTHER)
     expect(rows.map(r => r.state)).toEqual(['unattributed'])
   })
 
   it('gives a position the editor can select — one that resolves inside the block', () => {
     const document = doc(para('first', 'b-1'), para('second', 'b-2'))
-    const [row] = reviewQueue(document, { 'b-2': ['peer'] }, {}, OTHER)
+    const [row] = reviewQueue(LABELS, document, { 'b-2': ['peer'] }, {}, OTHER)
     expect(document.resolve(row!.pos + 1).parent.attrs.id).toBe('b-2')
   })
 
@@ -1181,6 +1187,7 @@ describe('reviewQueue', () => {
     // A removed block and the title are changes with no text in the document.
     // Dropping them would hold the page back with nothing on screen saying so.
     const rows = reviewQueue(
+      LABELS,
       doc(para('here', 'b-1')),
       { 'b-1': ['peer'], 'b-gone': ['peer'], 'field:title': ['peer'] },
       {},
@@ -1192,31 +1199,32 @@ describe('reviewQueue', () => {
 
   it('lists every frontmatter field as a field row, named by its key', () => {
     const rows = reviewQueue(
+      LABELS,
       doc(para('here', 'b-1')),
       { 'field:description': ['agent'], 'field:type': ['peer'] },
       {},
       OTHER,
     )
     expect(rows.map(r => [r.id, r.kind])).toEqual([['field:description', 'field'], ['field:type', 'field']])
-    expect(itemName('field:description')).toBe('The description field')
-    expect(itemName('field:title')).toBe('The page title')
+    expect(itemName(LABELS, 'field:description')).toBe('The description field')
+    expect(itemName(LABELS, 'field:title')).toBe('The page title')
   })
 
   it('offers the sign-off on a row with no block, since no pill can carry it', () => {
     const meta: BlockMetaMap = { 'field:title': awaiting([3]) }
-    const [row] = reviewQueue(doc(para('here', 'b-1')), { 'field:title': ['peer'] }, meta, WRITER)
+    const [row] = reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:title': ['peer'] }, meta, WRITER)
     expect(row!.approvals).toEqual([{
       step: 'peer',
-      label: approveActionLabel('peer'),
+      label: approveActionLabel(LABELS, 'peer'),
       refusal: 'The page title needs a second pair of eyes: its only contributor is the account approving it.',
     }])
-    expect(reviewQueue(doc(para('here', 'b-1')), { 'field:title': ['peer'] }, meta, OTHER)[0]!.approvals[0]!.refusal)
+    expect(reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:title': ['peer'] }, meta, OTHER)[0]!.approvals[0]!.refusal)
       .toBeNull()
   })
 
   it('omits a block with no flag, and one with an empty step list', () => {
     const document = doc(para('clean', 'b-1'), para('also clean', 'b-2'))
-    expect(reviewQueue(document, { 'b-2': [] }, {}, OTHER)).toEqual([])
+    expect(reviewQueue(LABELS, document, { 'b-2': [] }, {}, OTHER)).toEqual([])
   })
 
   it('tells a block the draft only moved apart from one it changed', () => {
@@ -1224,14 +1232,14 @@ describe('reviewQueue', () => {
     // page says it, so nothing but the kind can say what is under review.
     const document = doc(para('same words', 'b-1'), para('edited', 'b-2'))
     const meta: BlockMetaMap = { 'b-1': { ...awaiting([3]), moved: true }, 'b-2': awaiting([3]) }
-    const rows = reviewQueue(document, { 'b-1': ['peer'], 'b-2': ['peer'] }, meta, OTHER)
+    const rows = reviewQueue(LABELS, document, { 'b-1': ['peer'], 'b-2': ['peer'] }, meta, OTHER)
     expect(rows.map(r => [r.id, r.kind, r.pos])).toEqual([['b-1', 'moved', 0], ['b-2', 'block', 12]])
   })
 
   it('lists a flag naming a block that bears no id in the document as removed', () => {
     // From the document's side the block is gone, and the gate is holding on
     // the record either way — so it is listed rather than hidden.
-    const rows = reviewQueue(doc(para('no id', null)), { 'b-1': ['peer'] }, {}, OTHER)
+    const rows = reviewQueue(LABELS, doc(para('no id', null)), { 'b-1': ['peer'] }, {}, OTHER)
     expect(rows.map(r => [r.id, r.kind])).toEqual([['b-1', 'removed']])
   })
 })
@@ -1240,48 +1248,48 @@ describe('reviewToggleLabel', () => {
   const assigned = (mine: number, myAgents: number) => ({ mine, myAgents, total: mine + myAgents })
 
   it('names every hold the badges cannot, and says only "Review" with none', () => {
-    expect(reviewToggleLabel({ unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(0, 0) }))
+    expect(reviewToggleLabel(t, { unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(0, 0) }))
       .toBe('Review')
-    expect(reviewToggleLabel({ unidentified: 0, awaiting: 3, reviewableNow: 1, assigned: assigned(2, 0) }))
+    expect(reviewToggleLabel(t, { unidentified: 0, awaiting: 3, reviewableNow: 1, assigned: assigned(2, 0) }))
       .toBe('Review — 3 awaiting, 1 you can sign off, 2 comments assigned to you')
-    expect(reviewToggleLabel({ unidentified: 0, awaiting: 3, reviewableNow: 0, assigned: assigned(0, 0) }))
+    expect(reviewToggleLabel(t, { unidentified: 0, awaiting: 3, reviewableNow: 0, assigned: assigned(0, 0) }))
       .toBe('Review — 3 awaiting, none of them yours to sign off')
   })
 
   it('splits the badge\'s one number back into whose move each part is', () => {
-    expect(reviewToggleLabel({ unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(2, 1) }))
+    expect(reviewToggleLabel(t, { unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(2, 1) }))
       .toBe('Review — 2 comments assigned to you, 1 to your agents')
-    expect(reviewToggleLabel({ unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(0, 1) }))
+    expect(reviewToggleLabel(t, { unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(0, 1) }))
       .toBe('Review — 1 comment assigned to your agents')
-    expect(reviewToggleLabel({ unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(1, 0) }))
+    expect(reviewToggleLabel(t, { unidentified: 0, awaiting: 0, reviewableNow: 0, assigned: assigned(1, 0) }))
       .toBe('Review — 1 comment assigned to you')
   })
 
   it('keeps the awaiting count when an id-less block holds the page too', () => {
     // Two different holds, cleared by two different moves — the badge shows
     // only the gate's count, so a reader on the label alone must get both.
-    expect(reviewToggleLabel({ unidentified: 1, awaiting: 15, reviewableNow: 2, assigned: assigned(0, 0) }))
+    expect(reviewToggleLabel(t, { unidentified: 1, awaiting: 15, reviewableNow: 2, assigned: assigned(0, 0) }))
       .toBe('Review — 1 block without an id, 15 awaiting, 2 you can sign off')
   })
 })
 
 describe('bulkSignOffToast', () => {
   it('says what was signed off and what stays with others', () => {
-    expect(bulkSignOffToast(23, [], 4)).toMatchObject({
+    expect(bulkSignOffToast(t, 23, [], 4)).toMatchObject({
       title: 'Approved 23 changes.',
       description: '4 changes still need approval by somebody else.',
       color: 'success',
     })
-    expect(bulkSignOffToast(1, [], 0)).toMatchObject({ title: 'Approved 1 change.', description: undefined })
+    expect(bulkSignOffToast(t, 1, [], 0)).toMatchObject({ title: 'Approved 1 change.', description: undefined })
   })
 
   it('groups Drupal\'s refusals by reason', () => {
-    expect(bulkSignOffToast(21, [['A.'], ['A.'], ['B.']], 1)).toMatchObject({
+    expect(bulkSignOffToast(t, 21, [['A.'], ['A.'], ['B.']], 1)).toMatchObject({
       title: '21 approved, 3 refused',
       description: 'A. (2×) B. 1 change still needs approval by somebody else.',
       color: 'warning',
     })
-    expect(bulkSignOffToast(0, [['A.']], 0)).toMatchObject({ title: '0 approved, 1 refused', color: 'error' })
+    expect(bulkSignOffToast(t, 0, [['A.']], 0)).toMatchObject({ title: '0 approved, 1 refused', color: 'error' })
   })
 })
 
@@ -1308,25 +1316,25 @@ describe('reviewAnswerFor', () => {
   const bulk = { keys: ['peer:b-1', 'peer:b-2', 'agent:b-2'], waiting: 2 }
 
   it('turns a refusal of a single sign-off into its own toast and remembers the key', () => {
-    const result = reviewAnswerFor({ refused: [{ item: 'b-9', step: 'peer', uid: ME, reason: 'Not yours.' }] }, ME, [], null)
+    const result = reviewAnswerFor(t, { refused: [{ item: 'b-9', step: 'peer', uid: ME, reason: 'Not yours.' }] }, ME, [], null)
     expect(result.refused).toEqual(['peer:b-9'])
     expect(result.toasts).toEqual([expect.objectContaining({ title: 'Sign-off refused', description: 'Not yours.' })])
     expect(result.bulk).toBeNull()
   })
 
   it('drops a refused key once a later sign-off of it is taken', () => {
-    const result = reviewAnswerFor({ approved: [{ item: 'b-9', step: 'peer', uid: ME }] }, ME, ['peer:b-9', 'agent:b-8'], null)
+    const result = reviewAnswerFor(t, { approved: [{ item: 'b-9', step: 'peer', uid: ME }] }, ME, ['peer:b-9', 'agent:b-8'], null)
     expect(result.refused).toEqual(['agent:b-8'])
     expect(result.toasts).toEqual([])
   })
 
   it('ignores the entries of other readers', () => {
     const answer = { refused: [{ item: 'b-1', step: 'peer', uid: 8, reason: 'Not yours.' }] }
-    expect(reviewAnswerFor(answer, ME, ['agent:b-8'], bulk)).toEqual({ refused: ['agent:b-8'], toasts: [], bulk })
+    expect(reviewAnswerFor(t, answer, ME, ['agent:b-8'], bulk)).toEqual({ refused: ['agent:b-8'], toasts: [], bulk })
   })
 
   it('answers a bulk sign-off with one toast, counting changes', () => {
-    const result = reviewAnswerFor({
+    const result = reviewAnswerFor(t, {
       approved: [{ item: 'b-2', step: 'peer', uid: ME }, { item: 'b-2', step: 'agent', uid: ME }],
       refused: [{ item: 'b-1', step: 'peer', uid: ME, reason: 'Edited since.' }],
     }, ME, [], bulk)
@@ -1339,7 +1347,7 @@ describe('reviewAnswerFor', () => {
   })
 
   it('counts a change refused on both steps once', () => {
-    const result = reviewAnswerFor({
+    const result = reviewAnswerFor(t, {
       approved: [{ item: 'b-1', step: 'peer', uid: ME }],
       refused: [
         { item: 'b-2', step: 'peer', uid: ME, reason: 'Edited since.' },
@@ -1353,7 +1361,7 @@ describe('reviewAnswerFor', () => {
   })
 
   it('counts a change refused on one step and taken on the other as refused', () => {
-    const result = reviewAnswerFor({
+    const result = reviewAnswerFor(t, {
       approved: [{ item: 'b-1', step: 'peer', uid: ME }, { item: 'b-2', step: 'peer', uid: ME }],
       refused: [{ item: 'b-2', step: 'agent', uid: ME, reason: 'Edited since.' }],
     }, ME, [], bulk)
@@ -1361,16 +1369,16 @@ describe('reviewAnswerFor', () => {
   })
 
   it('answers with single toasts once the bulk sign-off is claimed', () => {
-    const first = reviewAnswerFor({ approved: [{ item: 'b-1', step: 'peer', uid: ME }] }, ME, [], bulk)
+    const first = reviewAnswerFor(t, { approved: [{ item: 'b-1', step: 'peer', uid: ME }] }, ME, [], bulk)
     expect(first.bulk).toBeNull()
-    const later = reviewAnswerFor({
+    const later = reviewAnswerFor(t, {
       refused: [{ item: 'b-2', step: 'peer', uid: ME, reason: 'Edited since.' }],
     }, ME, first.refused, first.bulk)
     expect(later.toasts).toEqual([expect.objectContaining({ title: 'Sign-off refused', description: 'Edited since.' })])
   })
 
   it('leaves a pending bulk sign-off alone when the answer is to another sign-off', () => {
-    const result = reviewAnswerFor({ refused: [{ item: 'b-9', step: 'peer', uid: ME, reason: 'Not yours.' }] }, ME, [], bulk)
+    const result = reviewAnswerFor(t, { refused: [{ item: 'b-9', step: 'peer', uid: ME, reason: 'Not yours.' }] }, ME, [], bulk)
     expect(result.toasts).toEqual([expect.objectContaining({ title: 'Sign-off refused' })])
     expect(result.bulk).toBe(bulk)
   })

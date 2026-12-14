@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { KbSpaceDetail } from '#shared/utils/kb-spaces'
 import {
   moveNode,
@@ -191,6 +192,7 @@ export function useKbOutline() {
     navigation.value ? spaceTrees([navigation.value], overrides.value) : []
   ))
 
+  const { t } = useI18n()
   const toast = useToast()
 
   // Per space: the tail of its write chain, and the ticket of its newest move.
@@ -239,8 +241,8 @@ export function useKbOutline() {
       catch (error) {
         console.error('[kb-outline] move rejected:', error)
         toast.add({
-          title: 'Page not moved',
-          description: 'The change could not be saved. The tree has been put back.',
+          title: t('session.outline.notMoved'),
+          description: t('session.outline.notMovedDescription'),
           icon: 'i-lucide-triangle-alert',
           color: 'error',
         })

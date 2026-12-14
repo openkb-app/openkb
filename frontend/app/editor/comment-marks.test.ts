@@ -26,11 +26,17 @@ import {
   markedPassage,
   rememberedAnchor,
   refreshCommentMarks,
+  commentMarginLabels,
   threadAt,
   type CommentDraft,
 } from './comment-marks'
-import { commentRows } from './review-model'
+import { commentRows, reviewLabels } from './review-model'
 import { OkbImage } from '#shared/editor/nodes/image'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
+const LABELS = reviewLabels(t)
+const MARGIN_LABELS = commentMarginLabels(t)
 
 const AT = 1_700_000_000_000
 
@@ -70,7 +76,7 @@ const NO_ACTIONS: CommentMarginActions = { showThreads: () => {}, startThread: (
 
 /** The margin control of each block, as the DOM it renders, without its anchor. */
 function margins(d: PMNode, threads: CommentThread[], actions: CommentMarginActions = NO_ACTIONS): HTMLElement[] {
-  return marginDecorations(d, threadCounts(threads), actions)
+  return marginDecorations(d, threadCounts(threads), actions, MARGIN_LABELS)
     .find()
     .filter(x => 'toDOM' in (x as unknown as { type: object }).type)
     .map(x => (x as unknown as {
@@ -176,7 +182,7 @@ describe('the control in a block\'s margin', () => {
     const d = doc(para('Text', 'b-1'), editorSchema.node('image', { id: 'b-2', file: 'f-1' }))
     // The class the control is positioned against, so no block type falls back
     // to a positioned ancestor further up (main.css).
-    expect(marginDecorations(d, new Map(), NO_ACTIONS).find()
+    expect(marginDecorations(d, new Map(), NO_ACTIONS, MARGIN_LABELS).find()
       .map(x => (x as unknown as { type: { attrs?: Record<string, unknown> } }).type.attrs)
       .filter(Boolean)).toEqual([{ class: 'okb-margin-host' }, { class: 'okb-margin-host' }])
   })
@@ -419,7 +425,7 @@ describe('the margin across a local edit', () => {
     return EditorState.create({
       doc: doc(...blocks),
       schema: editorSchema,
-      plugins: [createCommentMarginPlugin(() => threads, NO_ACTIONS)],
+      plugins: [createCommentMarginPlugin(() => threads, NO_ACTIONS, MARGIN_LABELS)],
     })
   }
 
@@ -437,7 +443,7 @@ describe('the margin across a local edit', () => {
     const start = state.doc.child(0).nodeSize + 1
     for (const at of [start, start + 6, start + 20]) state = state.apply(state.tr.insertText('x', at))
 
-    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS).find()))
+    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS, MARGIN_LABELS).find()))
     // Mapped: the widgets are the ones drawn before the edit.
     expect(margin(state).map(d => (d as unknown as { type: object }).type))
       .toEqual(before.map(d => (d as unknown as { type: object }).type))
@@ -448,7 +454,7 @@ describe('the margin across a local edit', () => {
     const heading = editorSchema.node('heading', { id: 'b-2', level: 1 }, [editorSchema.text('The quick brown fox')])
     let state = withPlugin(para('one', 'b-1'), heading)
     state = state.apply(state.tr.setNodeMarkup(state.doc.child(0).nodeSize, undefined, { ...heading.attrs, level: 2 }))
-    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS).find()))
+    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS, MARGIN_LABELS).find()))
   })
 
   // What a drag dropped back at its own place dispatches.
@@ -457,14 +463,14 @@ describe('the margin across a local edit', () => {
     const at = state.doc.child(0).nodeSize
     const block = state.doc.child(1)
     state = state.apply(state.tr.delete(at, at + block.nodeSize).insert(at, block))
-    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS).find()))
+    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS, MARGIN_LABELS).find()))
   })
 
   it('rebuilds on a block split, so the new block gets a control of its own', () => {
     let state = withPlugin(para('one', 'b-1'), para('The quick brown fox', 'b-2'))
     state = state.apply(state.tr.split(state.doc.child(0).nodeSize + 5))
     expect(state.doc.childCount).toBe(3)
-    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS).find()))
+    expect(drawn(margin(state))).toEqual(drawn(marginDecorations(state.doc, threadCounts(threads), NO_ACTIONS, MARGIN_LABELS).find()))
     expect(margin(state).filter(d => (d.spec as { key?: string }).key)).toHaveLength(3)
   })
 })
@@ -655,21 +661,21 @@ describe('anchorAtSelection', () => {
 describe('commentRows', () => {
   it('carries the text of the block each thread is on, for the drawer to name it by', () => {
     const d = doc(para('The quick brown fox', 'b-1'))
-    expect(commentRows(d, [thread('b-1', null)])[0]).toMatchObject({
+    expect(commentRows(LABELS, d, [thread('b-1', null)])[0]).toMatchObject({
       blockId: 'b-1',
       blockText: 'The quick brown fox',
     })
   })
 
   it('drops a thread whose block has left the document — there is nowhere to send anybody', () => {
-    expect(commentRows(doc(para('The quick brown fox', 'b-1')), [thread('b-gone', null)])).toEqual([])
+    expect(commentRows(LABELS, doc(para('The quick brown fox', 'b-1')), [thread('b-gone', null)])).toEqual([])
   })
 
   it('lists a resolved thread too — the drawer keeps it, behind its disclosure', () => {
     const session = new Y.Doc()
     recordCommentMessage(session, 'b-1', 'c-1', 'm-a', { uid: 7, at: AT, text: 'is this right?' })
     recordCommentMessage(session, 'b-1', 'c-1', 'm-r', { uid: 8, at: AT + 1, resolved: true })
-    const rows = commentRows(doc(para('The quick brown fox', 'b-1')), readThreads(session))
+    const rows = commentRows(LABELS, doc(para('The quick brown fox', 'b-1')), readThreads(session))
     expect(rows.map(r => r.resolved)).toEqual([true])
   })
 })
@@ -768,7 +774,7 @@ describe('commentOnSelection on an image, mounted', () => {
         Paragraph,
         Text,
         OkbImage,
-        CommentMarks.configure({ openThread: (draft) => { opened.push(draft) } }),
+        CommentMarks.configure({ openThread: (draft) => { opened.push(draft) }, blockLabels: LABELS }),
       ],
       content: {
         type: 'doc',

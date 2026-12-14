@@ -1,3 +1,6 @@
+import type { ComposerTranslation } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
+
 /**
  * Puts the bytes a page's Markdown address serves on the clipboard, the
  * frontmatter block included.
@@ -6,6 +9,7 @@
  * which also scopes the copy to what the session is allowed to see.
  */
 export function useCopyMarkdown(href: MaybeRefOrGetter<string | undefined>) {
+  const { t } = useI18n()
   const toast = useToast()
   const copying = ref(false)
 
@@ -20,15 +24,15 @@ export function useCopyMarkdown(href: MaybeRefOrGetter<string | undefined>) {
       if (!clipboard?.writeText) throw new ClipboardUnavailableError()
       await clipboard.writeText(markdown)
       toast.add({
-        title: 'Copied as Markdown',
-        description: 'The page is on your clipboard, frontmatter and all.',
+        title: t('notify.copy.markdownCopied'),
+        description: t('notify.copy.markdownCopiedDescription'),
         icon: 'i-lucide-clipboard-check',
       })
     }
     catch (err) {
       toast.add({
-        title: 'Copy failed',
-        description: copyFailureReason(err),
+        title: t('notify.copy.failed'),
+        description: copyFailureReason(t, err),
         icon: 'i-lucide-triangle-alert',
         color: 'error',
       })
@@ -54,12 +58,12 @@ export class ClipboardUnavailableError extends Error {
  * act on are named; anything else stays generic rather than surfacing an
  * upstream message written for a different audience.
  */
-export function copyFailureReason(err: unknown): string {
+export function copyFailureReason(t: ComposerTranslation, err: unknown): string {
   if (err instanceof ClipboardUnavailableError) {
-    return 'Copying needs a secure (https) connection. Use the .md link instead.'
+    return t('notify.copy.insecureUseMdLink')
   }
   const status = (err as { statusCode?: number })?.statusCode
-  if (status === 403) return 'You do not have permission to read this page.'
-  if (status === 404) return 'This page is no longer available.'
-  return 'The page could not be copied. Please try again.'
+  if (status === 403) return t('notify.copy.forbidden')
+  if (status === 404) return t('notify.copy.notFound')
+  return t('notify.copy.pageFailed')
 }

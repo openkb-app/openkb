@@ -1,0 +1,52 @@
+{
+  "comark": {
+    "upload": {
+      "tooLarge": "The file is too large.",
+      "failed": "Upload failed ({status}).",
+      "connectionFailed": "The connection failed.",
+      "notUploaded": "{name} was not uploaded",
+      "overLimit": "It is too large: the limit is {limit}.",
+      "uploading": "Uploading {name}",
+      "offline": "You are offline. Uploads need a connection; the text stays editable."
+    },
+    "attachment": {
+      "descriptionPlaceholder": "Add a description",
+      "descriptionLabel": "Attachment description"
+    },
+    "callout": {
+      "typeLabel": "Callout type"
+    },
+    "decision": {
+      "status": {
+        "proposed": "Proposed",
+        "accepted": "Accepted",
+        "superseded": "Superseded"
+      }
+    },
+    "details": {
+      "defaultSummary": "Details",
+      "summaryPlaceholder": "Details summary…",
+      "summaryLabel": "Details summary",
+      "toggle": "Show section content",
+      "toggleNamed": "Show section content: {summary}"
+    },
+    "embed": {
+      "titlePlaceholder": "Add a title",
+      "titleLabel": "Embed title"
+    },
+    "image": {
+      "notAvailable": "Image not available",
+      "loading": "Loading image…",
+      "altPlaceholder": "Alt text",
+      "altLabel": "Image alt text",
+      "view": "View image",
+      "unavailable": "Image unavailable"
+    },
+    "field": {
+      "label": "{component} {name}",
+      "placeholder": "{component} {name}…",
+      "userRefsPlaceholder": "{label}…",
+      "settings": "{component} settings"
+    }
+  }
+}

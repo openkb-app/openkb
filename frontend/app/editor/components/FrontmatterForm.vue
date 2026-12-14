@@ -14,11 +14,14 @@
  * validation messages render from `errors`; that lane is fed by the commit
  * path's 422 mapping (OKB-48) and manually in tests.
  */
+import { useI18n } from 'vue-i18n'
 import type { FrontmatterFormApi } from '~/composables/useFrontmatterForm'
 import type { EntityRef, FieldValue } from '~/composables/useEntityFields'
 import { TITLE_KEY } from '#shared/entity-fields'
 
 const { frontmatter } = defineProps<{ frontmatter: FrontmatterFormApi }>()
+
+const { t } = useI18n()
 
 const {
   model, seeded, pending, error, errorStatus, errors, refresh,
@@ -44,8 +47,8 @@ function setNumber(key: string, raw: string | number | null) {
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-file-cog" class="size-4 text-muted" />
-        <span class="text-[13px] font-semibold tracking-tight text-highlighted">Frontmatter</span>
-        <span class="text-[11.5px] text-muted">Fields exposed for this page</span>
+        <span class="text-[13px] font-semibold tracking-tight text-highlighted">{{ t('editor.frontmatter.title') }}</span>
+        <span class="text-[11.5px] text-muted">{{ t('editor.frontmatter.subtitle') }}</span>
       </div>
     </template>
 
@@ -77,14 +80,14 @@ function setNumber(key: string, raw: string | number | null) {
       >
         <div class="mb-1 flex items-center gap-1.5">
           <label :for="fieldId(TITLE_KEY)" class="block text-[12px] font-medium text-toned">
-            Title <span class="text-error" aria-hidden="true">*</span>
+            {{ t('editor.frontmatter.titleField') }} <span class="text-error" aria-hidden="true">*</span>
           </label>
           <span
             v-for="peer in peersByField[TITLE_KEY] ?? []"
             :key="peer.clientId"
             class="inline-block size-2 rounded-full ring-2 ring-default"
             :style="{ backgroundColor: peer.color }"
-            :title="`${peer.name} is editing`"
+            :title="t('editor.frontmatter.peerEditing', { name: peer.name })"
           />
         </div>
         <UInput
@@ -109,7 +112,7 @@ function setNumber(key: string, raw: string | number | null) {
         class="text-[12.5px] italic text-muted sm:col-span-2"
         data-testid="frontmatter-empty"
       >
-        No additional frontmatter fields are exposed for this content type.
+        {{ t('editor.frontmatter.empty') }}
       </p>
 
       <div
@@ -132,7 +135,7 @@ function setNumber(key: string, raw: string | number | null) {
             :key="peer.clientId"
             class="inline-block size-2 rounded-full ring-2 ring-default"
             :style="{ backgroundColor: peer.color }"
-            :title="`${peer.name} is editing`"
+            :title="t('editor.frontmatter.peerEditing', { name: peer.name })"
           />
         </div>
 

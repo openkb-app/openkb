@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { BlockByline, ReviewStep } from '#shared/page-blocks'
 import type { StepState } from '~/utils/block-byline'
 import { blockCardView } from '~/utils/block-card'
@@ -45,9 +46,10 @@ const props = defineProps<{
   viewerUid?: number | null
 }>()
 
+const { t } = useI18n()
 const open = defineModel<boolean>('open', { default: false })
 
-const view = computed(() => (props.byline ? blockCardView(props.byline, props.enforced ?? null, props.viewerUid ?? null) : null))
+const view = computed(() => (props.byline ? blockCardView(t, props.byline, props.enforced ?? null, props.viewerUid ?? null) : null))
 
 const sources = computed(() => props.sources ?? [])
 
@@ -125,7 +127,7 @@ const SOURCE_CLASS: Record<Exclude<CiteState, 'ok'>, string> = {
          unlabelled dialog with the heading buried inside it. -->
     <UPopover
       v-model:open="open"
-      :content="{ side: 'bottom', align: 'end', sideOffset: 6, 'aria-label': 'About this block' }"
+      :content="{ side: 'bottom', align: 'end', sideOffset: 6, 'aria-label': t('page.blockCard.title') }"
       :ui="{ content: 'w-[22rem] max-w-[92vw] p-3' }"
     >
       <template #anchor>
@@ -135,7 +137,7 @@ const SOURCE_CLASS: Record<Exclude<CiteState, 'ok'>, string> = {
       <template #content>
         <div v-if="view || sources.length > 0" data-testid="block-card" :data-block-card-for="blockId" class="flex flex-col gap-2">
           <h2 class="text-[13px] font-semibold text-highlighted">
-            About this block
+            {{ t('page.blockCard.title') }}
           </h2>
 
           <!-- Everyone who touched it, named rather than ranked: the record is
@@ -145,7 +147,11 @@ const SOURCE_CLASS: Record<Exclude<CiteState, 'ok'>, string> = {
             class="text-[12.5px] text-muted"
             data-testid="block-card-contributors"
           >
-            Edited by <strong class="text-toned">{{ view?.contributors.join(', ') }}</strong>
+            <i18n-t keypath="page.blockCard.editedBy" scope="global">
+              <template #names>
+                <strong class="text-toned">{{ view?.contributors.join(', ') }}</strong>
+              </template>
+            </i18n-t>
           </p>
 
           <!-- Only steps with something to show: awaiting review, or signed
@@ -175,7 +181,7 @@ const SOURCE_CLASS: Record<Exclude<CiteState, 'ok'>, string> = {
                gathered in one place. -->
           <div v-if="sources.length > 0" class="flex flex-col gap-1.5 border-t border-default pt-2">
             <h3 class="text-[12px] font-semibold text-toned">
-              Sources
+              {{ t('page.blockCard.sources') }}
             </h3>
             <ul class="flex flex-col gap-1" data-testid="block-card-sources">
               <li v-for="source in sources" :key="source.n" class="flex items-start gap-2 text-[12.5px]">
@@ -190,9 +196,9 @@ const SOURCE_CLASS: Record<Exclude<CiteState, 'ok'>, string> = {
                     :to="source.path"
                     class="font-medium text-toned underline underline-offset-2 hover:text-highlighted"
                     :data-cite-state="source.state"
-                  >{{ source.title || `Source ${source.n}` }}</NuxtLink>
+                  >{{ source.title || t('page.blockCard.source', { n: source.n }) }}</NuxtLink>
                   <!-- Nothing resolved for this reader, so there is nowhere to send them. -->
-                  <span v-else class="font-medium text-toned" :data-cite-state="source.state">Source {{ source.n }}</span>
+                  <span v-else class="font-medium text-toned" :data-cite-state="source.state">{{ t('page.blockCard.source', { n: source.n }) }}</span>
                   <span v-if="source.state" class="text-muted">
                     — {{ CITE_STATE_GLYPH[source.state] }} {{ CITE_STATE_NOTE[source.state] }}
                   </span>
@@ -213,7 +219,7 @@ const SOURCE_CLASS: Record<Exclude<CiteState, 'ok'>, string> = {
               data-testid="block-card-history"
             >
               <UIcon name="i-lucide-history" class="size-3" aria-hidden="true" />
-              Page history
+              {{ t('page.blockCard.pageHistory') }}
             </NuxtLink>
           </div>
         </div>

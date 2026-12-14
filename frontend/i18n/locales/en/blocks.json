@@ -1,0 +1,20 @@
+{
+  "blocks": {
+    "menu": {
+      "turnInto": "Turn into",
+      "cut": "Cut",
+      "copy": "Copy",
+      "pasteBelow": "Paste below",
+      "duplicate": "Duplicate",
+      "insertBelow": "Insert below…",
+      "cite": "Cite a source",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "comment": "Comment",
+      "comments": "Comments ({count})",
+      "delete": "Delete",
+      "noBlock": "No block selected",
+      "noBlockDescription": "Put the cursor in a block to act on it."
+    }
+  }
+}

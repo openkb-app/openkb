@@ -1,3 +1,4 @@
+import type { ComposerTranslation } from 'vue-i18n'
 import type { KbSpaceReadAccess } from '#shared/utils/kb-spaces'
 
 /**
@@ -19,38 +20,44 @@ export interface PolicyFlag {
 }
 
 /** Read access — who may read a space. Members only is the default for a new one. */
-export const READ_ACCESS_OPTIONS: PolicyChoice<KbSpaceReadAccess>[] = [
-  {
-    value: 'members_only',
-    label: 'Members only',
-    icon: 'i-lucide-lock',
-    hint: 'Only the roster — managers, members and viewers — can find and read this space.',
-  },
-  {
-    value: 'all_users',
-    label: 'All users',
-    icon: 'i-lucide-building',
-    hint: 'Everyone signed in can read this space. Managers and members still write.',
-  },
-]
+export function readAccessChoices(t: ComposerTranslation): PolicyChoice<KbSpaceReadAccess>[] {
+  return [
+    {
+      value: 'members_only',
+      label: t('session.spacePolicy.membersOnly'),
+      icon: 'i-lucide-lock',
+      hint: t('session.spacePolicy.membersOnlyHint'),
+    },
+    {
+      value: 'all_users',
+      label: t('session.spacePolicy.allUsers'),
+      icon: 'i-lucide-building',
+      hint: t('session.spacePolicy.allUsersHint'),
+    },
+  ]
+}
 
 /** Editing workflow — whether publishing waits for a review. On is the default. */
-export const MODERATION_FLAG: PolicyFlag = {
-  label: 'Review before publishing',
-  hint: {
-    on: 'Publishing waits until a second pair of eyes has signed the changed blocks off.',
-    off: 'Anyone on the roster publishes, whenever they are ready. Saving is a draft either way.',
-  },
+export function moderationPolicyFlag(t: ComposerTranslation): PolicyFlag {
+  return {
+    label: t('session.spacePolicy.moderation'),
+    hint: {
+      on: t('session.spacePolicy.moderationOn'),
+      off: t('session.spacePolicy.moderationOff'),
+    },
+  }
 }
 
 /**
  * Agent review — whether a block an agent wrote waits for a human sign-off.
  * On is the default, and it holds in a wiki space too.
  */
-export const AGENT_REVIEW_FLAG: PolicyFlag = {
-  label: 'Agent edits need a human sign-off',
-  hint: {
-    on: 'A block an agent wrote waits for a person to sign it off before the page can be published.',
-    off: 'Agent-written blocks publish like human edits. Whatever review this space runs still applies to them.',
-  },
+export function agentReviewPolicyFlag(t: ComposerTranslation): PolicyFlag {
+  return {
+    label: t('session.spacePolicy.agentReview'),
+    hint: {
+      on: t('session.spacePolicy.agentReviewOn'),
+      off: t('session.spacePolicy.agentReviewOff'),
+    },
+  }
 }

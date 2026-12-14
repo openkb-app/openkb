@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
 import type { CommentThreadView, ReviewQueueRow, UnidentifiedRow } from '../review-model'
 import type { CommentDraft, ShownThreads } from '../comment-marks'
 import type { AssigneeCandidate } from '../comment-assignee'
@@ -38,6 +39,8 @@ const emit = defineEmits<{
   'assign-comment': [{ blockId: string, threadId: string, assignee: CommentAssignee | null }]
 }>()
 
+const { t } = useI18n()
+
 /** From `md` the sheet is a side panel, not the screen — no overlay, no trap. */
 const isDesktop = useMediaQuery('(min-width: 768px)')
 
@@ -63,8 +66,8 @@ function jumpToBlock(blockId: string) {
   <USlideover
     v-model:open="open"
     side="right"
-    title="Review"
-    description="Where this page stands, and what has been said about it"
+    :title="t('review.drawer.title')"
+    :description="t('review.drawer.description')"
     :modal="!isDesktop"
     :overlay="!isDesktop"
     :ui="{ content: 'w-full sm:w-[420px] sm:max-w-[92vw]' }"

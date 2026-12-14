@@ -3,6 +3,7 @@ import { NodeViewContent, NodeViewWrapper } from '@tiptap/vue-3'
 import type { NodeViewProps } from '@tiptap/vue-3'
 import { useElementVisibility } from '@vueuse/core'
 import { computed, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ComponentDateField from './ComponentDateField.vue'
 import ComponentSettingsMenu from './ComponentSettingsMenu.vue'
 import ComponentUserRefsField from './ComponentUserRefsField.vue'
@@ -25,6 +26,7 @@ const component = comarkVueComponents[declaration.tag]
 const editorPart = comarkEditorParts[declaration.tag]
 const settingsMenu = editorPart?.settingsMenu ?? ComponentSettingsMenu
 const componentLabel = labelOfComarkComponent(declaration)
+const { t } = useI18n()
 const menuProps = Object.fromEntries(Object.entries(declaration.props).filter(([name]) => !declaration.propsEditedInPlace.includes(name)))
 const hasSettingsMenu = Object.keys(menuProps).length > 0
 // `none` keeps a body nested in this one from showing this hint.
@@ -70,9 +72,15 @@ function controlOfField(name: string): 'enum' | 'boolean' | 'date' | 'user-refs'
   return 'text'
 }
 
+/** Each in-place field's accessible name and placeholder, resolved once: the view re-renders as the body is typed in. */
+const fieldTexts = computed(() => Object.fromEntries(declaration.propsEditedInPlace.map(name => [name, {
+  label: t('comark.field.label', { component: componentLabel, name }),
+  placeholder: t('comark.field.placeholder', { component: componentLabel, name }),
+}])))
+
 /** The accessible name of a prop's field. */
 function labelOfField(name: string): string {
-  return `${componentLabel} ${name}`
+  return fieldTexts.value[name]!.label
 }
 
 /**
@@ -192,12 +200,12 @@ const inViewport = useElementVisibility(wrapper)
         <span
           v-else-if="declaration.props[name]!.kind === 'number'"
           class="inline-grid w-full align-top after:invisible after:whitespace-pre after:content-[attr(data-value)] after:[grid-area:1/1]"
-          :data-value="String(componentProps[name] ?? '') || `${componentLabel} ${name}…`"
+          :data-value="String(componentProps[name] ?? '') || fieldTexts[name]!.placeholder"
         >
           <input
             :value="componentProps[name] ?? ''"
             type="number"
-            :placeholder="`${componentLabel} ${name}…`"
+            :placeholder="fieldTexts[name]!.placeholder"
             :aria-label="labelOfField(name)"
             :data-okb-field="name"
             contenteditable="false"
@@ -210,12 +218,12 @@ const inViewport = useElementVisibility(wrapper)
         <span
           v-else
           class="inline-grid w-full align-top after:invisible after:whitespace-pre-wrap after:break-words after:content-[attr(data-value)] after:[grid-area:1/1]"
-          :data-value="`${String(componentProps[name] ?? '') || `${componentLabel} ${name}…`} `"
+          :data-value="`${String(componentProps[name] ?? '') || fieldTexts[name]!.placeholder} `"
         >
           <textarea
             :value="String(componentProps[name] ?? '')"
             rows="1"
-            :placeholder="`${componentLabel} ${name}…`"
+            :placeholder="fieldTexts[name]!.placeholder"
             :aria-label="labelOfField(name)"
             :data-okb-field="name"
             contenteditable="false"

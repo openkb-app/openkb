@@ -3,12 +3,14 @@ import { describe, it, expect } from 'vitest'
 import { createApp, h } from 'vue'
 import ChatSearchedFor from './ChatSearchedFor.vue'
 import type { ToolSearch } from '~/utils/chat-answer'
+import { createTestI18n } from '~~/test/i18n'
 
 /** The component in a bare Vue app, with the icon stubbed. */
 function mount(searches: ToolSearch[]): HTMLElement {
   const root = document.createElement('div')
   document.body.appendChild(root)
   const app = createApp({ render: () => h(ChatSearchedFor, { searches }) })
+  app.use(createTestI18n())
   app.component('UIcon', { props: ['name'], render: () => h('span') })
   app.mount(root)
   return root

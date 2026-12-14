@@ -3,12 +3,16 @@
  * The chat panel, loaded on first use. A failed load says so, with a reload to
  * fetch the chat again and a way to close it.
  */
+import { useI18n } from 'vue-i18n'
+
 const emit = defineEmits<{ close: [] }>()
 
-const failedActions = [
-  { label: 'Reload', onClick: () => reloadNuxtApp({ force: true }) },
-  { label: 'Close', color: 'neutral' as const, variant: 'outline' as const, onClick: () => emit('close') },
-]
+const { t } = useI18n()
+
+const failedActions = computed(() => [
+  { label: t('chat.load.reload'), onClick: () => reloadNuxtApp({ force: true }) },
+  { label: t('chat.load.close'), color: 'neutral' as const, variant: 'outline' as const, onClick: () => emit('close') },
+])
 </script>
 
 <template>
@@ -24,8 +28,8 @@ const failedActions = [
           color="error"
           variant="subtle"
           icon="i-lucide-triangle-alert"
-          title="The chat could not load"
-          description="Check the connection, then reload the page."
+          :title="t('chat.load.failedTitle')"
+          :description="t('chat.load.failedDescription')"
           :actions="failedActions"
         />
       </div>

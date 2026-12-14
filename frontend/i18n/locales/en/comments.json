@@ -1,0 +1,70 @@
+{
+  "comments": {
+    "margin": {
+      "openOne": "Open the conversation on this block",
+      "openMany": "Open the {count} conversations on this block",
+      "start": "Start a conversation on this block"
+    },
+    "assignee": {
+      "chipAction": "Assigned to {name} — change",
+      "chipTitle": "Assigned to {name}"
+    },
+    "assigneePicker": {
+      "present": "In the page now",
+      "offline": "Offline",
+      "here": "In the page",
+      "space": "Space editors",
+      "agents": "Agents here",
+      "myAgents": "My agents",
+      "unassign": "Unassign",
+      "nobody": "Nobody",
+      "listLabel": "People and agents to assign",
+      "search": "Search people and agents…",
+      "empty": "Nobody to assign here."
+    },
+    "threads": {
+      "empty": {
+        "mine": "Nothing is assigned to you.",
+        "agents": "Nothing is assigned to your agents.",
+        "all": "No open comments."
+      },
+      "filter": {
+        "mine": "Assigned to me",
+        "agents": "Assigned to my agents",
+        "all": "All",
+        "label": "Filter comments"
+      },
+      "heading": "Comments",
+      "nobody": "Nobody",
+      "someone": "Someone",
+      "emptyBlock": "Empty block",
+      "myAgent": "Assigned to your agent {agent}",
+      "assignedBy": "{who} assigned this to {assignee}",
+      "unassignedBy": "{who} unassigned this",
+      "draft": {
+        "on": "On “{quote}”",
+        "placeholder": "Leave a note for the other editors — {'@'} to mention somebody…",
+        "label": "Comment",
+        "post": "Comment"
+      },
+      "assignee": "Assignee: {name}",
+      "thread": {
+        "jump": "Go to the block commented on: {subject}",
+        "assign": "Assign this comment to somebody",
+        "resolve": "Resolve this comment",
+        "working": "{name} is working on this",
+        "assignedToYou": "Assigned to you",
+        "markDone": "Mark as done"
+      },
+      "reply": {
+        "placeholder": "Reply — {'@'} to hand the thread on…",
+        "label": "Reply to the comment on {subject}",
+        "post": "Reply"
+      },
+      "resolved": {
+        "toggle": "Resolved ({count})",
+        "reopen": "Reopen"
+      }
+    }
+  }
+}

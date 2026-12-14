@@ -9,6 +9,7 @@ import type { PageBlock, ReviewStep } from '#shared/page-blocks'
 import {
   approvalStanding,
   blockMenuItems,
+  blockMenuLabels,
   hasReviewStanding,
   tableTargets,
   turnIntoTargets,
@@ -19,6 +20,10 @@ import {
 } from './block-menu'
 import { tableOpItems } from './menu-items'
 import { topLevelBlockPos } from './review-marks'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
+const LABELS = blockMenuLabels(t)
 
 const BOTH_STEPS: readonly ReviewStep[] = ['agent', 'peer']
 
@@ -39,7 +44,7 @@ const FOUR_EYES = 'This block needs a second pair of eyes: its only contributor 
 
 describe('turnIntoTargets', () => {
   it('offers every other shape to a paragraph', () => {
-    expect(labels(turnIntoTargets({ pos: 4, type: 'paragraph' }))).toEqual([
+    expect(labels(turnIntoTargets({ pos: 4, type: 'paragraph' }, LABELS))).toEqual([
       'Heading 1', 'Heading 2', 'Heading 3',
       'Bullet list', 'Ordered list', 'Task list',
       'Quote', 'Code block',
@@ -47,7 +52,7 @@ describe('turnIntoTargets', () => {
   })
 
   it('offers a heading the other levels but not its own', () => {
-    const offered = labels(turnIntoTargets({ pos: 0, type: 'heading', level: 2 }))
+    const offered = labels(turnIntoTargets({ pos: 0, type: 'heading', level: 2 }, LABELS))
     expect(offered).toContain('Heading 1')
     expect(offered).toContain('Heading 3')
     expect(offered).not.toContain('Heading 2')
@@ -55,7 +60,7 @@ describe('turnIntoTargets', () => {
   })
 
   it('offers a list the other list kinds but not its own', () => {
-    const offered = labels(turnIntoTargets({ pos: 0, type: 'bulletList' }))
+    const offered = labels(turnIntoTargets({ pos: 0, type: 'bulletList' }, LABELS))
     expect(offered).not.toContain('Bullet list')
     expect(offered).toContain('Ordered list')
     expect(offered).toContain('Task list')
@@ -65,13 +70,13 @@ describe('turnIntoTargets', () => {
   // whole offer — which of them the schema allows is `editor.can()`'s answer,
   // applied downstream, not this list's.
   it('offers the whole catalogue to a block that is not in it', () => {
-    expect(turnIntoTargets({ pos: 0, type: 'table' })).toHaveLength(9)
+    expect(turnIntoTargets({ pos: 0, type: 'table' }, LABELS)).toHaveLength(9)
   })
 
   // One handler, addressed by position: the upstream heading/list handlers act
   // on the selection, and the menu opens with the block node-selected.
   it('routes every target through the pos-addressed turnInto handler', () => {
-    const targets = turnIntoTargets({ pos: 12, type: 'paragraph' })
+    const targets = turnIntoTargets({ pos: 12, type: 'paragraph' }, LABELS)
     for (const target of targets) {
       expect(target.kind).toBe('turnInto')
       expect(target.pos).toBe(12)
@@ -100,27 +105,27 @@ describe('approvalStanding', () => {
   // Drupal skips a sign-off on a block that is not pending, so one on
   // with neither a flag nor a sign-off would write nothing.
   it('hasReviewStanding is false for a block with neither a flag nor a sign-off', () => {
-    const standing = approvalStanding(undefined, BOTH_STEPS, ADA)
+    const standing = approvalStanding(LABELS.review, undefined, BOTH_STEPS, ADA)
     expect(standing).toMatchObject({ state: 'none', refusal: null })
     expect(hasReviewStanding(standing)).toBe(false)
   })
 
   it('hasReviewStanding is true for a pending enforced step and for a recorded sign-off', () => {
-    expect(hasReviewStanding(approvalStanding(pendingPeer([3]), BOTH_STEPS, ADA))).toBe(true)
+    expect(hasReviewStanding(approvalStanding(LABELS.review, pendingPeer([3]), BOTH_STEPS, ADA))).toBe(true)
     const signed: PageBlock = { contributors: [], 'review:peer': { uid: 9, at: 1, vid: 2 } }
-    expect(hasReviewStanding(approvalStanding(signed, BOTH_STEPS, ADA))).toBe(true)
+    expect(hasReviewStanding(approvalStanding(LABELS.review, signed, BOTH_STEPS, ADA))).toBe(true)
   })
 
   // A wiki space enforces no peer step, so the flag every edit stamps leaves
   // nothing to act on.
   it('hasReviewStanding is false for a flag the space does not enforce', () => {
-    expect(hasReviewStanding(approvalStanding(pendingPeer([3]), ['agent'], GRACE))).toBe(false)
+    expect(hasReviewStanding(approvalStanding(LABELS.review, pendingPeer([3]), ['agent'], GRACE))).toBe(false)
   })
 
   it('names the reviewer on a signed-off block, and offers nothing more', () => {
     const block: PageBlock = { contributors: [], 'review:peer': { uid: 9, at: 1, vid: 2 } }
     const names = { users: { 9: 'Grace' }, agents: {} }
-    expect(approvalStanding(block, BOTH_STEPS, ADA, names)).toMatchObject({
+    expect(approvalStanding(LABELS.review, block, BOTH_STEPS, ADA, names)).toMatchObject({
       state: 'reviewed',
       label: 'Reviewed by Grace',
       refusal: null,
@@ -128,7 +133,7 @@ describe('approvalStanding', () => {
   })
 
   it('refuses the sole author of the change', () => {
-    expect(approvalStanding(pendingPeer([3]), BOTH_STEPS, ADA)).toMatchObject({
+    expect(approvalStanding(LABELS.review, pendingPeer([3]), BOTH_STEPS, ADA)).toMatchObject({
       state: 'awaiting',
       refusal: FOUR_EYES,
     })
@@ -139,40 +144,40 @@ describe('approvalStanding', () => {
   it('offers the item on a mirrored estimate, by the same rule', () => {
     const estimate: PageBlock = { ...pendingPeer([3]), 'pending:peer': { by: [3], ok: [], estimated: true } }
 
-    expect(approvalStanding(estimate, BOTH_STEPS, GRACE)).toMatchObject({
+    expect(approvalStanding(LABELS.review, estimate, BOTH_STEPS, GRACE)).toMatchObject({
       state: 'awaiting',
       label: 'Mark reviewed',
       refusal: null,
     })
-    expect(approvalStanding(estimate, BOTH_STEPS, ADA)).toMatchObject({ refusal: FOUR_EYES })
+    expect(approvalStanding(LABELS.review, estimate, BOTH_STEPS, ADA)).toMatchObject({ refusal: FOUR_EYES })
   })
 
   it('lets a co-author sign off work somebody else also wrote', () => {
-    expect(approvalStanding(pendingPeer([3, 7]), BOTH_STEPS, ADA)).toMatchObject({
+    expect(approvalStanding(LABELS.review, pendingPeer([3, 7]), BOTH_STEPS, ADA)).toMatchObject({
       state: 'awaiting',
       refusal: null,
     })
   })
 
   it('lets an account who wrote none of it sign off', () => {
-    expect(approvalStanding(pendingPeer([3]), BOTH_STEPS, GRACE)).toMatchObject({ refusal: null })
+    expect(approvalStanding(LABELS.review, pendingPeer([3]), BOTH_STEPS, GRACE)).toMatchObject({ refusal: null })
   })
 
   // The state stampSession() produces for a change no server could attribute:
   // it names no author to exclude, so anybody may sign it off (ADR 0004).
   it('lets anybody sign off an episode naming nobody', () => {
-    expect(approvalStanding(pendingPeer([]), BOTH_STEPS, ADA)).toMatchObject({ refusal: null })
+    expect(approvalStanding(LABELS.review, pendingPeer([]), BOTH_STEPS, ADA)).toMatchObject({ refusal: null })
   })
 
   it('refuses a session with no account behind it', () => {
-    expect(approvalStanding(pendingPeer([7]), BOTH_STEPS, NOBODY)).toMatchObject({ refusal: FOUR_EYES })
+    expect(approvalStanding(LABELS.review, pendingPeer([7]), BOTH_STEPS, NOBODY)).toMatchObject({ refusal: FOUR_EYES })
   })
 
   // The agent step asks for a human, not for a second one — so the writer of
   // the block clears it themselves.
   it('lets any account clear the agent step, its own writer included', () => {
     const block: PageBlock = { contributors: [], 'pending:agent': { by: [3], ok: [] } }
-    expect(approvalStanding(block, BOTH_STEPS, ADA)).toMatchObject({
+    expect(approvalStanding(LABELS.review, block, BOTH_STEPS, ADA)).toMatchObject({
       label: 'Sign off the agent write',
       refusal: null,
     })
@@ -181,13 +186,13 @@ describe('approvalStanding', () => {
   // Same filter the gutter marks and the drawer queue apply: a step the space
   // does not enforce holds nothing up, so it must not read as a blocker here.
   it('ignores a pending step the space does not enforce', () => {
-    expect(approvalStanding(pendingPeer([3]), ['agent'], ADA)).toMatchObject({ state: 'none' })
+    expect(approvalStanding(LABELS.review, pendingPeer([3]), ['agent'], ADA)).toMatchObject({ state: 'none' })
   })
 
   // ADR 0002: an account that may moderate clears its own writing too. The
   // review is still recorded, never skipped.
   it('lets a moderator sign off their own writing', () => {
-    expect(approvalStanding(pendingPeer([3]), BOTH_STEPS, MODERATOR)).toMatchObject({
+    expect(approvalStanding(LABELS.review, pendingPeer([3]), BOTH_STEPS, MODERATOR)).toMatchObject({
       state: 'awaiting',
       refusal: null,
     })
@@ -195,7 +200,7 @@ describe('approvalStanding', () => {
 
   // The exception is about the account, not about the session existing.
   it('does not let an admin flag stand in for an account', () => {
-    expect(approvalStanding(pendingPeer([3]), BOTH_STEPS, { uid: null, isAdmin: true }))
+    expect(approvalStanding(LABELS.review, pendingPeer([3]), BOTH_STEPS, { uid: null, isAdmin: true }))
       .toMatchObject({ refusal: FOUR_EYES })
   })
 
@@ -203,8 +208,8 @@ describe('approvalStanding', () => {
   // names, and refuses a peer one on a block owing the agent step.
   it('names the step the block is pending on', () => {
     const agentWrite: PageBlock = { contributors: [], 'pending:agent': { by: [3], ok: [] } }
-    expect(approvalStanding(agentWrite, ['agent'], ADA).step).toBe('agent')
-    expect(approvalStanding(pendingPeer([3]), BOTH_STEPS, ADA).step).toBe('peer')
+    expect(approvalStanding(LABELS.review, agentWrite, ['agent'], ADA).step).toBe('agent')
+    expect(approvalStanding(LABELS.review, pendingPeer([3]), BOTH_STEPS, ADA).step).toBe('peer')
   })
 
   // One sign-off clears one step, and it is the one the margin's leading pill
@@ -215,7 +220,7 @@ describe('approvalStanding', () => {
       'pending:peer': { by: [3], ok: [] },
       'pending:agent': { by: [3], ok: [] },
     }
-    expect(approvalStanding(both, ['peer', 'agent'], ADA)).toMatchObject({
+    expect(approvalStanding(LABELS.review, both, ['peer', 'agent'], ADA)).toMatchObject({
       step: 'agent',
       label: 'Sign off the agent write',
     })
@@ -223,14 +228,14 @@ describe('approvalStanding', () => {
 
   it('names no step where there is nothing pending to sign off', () => {
     const signed: PageBlock = { contributors: [], 'review:peer': { uid: 9, at: 1, vid: 2 } }
-    expect(approvalStanding(signed, BOTH_STEPS, ADA).step).toBeUndefined()
-    expect(approvalStanding(undefined, BOTH_STEPS, ADA).step).toBeUndefined()
+    expect(approvalStanding(LABELS.review, signed, BOTH_STEPS, ADA).step).toBeUndefined()
+    expect(approvalStanding(LABELS.review, undefined, BOTH_STEPS, ADA).step).toBeUndefined()
   })
 })
 
 describe('tableTargets', () => {
   it('offers the whole-table operations on a table block', () => {
-    const targets = tableTargets({ pos: 8, type: 'table' })
+    const targets = tableTargets({ pos: 8, type: 'table' }, LABELS)
     expect(labels(targets)).toEqual(['Add row below', 'Add column right'])
     // The block menu's own Delete already removes the table.
     expect(labels(targets)).not.toContain('Delete table')
@@ -241,20 +246,20 @@ describe('tableTargets', () => {
   })
 
   it('names the TipTap command each item runs', () => {
-    expect(tableTargets({ pos: 0, type: 'table' }).map(item => item.op))
+    expect(tableTargets({ pos: 0, type: 'table' }, LABELS).map(item => item.op))
       .toEqual(['addRowAfter', 'addColumnAfter'])
   })
 
   it('takes label and icon from the one table list, so the surfaces cannot drift', () => {
-    for (const target of tableTargets({ pos: 0, type: 'table' })) {
-      const source = tableOpItems.find(item => item.op === target.op)
+    for (const target of tableTargets({ pos: 0, type: 'table' }, LABELS)) {
+      const source = tableOpItems(t).find(item => item.op === target.op)
       expect({ label: target.label, icon: target.icon })
         .toEqual({ label: source!.label, icon: source!.icon })
     }
   })
 
   it('offers nothing on any other block', () => {
-    expect(tableTargets({ pos: 0, type: 'paragraph' })).toEqual([])
+    expect(tableTargets({ pos: 0, type: 'paragraph' }, LABELS)).toEqual([])
   })
 })
 
@@ -272,7 +277,7 @@ describe('blockMenuItems', () => {
   }
 
   it('addresses every command item at the block the menu is open on', () => {
-    const commands = blockMenuItems(state, actions).flat().filter(item => 'kind' in item) as BlockCommandItem[]
+    const commands = blockMenuItems(state, actions, LABELS).flat().filter(item => 'kind' in item) as BlockCommandItem[]
     expect(commands.map(item => item.kind)).toEqual([
       'duplicate', 'moveUp', 'moveDown', 'delete',
     ])
@@ -281,20 +286,20 @@ describe('blockMenuItems', () => {
 
   it('gives a table block its own group, and no other block one', () => {
     const table = { ...state, block: { pos: 8, type: 'table' } }
-    const groups = blockMenuItems(table, actions)
+    const groups = blockMenuItems(table, actions, LABELS)
     expect(groups.find(group => labels(group).includes('Add row below'))).toBeTruthy()
-    expect(labels(blockMenuItems(state, actions).flat())).not.toContain('Add row below')
+    expect(labels(blockMenuItems(state, actions, LABELS).flat())).not.toContain('Add row below')
   })
 
   it('offers a citation on every block', () => {
-    const item = itemNamed(blockMenuItems(state, actions), 'Cite a source') as BlockActionItem
+    const item = itemNamed(blockMenuItems(state, actions, LABELS), 'Cite a source') as BlockActionItem
     item.onSelect()
     expect(actions.cite).toHaveBeenCalled()
   })
 
   it('hangs the turn-into offer off one submenu', () => {
-    const turnInto = itemNamed(blockMenuItems(state, actions), 'Turn into') as BlockSubmenuItem
-    expect(labels(turnInto.children)).toEqual(labels(turnIntoTargets(state.block)))
+    const turnInto = itemNamed(blockMenuItems(state, actions, LABELS), 'Turn into') as BlockSubmenuItem
+    expect(labels(turnInto.children)).toEqual(labels(turnIntoTargets(state.block, LABELS)))
   })
 
   // The reason goes wherever the control is off, this menu included.
@@ -303,7 +308,7 @@ describe('blockMenuItems', () => {
       contributors: [{ uid: 3, agent: null, lastEdit: 1 }],
       'pending:peer': { by: [3], ok: [] },
     }
-    const item = itemNamed(blockMenuItems({ ...state, meta }, actions), 'Mark reviewed') as BlockActionItem
+    const item = itemNamed(blockMenuItems({ ...state, meta }, actions, LABELS), 'Mark reviewed') as BlockActionItem
     expect(item.disabled).toBe(true)
     expect(item.description).toBe(FOUR_EYES)
   })
@@ -313,26 +318,26 @@ describe('blockMenuItems', () => {
       contributors: [{ uid: 3, agent: null, lastEdit: 1 }],
       'pending:peer': { by: [3], ok: [] },
     }
-    const menu = blockMenuItems({ ...state, meta, reviewer: { uid: 3, isAdmin: true } }, actions)
+    const menu = blockMenuItems({ ...state, meta, reviewer: { uid: 3, isAdmin: true } }, actions, LABELS)
     const item = itemNamed(menu, 'Mark reviewed') as BlockActionItem
     expect(item.disabled).toBe(false)
     expect(item.description).toBeUndefined()
   })
 
   it('blockMenuItems omits the review item when the block has no review standing', () => {
-    const shown = labels(blockMenuItems(state, actions).flat())
+    const shown = labels(blockMenuItems(state, actions, LABELS).flat())
     expect(shown).not.toContain('Mark reviewed')
     // The comment item is not review chrome: any block can be talked about.
     expect(shown).toContain('Comment')
   })
 
   it('counts the open threads into the comment item', () => {
-    expect(itemNamed(blockMenuItems(state, actions), 'Comment')).toBeTruthy()
-    expect(itemNamed(blockMenuItems({ ...state, openThreads: 2 }, actions), 'Comments (2)')).toBeTruthy()
+    expect(itemNamed(blockMenuItems(state, actions, LABELS), 'Comment')).toBeTruthy()
+    expect(itemNamed(blockMenuItems({ ...state, openThreads: 2 }, actions, LABELS), 'Comments (2)')).toBeTruthy()
   })
 
   it('runs the session action the item was built with', () => {
-    const item = itemNamed(blockMenuItems(state, actions), 'Copy') as BlockActionItem
+    const item = itemNamed(blockMenuItems(state, actions, LABELS), 'Copy') as BlockActionItem
     item.onSelect()
     expect(actions.copy).toHaveBeenCalled()
   })
@@ -341,7 +346,7 @@ describe('blockMenuItems', () => {
   // and a paste has to parse markdown back into nodes, so none of the three
   // can be a `kind` the synchronous editor handlers execute.
   it('keeps the clipboard trio together, each on its own action', () => {
-    const groups = blockMenuItems(state, actions)
+    const groups = blockMenuItems(state, actions, LABELS)
     const clipboard = groups.find(group => labels(group).includes('Cut'))!
     expect(labels(clipboard)).toEqual(['Cut', 'Copy', 'Paste below'])
     for (const [label, action] of [['Cut', actions.cut], ['Paste below', actions.paste]] as const) {
@@ -354,7 +359,7 @@ describe('blockMenuItems', () => {
   // the suggestion plugin never goes active off that — the session types it
   // into a focused editor instead, once the menu is out of the way.
   it('runs Insert below through the session rather than an editor handler', () => {
-    const item = itemNamed(blockMenuItems(state, actions), 'Insert below…') as BlockActionItem
+    const item = itemNamed(blockMenuItems(state, actions, LABELS), 'Insert below…') as BlockActionItem
     expect('kind' in item).toBe(false)
     item.onSelect()
     expect(actions.insertBelow).toHaveBeenCalled()
@@ -363,7 +368,7 @@ describe('blockMenuItems', () => {
   // Delete sits alone in the last group, where a mis-click is least likely to
   // land on it.
   it('keeps Delete on its own at the end', () => {
-    const groups = blockMenuItems(state, actions)
+    const groups = blockMenuItems(state, actions, LABELS)
     expect(labels(groups.at(-1)!)).toEqual(['Delete'])
   })
 })
@@ -403,7 +408,7 @@ describe('the block menu over a collab session', () => {
     }, {
       cut: vi.fn(), copy: vi.fn(), paste: vi.fn(),
       insertBelow: vi.fn(), cite: vi.fn(), review: vi.fn(), comment: vi.fn(),
-    })) as BlockMenuItem[][]
+    }, LABELS)) as BlockMenuItem[][]
     ;(itemNamed(groups, 'Delete') as BlockActionItem).onSelect()
     expect(texts(editor)).toEqual(['peer', 'one', 'three'])
   })

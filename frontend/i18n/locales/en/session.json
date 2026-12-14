@@ -1,0 +1,78 @@
+{
+  "session": {
+    "save": {
+      "savedTitle": "Saved as draft",
+      "savedDescription": "\"{title}\" is in the page's history; Publish puts it on the live page."
+    },
+    "load": {
+      "failed": "The page could not be loaded. Reload to try again."
+    },
+    "blockMenu": {
+      "copied": "Block copied",
+      "cut": "Block cut",
+      "nothingToPaste": "Nothing to paste",
+      "offClipboard": "Kept for Paste below — this page cannot reach the system clipboard."
+    },
+    "review": {
+      "signOffNotSent": "Sign-off not sent",
+      "signOffNotSentDescription": "It goes out over the live session, which is not connected right now."
+    },
+    "comments": {
+      "notSignedIn": "Not signed in",
+      "notSignedInDescription": "Comments are recorded against your account.",
+      "nothingToCommentOn": "Nothing to comment on here",
+      "nothingToCommentOnDescription": "Lists, tables and quotes carry no block id yet — put the cursor in a paragraph or heading."
+    },
+    "moderation": {
+      "tryAgain": "Please try again.",
+      "onHold": "Publishing is on hold",
+      "waitingForReview": "One change is still waiting for review | {count} changes are still waiting for review",
+      "waitingForReviewDescription": "The page publishes once every change has been signed off.",
+      "publishFailed": "Publish failed",
+      "revertFailed": "Revert failed",
+      "published": "Published",
+      "publishedDescription": "The live page now shows these changes.",
+      "reverted": "Reverted to published",
+      "revertedDescription": "The draft was discarded; earlier revisions are kept in history."
+    },
+    "edit": {
+      "unavailable": "Editing unavailable",
+      "unavailableDescription": "The editing session could not be started. Please try again.",
+      "deletedRemotely": "Page deleted",
+      "deletedRemotelyDescription": "Someone deleted this page while you were editing it. Your unsaved changes were not kept."
+    },
+    "outline": {
+      "notMoved": "Page not moved",
+      "notMovedDescription": "The change could not be saved. The tree has been put back."
+    },
+    "byline": {
+      "awaitingPeer": "Awaiting review",
+      "awaitingAgent": "Agent edit awaiting a human",
+      "reviewedBy": "Reviewed by {name} on {date}",
+      "contributorSeparator": ", ",
+      "reviewTriggerBy": "Review and authorship of the block by {who}",
+      "reviewTrigger": "Review and authorship of this block",
+      "aboutTriggerBy": "About this block — edited by {who}",
+      "aboutTrigger": "About this block"
+    },
+    "card": {
+      "peerReview": "Peer review",
+      "agentReview": "Agent review",
+      "awaiting": "Awaiting sign-off — publishing waits for it",
+      "signedOff": "Signed off",
+      "signedOffBy": "Signed off by {name} on {date}"
+    },
+    "spacePolicy": {
+      "membersOnly": "Members only",
+      "membersOnlyHint": "Only the roster — managers, members and viewers — can find and read this space.",
+      "allUsers": "All users",
+      "allUsersHint": "Everyone signed in can read this space. Managers and members still write.",
+      "moderation": "Review before publishing",
+      "moderationOn": "Publishing waits until a second pair of eyes has signed the changed blocks off.",
+      "moderationOff": "Anyone on the roster publishes, whenever they are ready. Saving is a draft either way.",
+      "agentReview": "Agent edits need a human sign-off",
+      "agentReviewOn": "A block an agent wrote waits for a person to sign it off before the page can be published.",
+      "agentReviewOff": "Agent-written blocks publish like human edits. Whatever review this space runs still applies to them."
+    }
+  }
+}

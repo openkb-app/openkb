@@ -5,12 +5,15 @@
  * slideover below that.
  */
 import type { UIMessage } from 'ai'
+import { useI18n } from 'vue-i18n'
 import { backendUrl } from '#shared/utils/user'
 import { SCOPE_ALL, scopeLabel } from '#shared/utils/chat-scope'
 import type { Grounding } from '~/utils/chat-answer'
 import type { Receipt } from '~/utils/chat-receipt'
 
 const emit = defineEmits<{ close: [] }>()
+
+const { t, te } = useI18n()
 
 const { draft, closeChat, takeChatFocus, wide, chatEnlarged, toggleChatEnlarged } = useSidePane()
 
@@ -33,10 +36,10 @@ const turnError = computed(() => (needsAuth.value ? null : error.value))
 /** A turn is on its way: asked for, or arriving. */
 const busy = computed(() => status.value === 'streaming' || status.value === 'submitted')
 
-const suggestions = [
-  'Summarise the architecture overview',
-  'What changed in this space this week?',
-]
+const suggestions = computed(() => [
+  t('chat.panel.suggestionArchitecture'),
+  t('chat.panel.suggestionThisWeek'),
+])
 
 const { spaces } = useSpaces()
 
@@ -201,12 +204,12 @@ function loginHref(): string {
 /** How the finished answer stands, in one line to be heard. */
 const announcement = computed(() => {
   if (busy.value) return ''
-  if (turnError.value) return turnError.value
+  if (turnError.value) return te(turnError.value, 'en') ? t(turnError.value) : turnError.value
   const last = messages.value[messages.value.length - 1]
   if (!last || last.role !== 'assistant') return ''
   const receipt = shownReceiptFor(last)
-  if (receipt) return announceReceipt(receipt)
-  return announce(shownGroundingFor(last), sourceRowsFor(last).length, searchesFor(last).length)
+  if (receipt) return announceReceipt(t, receipt)
+  return announce(t, shownGroundingFor(last), sourceRowsFor(last).length, searchesFor(last).length)
 })
 
 const composer = useTemplateRef<HTMLElement>('composer')
@@ -410,7 +413,7 @@ const strayQuestion = computed(() => {
         variant="ghost"
         size="sm"
         data-test="chat-enlarge"
-        :aria-label="chatEnlarged ? 'Back to side bar' : 'Enlarge the chat'"
+        :aria-label="chatEnlarged ? t('chat.panel.backToSideBar') : t('chat.panel.enlarge')"
         class="shrink-0"
         @click="toggleChatEnlarged()"
       />
@@ -419,7 +422,7 @@ const strayQuestion = computed(() => {
         color="neutral"
         variant="ghost"
         size="sm"
-        aria-label="Close the chat"
+        :aria-label="t('chat.panel.close')"
         class="shrink-0"
         @click="endChat"
       />
@@ -435,14 +438,14 @@ const strayQuestion = computed(() => {
         color="warning"
         variant="soft"
         icon="i-lucide-lock"
-        title="Log in to chat"
+        :title="t('chat.panel.loginTitle')"
         class="m-3"
       >
         <template #description>
           <a :href="loginHref()" class="font-medium underline">
-            Open the Drupal login page
+            {{ t('chat.panel.loginLink') }}
           </a>
-          and come back to ask OpenKnowledgebase.
+          {{ t('chat.panel.loginAfterLink') }}
         </template>
       </UAlert>
 
@@ -462,11 +465,10 @@ const strayQuestion = computed(() => {
           <UIcon name="i-lucide-sparkles" class="size-5" />
         </span>
         <div class="text-sm font-semibold text-(--ui-text-highlighted)">
-          Ask anything across your spaces
+          {{ t('chat.panel.emptyTitle') }}
         </div>
         <div class="max-w-xs text-[12.5px] leading-relaxed text-(--ui-text-muted)">
-          Answers cite the pages they came from — and stay scoped to what you
-          can see.
+          {{ t('chat.panel.emptyDescription') }}
         </div>
       </div>
 
@@ -550,7 +552,7 @@ const strayQuestion = computed(() => {
           >
             <div class="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-(--ui-text-muted)">
               <UIcon name="i-lucide-link-2" class="size-3" />
-              Sources
+              {{ t('chat.panel.sources') }}
               <span class="ml-auto text-(--ui-text-dimmed)">{{ sourceRowsFor(message).length }}</span>
             </div>
             <NuxtLink
@@ -597,7 +599,7 @@ const strayQuestion = computed(() => {
       >
         <div class="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-(--ui-text-dimmed)">
           <UIcon name="i-lucide-wand-sparkles" class="size-3" />
-          Suggested
+          {{ t('chat.panel.suggested') }}
         </div>
         <div class="flex flex-wrap gap-1.5">
           <UButton

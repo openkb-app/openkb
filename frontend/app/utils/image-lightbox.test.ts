@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
+import { createTestI18n } from '~~/test/i18n'
 
 type LoadComplete = (event: { content: { element?: HTMLElement, width: number, height: number }, slide: { width: number, height: number, resize: () => void } }) => void
 
@@ -21,6 +22,7 @@ vi.mock('photoswipe', () => ({
 }))
 
 const { openLightbox } = await import('./image-lightbox')
+const { t } = createTestI18n().global
 
 /** A rendered body with an image link per `[alt, width, height]`. */
 function body(images: Array<[string, number, number]>): HTMLAnchorElement[] {
@@ -45,7 +47,7 @@ describe('openLightbox', () => {
   it('opens the clicked image in a gallery of the body\'s images, in order, at their natural size', async () => {
     const links = body([['first', 1600, 900], ['second', 800, 600]])
     body([['elsewhere', 10, 10]])
-    await openLightbox(links[1]!)
+    await openLightbox(t, links[1]!)
     const { options, element } = opened.at(-1)!
     expect(options.index).toBe(1)
     expect(options.dataSource.map(({ src, alt, width, height }) => ({ src, alt, width, height }))).toEqual([
@@ -58,7 +60,7 @@ describe('openLightbox', () => {
   it('measures only the opener, leaving an image not loaded yet to PhotoSwipe', async () => {
     const links = body([['shown', 1600, 900], ['below', 0, 0]])
     const probe = vi.spyOn(globalThis, 'Image')
-    await openLightbox(links[0]!)
+    await openLightbox(t, links[0]!)
     expect(probe).not.toHaveBeenCalled()
     const below = opened.at(-1)!.options.dataSource[1]!
     expect([below.width, below.height]).toEqual([undefined, undefined])
@@ -68,7 +70,7 @@ describe('openLightbox', () => {
     /** A loaded PhotoSwipe image of `width`×`height`, a slide, and the handler. */
     async function loaded(width: number, height: number, contentWidth = 0) {
       const links = body([['shown', 1600, 900], ['below', 0, 0]])
-      await openLightbox(links[0]!)
+      await openLightbox(t, links[0]!)
       const img = document.createElement('img')
       Object.defineProperties(img, { naturalWidth: { value: width }, naturalHeight: { value: height } })
       const content = { element: img as HTMLElement, width: contentWidth, height: contentWidth ? 300 : 0 }

@@ -6,7 +6,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { usedBlockIds } from './block-id-minter'
 import { widgetDrawnOncePerDecoration } from './widget-drawn-once'
-import { addressableBlocks, reviewPills, type AddressableBlock, type PillApproval, type ReviewLookup, type ReviewPill } from './review-model'
+import { addressableBlocks, reviewLabels, reviewPills, type AddressableBlock, type PillApproval, type ReviewLabels, type ReviewLookup, type ReviewPill } from './review-model'
 import { blockIdOf, ID_BEARING_TYPES, mintBlockId, type ReviewStep } from '#shared/page-blocks'
 
 /**
@@ -269,11 +269,13 @@ export interface ReviewDecorationOptions {
  * Projects the sidecar onto the document — a node decoration carrying the
  * state as classes, and a widget drawing one pill per step owed. Pure over its
  * arguments and the pills are built lazily, so the whole projection is
- * exercised without a view or a DOM.
+ * exercised without a view or a DOM. `labels` come resolved
+ * ({@link reviewLabels}).
  */
 export function reviewDecorations(
   doc: PMNode,
   lookup: ReviewLookup,
+  labels: ReviewLabels,
   { activePos = null, approve }: ReviewDecorationOptions = {},
 ): DecorationSet {
   const decorations: Decoration[] = []
@@ -285,7 +287,7 @@ export function reviewDecorations(
     decorations.push(Decoration.node(pos, pos + node.nodeSize, {
       class: `okb-review okb-review--${mark.state}${steps}`,
     }))
-    const pills = reviewPills(mark)
+    const pills = reviewPills(labels, mark)
     const inside = marksInside(node)
     const inHand = activePos === pos
     decorations.push(Decoration.widget(
@@ -397,12 +399,13 @@ export function editsInsideBlocks(tr: Transaction): boolean {
  */
 export function createReviewMarksPlugin(
   lookup: ReviewLookup,
+  labels: ReviewLabels,
   approve?: (pos: number, step: ReviewStep) => void,
 ): Plugin<DecorationSet> {
   return new Plugin<DecorationSet>({
     key: reviewMarksKey,
     state: {
-      init: (_config, state) => reviewDecorations(state.doc, lookup, {
+      init: (_config, state) => reviewDecorations(state.doc, lookup, labels, {
         activePos: topLevelBlockPos(state),
         approve,
       }),
@@ -419,7 +422,7 @@ export function createReviewMarksPlugin(
             return value.map(tr.mapping, tr.doc)
           }
         }
-        return reviewDecorations(newState.doc, lookup, { activePos, approve })
+        return reviewDecorations(newState.doc, lookup, labels, { activePos, approve })
       },
     },
     props: {
@@ -431,6 +434,8 @@ export function createReviewMarksPlugin(
 export interface ReviewMarksOptions {
   /** Reads a block's review standing out of the sidecar. */
   lookup: ReviewLookup
+  /** The pill texts, resolved once ({@link reviewLabels}). */
+  labels: ReviewLabels
   /** Asks Drupal to record the local actor's sign-off on a block's step. */
   approve: (blockId: string, step: ReviewStep) => void
 }
@@ -450,6 +455,7 @@ export const ReviewMarks = Extension.create<ReviewMarksOptions>({
   addOptions() {
     return {
       lookup: () => null,
+      labels: reviewLabels(key => key),
       approve: () => {},
     }
   },
@@ -479,7 +485,7 @@ export const ReviewMarks = Extension.create<ReviewMarksOptions>({
         .approveBlockAtCursor(step)
         .run()
     }
-    return [createReviewMarksPlugin(this.options.lookup, approveAt), createActiveBlockPlugin()]
+    return [createReviewMarksPlugin(this.options.lookup, this.options.labels, approveAt), createActiveBlockPlugin()]
   },
 
   addCommands() {

@@ -8,7 +8,9 @@ import { rowLink, rowExcerptParts, excerptParts, subSections, sectionLabel, sect
 import type { TitleSuggestion } from '~/composables/useTitleSuggest'
 import { fieldOptions, optionLabel, type FrontmatterReferenceTarget } from '../editor/frontmatter-model'
 import type { EntityRef } from '~/composables/useEntityFields'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const {
@@ -115,7 +117,7 @@ function onEnter() {
 // The types a page can be, from the same exposure contract the frontmatter
 // form renders from, so the chip offers what a page can actually hold.
 const { data: schema } = await useOpenkbSchema()
-const typeOptions = computed(() => fieldOptions(schema.value, 'type'))
+const typeOptions = computed(() => fieldOptions(t, schema.value, 'type'))
 
 // Every space the session may read — the chrome's own list, under its key, so
 // the chip costs no request of its own.
@@ -142,32 +144,32 @@ const filterChips = computed<FilterChip[]>(() => [
   {
     key: 'space',
     icon: 'i-lucide-folder',
-    label: 'Space',
-    any: { chip: 'all', clear: 'All spaces' },
+    label: t('search.filter.space.label'),
+    any: { chip: t('search.filter.space.any'), clear: t('search.filter.space.clear') },
     picked: routeSpace.value,
     options: spaces.value.map(space => ({ value: space.slug, label: space.name })),
   },
   {
     key: 'author',
     icon: 'i-lucide-user',
-    label: 'Author',
-    any: { chip: 'anyone', clear: 'Anyone' },
+    label: t('search.filter.author.label'),
+    any: { chip: t('search.filter.author.any'), clear: t('search.filter.author.clear') },
     picked: routeAuthor.value,
     options: [],
   },
   {
     key: 'updated',
     icon: 'i-lucide-calendar',
-    label: 'Updated',
-    any: { chip: 'any time', clear: 'Any time' },
+    label: t('search.filter.updated.label'),
+    any: { chip: t('search.filter.updated.any'), clear: t('search.filter.updated.clear') },
     picked: routeUpdated.value,
     options: Object.entries(UPDATED_RANGES).map(([value, range]) => ({ value, label: range.label })),
   },
   {
     key: 'type',
     icon: 'i-lucide-file-text',
-    label: 'Type',
-    any: { chip: 'all types', clear: 'All types' },
+    label: t('search.filter.type.label'),
+    any: { chip: t('search.filter.type.any'), clear: t('search.filter.type.clear') },
     picked: routeType.value,
     options: typeOptions.value,
   },
@@ -226,7 +228,7 @@ function pickAuthor(match: EntityRef | null) {
 /** The filters in force, each read as its chip reads it. */
 const activeFilters = computed(() => filterChips.value
   .filter(chip => chip.picked !== '')
-  .map(chip => `${chip.label}: ${chipValue(chip)}`))
+  .map(chip => t('search.filter.active', { label: chip.label, value: chipValue(chip) })))
 
 /** One link back to the same search with nothing narrowing it. */
 const withoutFilters = computed(() => ({ query: routeQuery.value ? { q: routeQuery.value } : {} }))
@@ -270,9 +272,9 @@ const searchErrorStatus = computed(() => Number(searchError.value?.statusCode) |
 // kind shows this, so an outage's own message never reaches a reader.
 const searchErrorReason = computed(() => serverMessage(searchError.value) ?? '')
 
-const crumbs = [
-  { label: 'Search', icon: 'i-lucide-search' },
-]
+const crumbs = computed(() => [
+  { label: t('nav.search'), icon: 'i-lucide-search' },
+])
 
 // The AI answer — its own conversation, on the same endpoint as the chat
 // panel's. It searches on its own, with the query its query step writes, so
@@ -416,10 +418,10 @@ onMounted(() => {
   <ChromePageBody :pane="routeQuery.trim() ? 'answer' : undefined">
     <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-[1100px] px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
       <h1 class="mb-1 text-[24px] font-bold text-highlighted">
-        Search
+        {{ t('search.title') }}
       </h1>
       <p class="mb-6 text-[13px] text-muted">
-        Pages are matched by meaning and by the words they hold: a row is a page, opened on the section that matched best.
+        {{ t('search.intro') }}
       </p>
 
       <!-- A combobox over the box: focus never leaves the field, so the
@@ -430,11 +432,11 @@ onMounted(() => {
              page and focuses this field by its test id. -->
         <UInput
           :model-value="draft"
-          :placeholder="routeSpace ? 'Search this space…' : 'Search the knowledge base…'"
+          :placeholder="routeSpace ? t('search.input.placeholderSpace') : t('search.input.placeholder')"
           icon="i-lucide-search"
           size="lg"
           class="w-full"
-          aria-label="Search the knowledge base"
+          :aria-label="t('search.input.label')"
           role="combobox"
           :aria-expanded="suggestShown"
           :aria-controls="suggestShown ? SUGGEST_LIST_ID : undefined"
@@ -454,7 +456,7 @@ onMounted(() => {
           v-if="suggestShown"
           :id="SUGGEST_LIST_ID"
           role="listbox"
-          aria-label="Pages whose title starts with what you typed"
+          :aria-label="t('search.suggest.label')"
           class="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-[10px] bg-elevated py-1 shadow-xl ring ring-accented"
           data-testid="search-suggest"
         >
@@ -490,7 +492,7 @@ onMounted(() => {
             @mouseenter="activeRow = suggestions.length"
           >
             <UIcon name="i-lucide-search" class="size-3.5 shrink-0 text-dimmed" />
-            <span class="truncate">Search for “{{ draft.trim() }}”</span>
+            <span class="truncate">{{ t('search.suggest.run', { query: draft.trim() }) }}</span>
           </li>
         </ul>
       </div>
@@ -531,9 +533,9 @@ onMounted(() => {
                   :model-value="null"
                   :reference="AUTHOR_TARGET"
                   :multiple="false"
-                  placeholder="Find an author…"
+                  :placeholder="t('search.filter.author.placeholder')"
                   autofocus
-                  aria-label="Find an author"
+                  :aria-label="t('search.filter.author.find')"
                   data-testid="search-author-input"
                   @update:model-value="pickAuthor"
                 />
@@ -566,7 +568,7 @@ onMounted(() => {
       </div>
 
       <section
-        aria-label="Search results"
+        :aria-label="t('search.results.label')"
         class="rounded-[10px] bg-default px-4 py-4 shadow-[0_0_0_1px_var(--ui-border)] sm:px-5"
       >
         <ErrorState
@@ -579,16 +581,18 @@ onMounted(() => {
           <!-- What the result region currently says, announced on its own:
                the rows below it are too long to read out on every search. -->
           <div class="mb-4 flex flex-wrap items-center gap-1.5 text-[13px] text-muted" role="status">
-            <span v-if="pending">Searching…</span>
+            <span v-if="pending">{{ t('search.results.searching') }}</span>
             <template v-else>
               <!-- Only the listing counts: a search knows the window it
                    fetched and no more. -->
               <strong v-if="total !== null" class="text-highlighted" data-testid="search-total">
-                {{ total }} page{{ total === 1 ? '' : 's' }}
+                {{ t('search.results.total', total) }}
               </strong>
-              <strong v-else class="text-highlighted" data-testid="search-total">
-                Pages matching "<em class="font-normal text-toned">{{ routeQuery }}</em>"
-              </strong>
+              <i18n-t v-else keypath="search.results.matching" scope="global" tag="strong" class="text-highlighted" data-testid="search-total">
+                <template #query>
+                  <em class="font-normal text-toned">{{ routeQuery }}</em>
+                </template>
+              </i18n-t>
             </template>
           </div>
 
@@ -614,7 +618,7 @@ onMounted(() => {
                     </template>
                     <template v-if="page.type">
                       <span class="text-dimmed">·</span>
-                      <span class="shrink-0" data-testid="search-row-type">{{ optionLabel(schema, 'type', page.type) }}</span>
+                      <span class="shrink-0" data-testid="search-row-type">{{ optionLabel(t, schema, 'type', page.type) }}</span>
                     </template>
                     <template v-if="page.tags.length">
                       <span class="text-dimmed">·</span>
@@ -644,7 +648,7 @@ onMounted(() => {
                       v-if="routeQuery"
                       data-testid="search-row-score"
                       class="font-mono text-[10.5px] text-dimmed"
-                      :title="`relevance ${page.score.toFixed(2)}`"
+                      :title="t('search.row.relevance', { score: page.score.toFixed(2) })"
                     >
                       {{ page.score.toFixed(2) }}
                     </span>
@@ -672,7 +676,7 @@ onMounted(() => {
                 data-testid="search-row-file"
               >
                 <UIcon name="i-lucide-paperclip" class="size-3 shrink-0" />
-                <span class="shrink-0">In</span>
+                <span class="shrink-0">{{ t('search.row.inFile') }}</span>
                 <a
                   :href="fileDownloadUrl(page.sections[0].file)"
                   class="truncate font-medium text-toned underline-offset-2 hover:text-primary hover:underline"
@@ -717,7 +721,7 @@ onMounted(() => {
                     <a
                       v-if="section.file"
                       :href="fileDownloadUrl(section.file)"
-                      :aria-label="`Download ${section.file.name}`"
+                      :aria-label="t('search.row.download', { name: section.file.name })"
                       class="inline-flex size-6 shrink-0 items-center justify-center rounded text-dimmed hover:bg-elevated hover:text-primary"
                       data-testid="search-section-download"
                       download
@@ -738,9 +742,9 @@ onMounted(() => {
           <div v-else-if="!pending" class="py-6 text-center" data-testid="search-no-matches" role="status">
             <p class="text-[14px] font-medium text-highlighted">
               <template v-if="routeQuery">
-                No page matches "{{ routeQuery }}"<template v-if="activeFilters.length"> with these filters</template>
+                {{ activeFilters.length ? t('search.empty.noMatchFiltered', { query: routeQuery }) : t('search.empty.noMatch', { query: routeQuery }) }}
               </template>
-              <template v-else>No pages</template>
+              <template v-else>{{ t('search.empty.noPages') }}</template>
             </p>
             <p v-if="refused" class="mt-1 text-[13px] text-muted" data-testid="search-refused">
               {{ refused }}
@@ -754,14 +758,14 @@ onMounted(() => {
                 class="mt-1 inline-block text-[13px] font-medium text-primary hover:underline"
                 data-testid="search-clear-filters"
               >
-                Clear the filters
+                {{ t('search.empty.clearFilters') }}
               </NuxtLink>
             </template>
             <p v-else-if="routeQuery" class="mt-1 text-[13px] text-muted">
-              Try fewer or different words — a page answers when it is about the question, or when it holds every word of it.
+              {{ t('search.empty.tryOther') }}
             </p>
             <p v-else class="mt-1 text-[13px] text-muted">
-              Nothing published in the spaces you may read.
+              {{ t('search.empty.nothingPublished') }}
             </p>
             <!-- Nothing was asked, so there is no question to hand on. -->
             <UButton
@@ -773,14 +777,14 @@ onMounted(() => {
               icon="i-lucide-message-square"
               @click="openInChat"
             >
-              Ask the assistant instead
+              {{ t('search.empty.askAssistant') }}
             </UButton>
           </div>
 
           <nav
             v-if="pages.length && (routePage > 0 || hasNextPage)"
             class="mt-4 flex items-center justify-center gap-4"
-            aria-label="Result pages"
+            :aria-label="t('search.pager.label')"
           >
             <UButton
               size="xs"
@@ -790,9 +794,9 @@ onMounted(() => {
               :disabled="routePage === 0"
               @click="goToPage(routePage - 1)"
             >
-              Previous
+              {{ t('search.pager.previous') }}
             </UButton>
-            <span class="text-[12px] text-muted">Page {{ routePage + 1 }}</span>
+            <span class="text-[12px] text-muted">{{ t('search.pager.page', { page: routePage + 1 }) }}</span>
             <UButton
               size="xs"
               color="neutral"
@@ -801,7 +805,7 @@ onMounted(() => {
               :disabled="!hasNextPage"
               @click="goToPage(routePage + 1)"
             >
-              Next
+              {{ t('search.pager.next') }}
             </UButton>
           </nav>
         </template>
@@ -842,7 +846,7 @@ onMounted(() => {
             class="mt-2 text-[11.5px] text-(--ui-text-muted)"
             data-test="ai-answer-searched-for"
           >
-            Searched for:
+            {{ t('search.answer.searchedFor') }}
             <span v-if="searchedFor.terms" class="font-mono text-(--ui-text-toned)" data-test="ai-answer-terms">{{ searchedFor.terms }}</span>
             <span v-if="searchedFor.terms && searchedFor.question"> · </span>
             <span v-if="searchedFor.question" class="italic" data-test="ai-answer-question">{{ searchedFor.question }}</span>
@@ -874,7 +878,7 @@ onMounted(() => {
               icon="i-lucide-message-square"
               @click="openInChat"
             >
-              Open in chat
+              {{ t('search.answer.openInChat') }}
             </UButton>
             <UButton
               size="xs"
@@ -884,7 +888,7 @@ onMounted(() => {
               :loading="answerBusy"
               @click="regenerate"
             >
-              Re-generate
+              {{ t('search.answer.regenerate') }}
             </UButton>
           </div>
         </template>
@@ -901,7 +905,7 @@ onMounted(() => {
         />
 
         <p v-else class="italic text-muted">
-          Synthesizing answer…
+          {{ t('search.answer.synthesizing') }}
         </p>
       </div>
     </template>

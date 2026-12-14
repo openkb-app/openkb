@@ -1,0 +1,18 @@
+{
+  "fences": {
+    "code": {
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "copyFailed": "Copy failed — select the code and copy it by hand",
+      "plainText": "Plain text",
+      "language": "Code language"
+    },
+    "frame": {
+      "notDrawn": "This {what} could not be drawn. {error}",
+      "block": "block",
+      "hint": "Write {language} in the source to see the {what}.",
+      "showSource": "Show source",
+      "hideSource": "Hide source"
+    }
+  }
+}

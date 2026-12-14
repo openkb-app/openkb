@@ -1,4 +1,4 @@
-# The frontend's own checks: unit tests on every change.
+# The frontend's own checks on every change: the lint guard and the unit tests.
 
 name: frontend
 
@@ -34,6 +34,9 @@ jobs:
       - run: npm install -g npm@11.19.1
 
       - run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Unit tests
         run: npx vitest run --project unit

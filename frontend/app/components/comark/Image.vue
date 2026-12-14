@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { parseImageWidth } from '#shared/utils/image-width'
 import { loadPhotoSwipe, openLightbox } from '~/utils/image-lightbox'
 
@@ -28,13 +29,14 @@ const props = defineProps<{
   inline?: boolean
 }>()
 
+const { t } = useI18n()
 const percent = computed(() => parseImageWidth(props.width))
 
 /** Opens the image in the lightbox on a plain left click; a modified click follows the link. */
 function open(event: MouseEvent) {
   if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
   event.preventDefault()
-  void openLightbox(event.currentTarget as HTMLAnchorElement)
+  void openLightbox(t, event.currentTarget as HTMLAnchorElement)
 }
 </script>
 
@@ -42,7 +44,7 @@ function open(event: MouseEvent) {
   <component :is="inline ? 'span' : 'figure'" v-if="src">
     <a
       :href="src"
-      :aria-label="alt ? undefined : 'View image'"
+      :aria-label="alt ? undefined : t('comark.image.view')"
       :class="inline ? 'cursor-zoom-in border-0!' : 'mx-auto block w-fit max-w-full cursor-zoom-in border-0!'"
       :style="percent && !inline ? { width: `${percent}%` } : undefined"
       data-lightbox
@@ -63,6 +65,6 @@ function open(event: MouseEvent) {
       ? 'inline-flex items-center text-sm text-muted'
       : 'flex h-32 items-center justify-center rounded-lg border border-dashed border-default text-sm text-muted'"
   >
-    <UIcon name="i-lucide-image-off" class="mr-2 size-4" /> Image unavailable
+    <UIcon name="i-lucide-image-off" class="mr-2 size-4" /> {{ t('comark.image.unavailable') }}
   </component>
 </template>

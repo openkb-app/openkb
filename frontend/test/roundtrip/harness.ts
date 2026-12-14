@@ -16,6 +16,7 @@ import { mergeAttributes } from '@tiptap/core'
 import type { Node as ProseNode } from '@tiptap/pm/model'
 import type { AnyExtension } from '@tiptap/core'
 import { buildEditorExtensions } from '../../app/editor/extensions'
+import { createTestI18n } from '../i18n'
 import { parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 export interface RoundTripImpl {
@@ -51,7 +52,7 @@ export function editorExtensions(): AnyExtension[] {
         return ['div', mergeAttributes(this.options.HTMLAttributes, { 'data-type': this.name }), ['hr']]
       },
     }),
-    ...buildEditorExtensions(),
+    ...buildEditorExtensions(createTestI18n().global.t),
   ]
 }
 

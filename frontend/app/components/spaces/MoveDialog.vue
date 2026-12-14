@@ -10,6 +10,8 @@
  * listing regroups at once and publishing a pending draft cannot move the
  * page back.
  */
+import { useI18n } from 'vue-i18n'
+
 const props = defineProps<{
   nid: number
   /** The space the page is in now, if the caller knows it. */
@@ -20,6 +22,7 @@ const emit = defineEmits<{ moved: [{ id: string, name: string }] }>()
 
 const open = defineModel<boolean>('open', { default: false })
 
+const { t } = useI18n()
 const target = ref<string | undefined>()
 const submitting = ref(false)
 const error = ref<string | null>(null)
@@ -46,7 +49,7 @@ async function move() {
     open.value = false
     emit('moved', result.space)
     toast.add({
-      title: `Moved to ${result.space.name}`,
+      title: t('spaces.move.moved', { space: result.space.name }),
       icon: 'i-lucide-folder-input',
       color: 'success',
     })
@@ -54,14 +57,14 @@ async function move() {
   catch (e: unknown) {
     const status = (e as { statusCode?: number })?.statusCode
     error.value = status === 401
-      ? 'Your session has expired — log in again to move this page.'
+      ? t('spaces.move.errorSession')
       : status === 403
-        ? 'You are not allowed to move this page.'
+        ? t('spaces.move.errorForbidden')
         : status === 404
-          ? 'That space no longer exists.'
+          ? t('spaces.move.errorNotFound')
           : status === 503
-            ? 'OpenKnowledgebase is temporarily unavailable — the page was not moved.'
-            : 'Moving the page failed. Please try again.'
+            ? t('spaces.move.errorUnavailable')
+            : t('spaces.move.errorFailed')
   }
   finally {
     submitting.value = false
@@ -72,23 +75,23 @@ async function move() {
 <template>
   <UModal
     v-model:open="open"
-    title="Move to space"
+    :title="t('spaces.move.title')"
     :description="current?.name
-      ? `This page is in ${current.name}. Pick where it should live instead.`
-      : 'Pick the space this page should live in.'"
+      ? t('spaces.move.descriptionCurrent', { space: current.name })
+      : t('spaces.move.description')"
   >
     <template #body>
       <form data-testid="move-space-form" class="flex flex-col gap-4" @submit.prevent="move">
         <UFormField
-          label="Space"
-          help="The page keeps its URL, its history and its content — only where it is listed changes."
+          :label="t('spaces.move.spaceLabel')"
+          :help="t('spaces.move.spaceHelp')"
         >
           <SpacePicker
             v-model="target"
             :spaces="spaces"
             :exclude="current?.id ?? null"
             :disabled="loading || submitting"
-            placeholder="Move to…"
+            :placeholder="t('spaces.move.placeholder')"
           />
         </UFormField>
 
@@ -97,7 +100,7 @@ async function move() {
           color="warning"
           variant="soft"
           icon="i-lucide-alert-circle"
-          description="The list of spaces could not be loaded."
+          :description="t('spaces.move.loadFailed')"
         />
         <UAlert
           v-if="error"
@@ -113,7 +116,7 @@ async function move() {
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="ghost" :disabled="submitting" @click="open = false">
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="primary"
@@ -123,7 +126,7 @@ async function move() {
           data-testid="move-space-submit"
           @click="move"
         >
-          Move page
+          {{ t('spaces.move.submit') }}
         </UButton>
       </div>
     </template>

@@ -4,6 +4,7 @@ import { computed, createApp, reactive, defineComponent, h, nextTick, onErrorCap
 import type { KbCePageContext } from '~/composables/useKbCePage'
 import type { EditorSession } from '~/components/PageInlineEditor.vue'
 import { useKbNodeEditSession } from './useKbNodeEditSession'
+import { createTestI18n } from '~~/test/i18n'
 
 vi.mock('~/editor/review-model', () => ({ addressableBlocks: () => [] }))
 
@@ -43,6 +44,7 @@ function mounted(refresh = async () => {}) {
       return () => h('div')
     },
   }))
+  app.use(createTestI18n())
   app.mount(document.createElement('div'))
   return { session: result, unmount: () => app.unmount() }
 }

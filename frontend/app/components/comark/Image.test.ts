@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, h } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 
 const loadPhotoSwipe = vi.fn(async () => {})
 const openLightbox = vi.fn(async () => {})
@@ -10,7 +11,7 @@ const { default: ImageComponent } = await import('./Image.vue')
 
 function mount(props: Record<string, unknown>): HTMLElement {
   const root = document.createElement('div')
-  createApp({ render: () => h(ImageComponent, props) }, {}).component('UIcon', { render: () => null }).mount(root)
+  createApp({ render: () => h(ImageComponent, props) }, {}).use(createTestI18n()).component('UIcon', { render: () => null }).mount(root)
   return root
 }
 
@@ -24,7 +25,7 @@ describe('Image', () => {
     link.dispatchEvent(new PointerEvent('pointerenter'))
     expect(loadPhotoSwipe).toHaveBeenCalledTimes(1)
     link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    expect(openLightbox).toHaveBeenCalledWith(link)
+    expect(openLightbox).toHaveBeenCalledWith(expect.any(Function), link)
   })
 
   it('names an image without alt text, and leaves a modified click to the browser', () => {

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 const { hide } = useSidePane()
 </script>
 
@@ -9,7 +12,7 @@ const { hide } = useSidePane()
     variant="ghost"
     size="sm"
     data-testid="side-pane-hide"
-    aria-label="Hide the side pane"
+    :aria-label="t('chrome.sidePane.hide')"
     class="shrink-0"
     @click="hide({ focus: true })"
   />

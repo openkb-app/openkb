@@ -18,6 +18,7 @@ const reportedHeights = new Map<string, number>()
  * Drupal sends the matching headers (PageFileEmbedSubscriber).
  * A print render shows a link to the file instead of the frame.
  */
+import { useI18n } from 'vue-i18n'
 import { EMBED_MIN_HEIGHT, embedFrameHeight, embedKind, fileDownloadUrl, type ResolvedFile } from '#shared/utils/files'
 
 const props = defineProps<{
@@ -27,8 +28,9 @@ const props = defineProps<{
   pending?: boolean
 }>()
 
+const { t } = useI18n()
 const kind = computed(() => props.file ? embedKind(props.file.mime) : null)
-const label = computed(() => kind.value === 'html' ? 'HTML embed' : 'PDF embed')
+const label = computed(() => kind.value === 'html' ? t('format.htmlEmbed') : t('format.pdfEmbed'))
 const frameTitle = computed(() => props.title || props.file?.name || label.value)
 
 const frame = ref<HTMLIFrameElement | null>(null)
@@ -68,13 +70,13 @@ onMounted(() => watch(kind, (value, _, onCleanup) => {
         rel="noopener"
         class="shrink-0 rounded-md px-1.5 py-0.5 text-muted hover:bg-elevated hover:text-default print:hidden"
         data-test="embed-open"
-      >Open full</a>
+      >{{ t('attachments.embed.openFull') }}</a>
       <a
         :href="fileDownloadUrl(file)"
         download
         target="_blank"
         rel="noopener"
-        :aria-label="`Download ${file.name}`"
+        :aria-label="t('attachments.embed.download', { name: file.name })"
         class="shrink-0 rounded-md p-1 text-muted hover:bg-elevated hover:text-default print:hidden"
       >
         <UIcon name="i-lucide-download" class="block size-4" aria-hidden="true" />

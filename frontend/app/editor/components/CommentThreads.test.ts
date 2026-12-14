@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { createApp, h, nextTick, reactive } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import CommentThreads from './CommentThreads.vue'
 import type { CommentDraft, ShownThreads } from '../comment-marks'
 import type { CommentThreadView } from '../review-model'
@@ -132,6 +133,7 @@ function mount(
     }, slots.default?.()),
   })
   app.component('EditorAssigneeChip', { props: ['assignee', 'viewerUid'], render: () => h('span', { 'data-stub': 'chip' }) })
+  app.use(createTestI18n())
   app.mount(root)
   return { root, posted, replied, assigned }
 }

@@ -2,6 +2,7 @@ import type * as Y from 'yjs'
 import type { Ref, UnwrapRef } from 'vue'
 import type { Editor } from '@tiptap/core'
 import type { HocuspocusProvider } from '@hocuspocus/provider'
+import { useI18n } from 'vue-i18n'
 import { runAfterTransactionsThatChange } from '~/editor/run-after-transaction'
 import { refreshCommentMarks, type CommentDraft, type ShownThreads } from '~/editor/comment-marks'
 import {
@@ -45,6 +46,7 @@ export interface EditorCommentsOptions {
  */
 export function useEditorComments(options: EditorCommentsOptions) {
   const { ydoc, provider, liveStatus, collabUser, reviewer, editorRef, toast } = options
+  const { t } = useI18n()
 
   /**
    * The last click on a block's comment badge. The drawer that opens on it
@@ -184,8 +186,8 @@ export function useEditorComments(options: EditorCommentsOptions) {
     if (!editor) return
     if (reviewer.value.uid == null) {
       toast.add({
-        title: 'Not signed in',
-        description: 'Comments are recorded against your account.',
+        title: t('session.comments.notSignedIn'),
+        description: t('session.comments.notSignedInDescription'),
         icon: 'i-lucide-lock',
         color: 'error',
       })
@@ -195,8 +197,8 @@ export function useEditorComments(options: EditorCommentsOptions) {
     // drawer with the composer reads it as outside interaction and closes.
     if (!editor.chain().commentOnSelection(blockPos).run()) {
       toast.add({
-        title: 'Nothing to comment on here',
-        description: 'Lists, tables and quotes carry no block id yet — put the cursor in a paragraph or heading.',
+        title: t('session.comments.nothingToCommentOn'),
+        description: t('session.comments.nothingToCommentOnDescription'),
         icon: 'i-lucide-info',
       })
     }

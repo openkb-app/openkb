@@ -1,0 +1,40 @@
+{
+  "help": {
+    "crumb": "Help",
+    "shortcuts": {
+      "title": "Shortcuts",
+      "intro": "Everything this app answers to: the keys, the sequences that open a picker while you type, and the markdown it converts as you type.",
+      "columnKeys": "Keys",
+      "columnType": "Type",
+      "columnWhat": "What it does",
+      "keyboard": {
+        "title": "Keyboard shortcuts",
+        "intro": "The modifier is ⌘ on a Mac and Ctrl everywhere else.",
+        "app": {
+          "title": "Anywhere in the app",
+          "caption": "The app’s own keyboard shortcuts and what they do."
+        },
+        "editor": {
+          "title": "While editing a page",
+          "caption": "The editor’s keyboard shortcuts and what they do."
+        }
+      },
+      "triggers": {
+        "title": "Typed triggers",
+        "intro": "Type these in the editor and a picker opens at the caret. Escape leaves what you typed as plain text.",
+        "pickers": {
+          "title": "Pickers",
+          "caption": "What each typed sequence opens in the editor."
+        }
+      },
+      "markdown": {
+        "title": "Markdown",
+        "intro": "Markdown the editor converts into a block or a mark while you type it.",
+        "converted": {
+          "title": "Converted as you type",
+          "caption": "Markdown the editor turns into a block or a mark while it is typed."
+        }
+      }
+    }
+  }
+}

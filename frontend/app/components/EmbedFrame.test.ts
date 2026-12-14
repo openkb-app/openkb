@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { computed, createSSRApp, h, onMounted, ref, watch } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { ResolvedFile } from '#shared/utils/files'
+import { createTestI18n } from '~~/test/i18n'
 
 vi.stubGlobal('computed', computed)
 vi.stubGlobal('ref', ref)
@@ -16,6 +17,7 @@ const FILE: ResolvedFile = { url: 'https://drupal.example/system/files/probe.pdf
 /** An embed, server-rendered, as an element tree. */
 async function renderEmbed(file: ResolvedFile): Promise<HTMLElement> {
   const app = createSSRApp({ render: () => h(EmbedFrame, { file }) })
+  app.use(createTestI18n())
   app.component('UIcon', { render: () => h('span') })
   const root = document.createElement('div')
   root.innerHTML = await renderToString(app)

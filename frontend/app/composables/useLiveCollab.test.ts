@@ -4,6 +4,7 @@ import { createApp, defineComponent, h, isProxy, onBeforeUnmount, onMounted, ref
 import * as Y from 'yjs'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
 import { editorAcceptsInput, useLiveCollab } from './useLiveCollab'
+import { createTestI18n } from '~~/test/i18n'
 
 interface ProviderOptions {
   onSynced: () => void
@@ -47,6 +48,7 @@ function mounted(ydoc: Y.Doc) {
       return () => h('div')
     },
   }))
+  app.use(createTestI18n())
   app.mount(document.createElement('div'))
   return Object.assign(() => app.unmount(), { session })
 }

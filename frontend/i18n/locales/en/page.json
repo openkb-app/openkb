@@ -36,6 +36,71 @@
       "title": "Revert unsaved changes?",
       "description": "The edits made since the last save are discarded and the document goes back to what is in history. Saved revisions are untouched.",
       "confirm": "Discard changes"
+    },
+    "editor": {
+      "text": "Page text",
+      "blockActions": "Block actions"
+    },
+    "editActions": {
+      "review": "Review",
+      "saveToHistory": "Save to history",
+      "save": "Save",
+      "closeEditor": "Close editor"
+    },
+    "readActions": {
+      "collabUnreachable": "Collab server unreachable, retrying",
+      "retry": "Retry",
+      "edit": "Edit",
+      "readOnly": "Read only",
+      "askAi": "Ask AI"
+    },
+    "moderation": {
+      "revert": "Revert to published",
+      "publish": "Publish",
+      "badgeOpenEditor": "{label} — open the editor",
+      "revertTitle": "Revert to published?",
+      "revertDescription": "The unpublished draft is discarded and this page goes back to what the live page shows. Nothing is deleted — the discarded revision stays in the page's history.",
+      "discardDraft": "Discard draft"
+    },
+    "meta": {
+      "owner": "Owner",
+      "editOwner": "Edit the owner: {owner}",
+      "editTags": "Edit the tags: {tags}"
+    },
+    "toc": {
+      "title": "On this page"
+    },
+    "print": {
+      "draft": "Draft — not published"
+    },
+    "blockCard": {
+      "title": "About this block",
+      "editedBy": "Edited by {names}",
+      "sources": "Sources",
+      "source": "Source {n}",
+      "pageHistory": "Page history"
+    },
+    "margin": {
+      "citesSources": "{label} — cites {count} source | {label} — cites {count} sources"
+    },
+    "metaStrip": {
+      "copyWorkingCopy": "Copy the working copy as Markdown",
+      "copy": "Copy as Markdown",
+      "workingCopy": "Working copy",
+      "editType": "Edit the page type: {type}",
+      "skill": "Agent skill",
+      "lastUpdated": "Last updated {when}",
+      "markdownLink": "The page as Markdown",
+      "md": ".md",
+      "copyButton": "copy"
+    },
+    "chrome": {
+      "thisBlock": "This block",
+      "block": "Block",
+      "skipToEditor": "Skip to editor",
+      "details": "Details",
+      "revisionTitle": "{title} — version of {when}",
+      "link": "Link"
     }
   }
 }

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { getSchema } from '@tiptap/core'
 import { editorSchema, buildUEditorBaseExtensions } from '#shared/editor/schema'
 import { buildEditorExtensions } from './extensions'
+import { createTestI18n } from '~~/test/i18n'
 
 /**
  * Drift tripwire for the commit schema. The headless commit path must
@@ -35,7 +36,7 @@ const EXPECTED_MARKS = ['bold', 'italic', 'strike', 'code', 'underline', 'link']
  */
 const clientSchema = getSchema([
   ...buildUEditorBaseExtensions(),
-  ...buildEditorExtensions(),
+  ...buildEditorExtensions(createTestI18n().global.t),
 ])
 
 describe('editorSchema (commit parity)', () => {

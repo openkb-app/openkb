@@ -7,6 +7,9 @@ import { buildCommitSchemaExtensions, editorSchema } from '#shared/editor/schema
 import { comarkHandlers, insertToolbarItem, slashItems, slashItemsAtCaret, tableBubbleItems, tableOpItems, tableToolbarItem } from './menu-items'
 import { takeLinkSelection } from './doc-link-selection'
 import { insertedComponentMeta } from '#shared/utils/comark-components'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
 
 /** An editor whose chain records the calls a handler makes on it. */
 function recordingEditor(selection: { from: number, to: number }, text = '') {
@@ -57,7 +60,7 @@ describe('the document-link opener', () => {
   })
 
   it('is offered by the slash menu', () => {
-    const item = slashItems.flat().find(entry => 'kind' in entry && entry.kind === 'docLink')
+    const item = slashItems(t).flat().find(entry => 'kind' in entry && entry.kind === 'docLink')
     expect(item).toMatchObject({ label: 'Link to a page' })
   })
 })
@@ -76,16 +79,16 @@ describe('the citation opener', () => {
   })
 
   it('is offered by the slash menu beside the link', () => {
-    const kinds = slashItems.flat().map(entry => ('kind' in entry ? entry.kind : null))
+    const kinds = slashItems(t).flat().map(entry => ('kind' in entry ? entry.kind : null))
     expect(kinds.indexOf('cite')).toBe(kinds.indexOf('docLink') + 1)
-    expect(slashItems.flat().find(entry => 'kind' in entry && entry.kind === 'cite'))
+    expect(slashItems(t).flat().find(entry => 'kind' in entry && entry.kind === 'cite'))
       .toMatchObject({ label: 'Cite a source' })
   })
 })
 
 describe('the callout insert', () => {
   it('is one row; the type is switched inside the editor', () => {
-    const callouts = slashItems.flat().filter(item => 'component' in item && item.component === 'callout')
+    const callouts = slashItems(t).flat().filter(item => 'component' in item && item.component === 'callout')
     expect(callouts).toHaveLength(1)
     expect(callouts[0]).toMatchObject({ kind: 'comarkComponent', label: 'Callout', icon: 'i-lucide-info' })
   })
@@ -125,20 +128,20 @@ describe('a component menu entry', () => {
     const kindsAtCaret = (caret: (editor: Editor) => number) => {
       const editor = new Editor({ extensions: buildCommitSchemaExtensions(), content: { type: 'doc', content: [table, { type: 'paragraph' }] } })
       editor.commands.setTextSelection(caret(editor))
-      const kinds = slashItemsAtCaret(editor).flat().map(item => 'kind' in item ? item.kind : item.label)
+      const kinds = slashItemsAtCaret(editor, slashItems(t)).flat().map(item => 'kind' in item ? item.kind : item.label)
       editor.destroy()
       return kinds
     }
     const inCell = kindsAtCaret(() => 4)
     expect(inCell).not.toContain('comarkComponent')
     expect(inCell).toEqual(expect.arrayContaining(['heading', 'Comark', 'fence']))
-    expect(kindsAtCaret(editor => editor.state.doc.content.size - 1)).toEqual(slashItems.flat().map(item => 'kind' in item ? item.kind : item.label))
+    expect(kindsAtCaret(editor => editor.state.doc.content.size - 1)).toEqual(slashItems(t).flat().map(item => 'kind' in item ? item.kind : item.label))
   })
 })
 
 describe('the infobox insert', () => {
   it('takes its row and starting values from its defineComarkComponent() call, with no .editor.ts', () => {
-    expect(slashItems.flat().find(item => 'component' in item && item.component === 'infobox'))
+    expect(slashItems(t).flat().find(item => 'component' in item && item.component === 'infobox'))
       .toMatchObject({ kind: 'comarkComponent', label: 'Infobox', icon: 'i-lucide-square', description: 'Titled bordered box' })
     const editor = new Editor({ extensions: buildCommitSchemaExtensions(), content: '<p></p>' })
     comarkHandlers.comarkComponent!.execute(editor, { component: 'infobox' })
@@ -168,13 +171,14 @@ describe('the block inserts', () => {
   ]
 
   it('reach the slash menu and the (+) menu as the same rows in the same order', () => {
-    expect(rowKinds(slashItems)).toEqual(expected)
-    expect(rowKinds(insertToolbarItem.items)).toEqual(expected)
+    const slash = slashItems(t)
+    expect(rowKinds(slash)).toEqual(expected)
+    expect(insertToolbarItem(t, slash).items).toBe(slash)
   })
 
   it('all have a command behind them', () => {
     const handlers = { ...createHandlers(), ...comarkHandlers }
-    for (const row of slashItems.flat()) {
+    for (const row of slashItems(t).flat()) {
       if (!('kind' in row)) continue
       expect(handlers[row.kind], row.label).toBeTruthy()
     }
@@ -192,7 +196,7 @@ describe('a fence component insert', () => {
       },
     }
     const editor = { chain: () => chain } as unknown as Editor
-    const row = slashItems.flat().find(entry => 'kind' in entry && entry.kind === 'fence' && entry.fence === 'stub')!
+    const row = slashItems(t).flat().find(entry => 'kind' in entry && entry.kind === 'fence' && entry.fence === 'stub')!
     expect(row).toMatchObject({ label: 'Sketch', icon: 'i-lucide-pencil', description: 'A test fence' })
     comarkHandlers.fence!.execute(editor, row)
     expect(inserted).toEqual([{
@@ -239,23 +243,23 @@ function tableDoc(): ProseNode {
 
 describe('the table controls', () => {
   it('offers every row and column operation, once, on every surface', () => {
-    expect(tableOpItems.map(item => item.label)).toEqual([
+    expect(tableOpItems(t).map(item => item.label)).toEqual([
       'Add row above', 'Add row below', 'Delete row',
       'Add column left', 'Add column right', 'Delete column',
     ])
-    for (const item of tableOpItems) expect(comarkHandlers[item.kind]).toBeTruthy()
+    for (const item of tableOpItems(t)) expect(comarkHandlers[item.kind]).toBeTruthy()
   })
 
   it('frames the toolbar dropdown with insert and delete', () => {
-    expect(tableToolbarItem.items.map(item => item.kind)).toEqual([
-      'table', ...tableOpItems.map(item => item.kind), 'tableDeleteTable',
+    expect(tableToolbarItem(t).items.map(item => item.kind)).toEqual([
+      'table', ...tableOpItems(t).map(item => item.kind), 'tableDeleteTable',
     ])
   })
 
   it('gives the bubble the same operations as icon buttons that name themselves', () => {
-    expect(tableBubbleItems.map(item => item.kind)).toEqual(tableOpItems.map(item => item.kind))
-    expect(tableBubbleItems.map(item => item['aria-label'])).toEqual(tableOpItems.map(item => item.label))
-    for (const item of tableBubbleItems) expect(item.tooltip.text).toBe(item['aria-label'])
+    expect(tableBubbleItems(t).map(item => item.kind)).toEqual(tableOpItems(t).map(item => item.kind))
+    expect(tableBubbleItems(t).map(item => item['aria-label'])).toEqual(tableOpItems(t).map(item => item.label))
+    for (const item of tableBubbleItems(t)) expect(item.tooltip.text).toBe(item['aria-label'])
   })
 
   // The block menu opens with the table node-selected, which prosemirror-tables

@@ -1,4 +1,5 @@
-import { blockLabel, commentRows, reviewQueue, signableRows, unidentifiedBlocks, type CommentThreadView, type ReviewQueueRow, type UnidentifiedRow } from '~/editor/review-model'
+import { useI18n } from 'vue-i18n'
+import { blockLabel, commentRows, reviewLabels, reviewQueue, signableRows, unidentifiedBlocks, type CommentThreadView, type ReviewQueueRow, type UnidentifiedRow } from '~/editor/review-model'
 import { assignedCounts } from '~/editor/comment-assignee'
 import { awaitingReview } from '#shared/utils/moderation'
 import { foldAwaitingBlocks } from '~/utils/node-chrome'
@@ -18,6 +19,8 @@ type Moderation = ReturnType<typeof useModerationStatus>
  */
 export function useKbReviewGate(editSession: KbNodeEditSession, moderation: Moderation) {
   const { session, editorInstance, mode, exitToRead, goToBlockId: goToCommentBlock } = editSession
+  const { t } = useI18n()
+  const reviewText = reviewLabels(t)
   const { status: moderationStatus, publish, publishBlockers } = moderation
 
   const pane = useSidePane()
@@ -107,8 +110,8 @@ export function useKbReviewGate(editSession: KbNodeEditSession, moderation: Mode
     // No session yet means no editor either, so the queue below is empty and
     // this stands in for nobody rather than deciding anything.
     const reviewer = session.value?.reviewer.value ?? { uid: null, isAdmin: false }
-    reviewRows.value = doc ? reviewQueue(doc, awaitingBlocks.value, sidecar, reviewer) : []
-    unidentifiedRows.value = doc ? unidentifiedBlocks(doc).map(({ pos, node }) => ({ pos, text: blockLabel(node) })) : []
+    reviewRows.value = doc ? reviewQueue(reviewText, doc, awaitingBlocks.value, sidecar, reviewer) : []
+    unidentifiedRows.value = doc ? unidentifiedBlocks(doc).map(({ pos, node }) => ({ pos, text: blockLabel(reviewText, node) })) : []
   }, { immediate: true })
 
   /**
@@ -136,7 +139,7 @@ export function useKbReviewGate(editSession: KbNodeEditSession, moderation: Mode
   const commentThreads = ref<CommentThreadView[]>([])
   watch([() => session.value?.threads.value, () => !!editorInstance.value, reviewOpen], () => {
     const doc = editorInstance.value?.state.doc
-    commentThreads.value = doc ? commentRows(doc, session.value?.threads.value ?? []) : []
+    commentThreads.value = doc ? commentRows(reviewText, doc, session.value?.threads.value ?? []) : []
   }, { immediate: true, deep: true })
 
   /**

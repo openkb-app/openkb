@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createApp, h, ref } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import PageMetaStrip from './PageMetaStrip.vue'
 
 const RAW_HREF = '/api/kb/general/getting-started.md'
@@ -40,6 +41,7 @@ function mount(props: {
   })
   // Render functions, not templates: the suite runs against Vue's runtime
   // build, which carries no template compiler.
+  app.use(createTestI18n())
   app.component('UIcon', { props: ['name'], render: () => h('span') })
   app.component('UBadge', {
     props: ['as', 'color', 'variant', 'size'],

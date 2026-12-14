@@ -20,8 +20,14 @@ import { CODE_LANGUAGES, codeLanguage } from '#shared/utils/code-languages'
 import { fenceFor, type FenceError } from '#shared/utils/fences'
 import { fenceErrorKey, type FenceErrorMeta } from '~/editor/fence-error'
 import { readFencesKey } from '~/editor/fence-renders'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<NodeViewProps>()
+
+// Resolved once per node view, not per render.
+const { t } = useI18n()
+const plainLabel = t('fences.code.plainText')
+const languageLabel = t('fences.code.language')
 
 /** Reka's select takes no empty value, so "no language" has a name of its own. */
 const PLAIN = 'plain'
@@ -33,7 +39,7 @@ const value = computed(() => (stored.value === '' ? PLAIN : codeLanguage(stored.
 
 /** An info string outside the set stays selectable, so opening the picker does not lose it. */
 const items = computed(() => [
-  { label: 'Plain text', value: PLAIN },
+  { label: plainLabel, value: PLAIN },
   ...CODE_LANGUAGES.map(lang => ({ label: lang.label, value: lang.id })),
   ...(stored.value !== '' && !codeLanguage(stored.value) ? [{ label: stored.value, value: stored.value }] : []),
 ])
@@ -139,7 +145,7 @@ function markLine(error: FenceError | null): void {
         value-key="value"
         size="xs"
         variant="ghost"
-        aria-label="Code language"
+        :aria-label="languageLabel"
         class="okb-code-lang"
         :ui="{ content: 'min-w-40' }"
         @update:model-value="choose"
@@ -165,7 +171,7 @@ function markLine(error: FenceError | null): void {
         value-key="value"
         size="xs"
         variant="ghost"
-        aria-label="Code language"
+        :aria-label="languageLabel"
         class="okb-code-lang"
         :ui="{ content: 'min-w-40' }"
         @update:model-value="choose"

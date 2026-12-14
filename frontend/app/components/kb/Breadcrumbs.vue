@@ -13,6 +13,8 @@
  * with the collapsed ancestors in a popover. Both variants are always rendered
  * and chosen by breakpoint, so nothing measures and nothing reflows.
  */
+import { useI18n } from 'vue-i18n'
+
 const props = defineProps<{
   /** The page whose trail to render. Defaults to the current route. */
   path?: string
@@ -36,13 +38,14 @@ interface Crumb {
   icon?: string
 }
 
+const { t } = useI18n()
 const route = useRoute()
 const { trailFor } = useKbOutline()
 
 const target = computed(() => props.path ?? route.path)
 const trail = computed(() => trailFor(target.value))
 
-const ROOT: Crumb = { label: 'Spaces', to: '/', icon: 'i-lucide-folders' }
+const root = computed<Crumb>(() => ({ label: t('kb.breadcrumbs.spaces'), to: '/', icon: 'i-lucide-folders' }))
 
 /** The space crumb, and where in `crumbs` it sits — the anchor of the trail. */
 const spaceCrumb = computed<Crumb | null>(() => {
@@ -64,7 +67,7 @@ const spaceCrumb = computed<Crumb | null>(() => {
 })
 
 const crumbs = computed<Crumb[]>(() => {
-  if (props.space) return [ROOT, spaceCrumb.value!]
+  if (props.space) return [root.value, spaceCrumb.value!]
 
   const nodes = trail.value.nodes
   const ancestors: Crumb[] = nodes.slice(0, -1).map(node => ({
@@ -73,7 +76,7 @@ const crumbs = computed<Crumb[]>(() => {
   }))
   const current: Crumb = { label: props.title || nodes.at(-1)?.page.title || '' }
 
-  return [ROOT, ...(spaceCrumb.value ? [spaceCrumb.value] : []), ...ancestors, current]
+  return [root.value, ...(spaceCrumb.value ? [spaceCrumb.value] : []), ...ancestors, current]
 })
 
 // What collapses: the ancestors between the space and the page's own parent.
@@ -124,7 +127,7 @@ const collapsedOpen = ref(false)
 </script>
 
 <template>
-  <nav aria-label="Breadcrumb" data-testid="kb-breadcrumbs" class="flex min-w-0 items-center overflow-hidden">
+  <nav :aria-label="t('kb.breadcrumbs.label')" data-testid="kb-breadcrumbs" class="flex min-w-0 items-center overflow-hidden">
     <!-- Wide enough for this trail's depth: the whole trail. -->
     <ol
       data-testid="kb-breadcrumbs-full"
@@ -190,7 +193,7 @@ const collapsedOpen = ref(false)
             type="button"
             class="rounded px-1 text-[13px] text-muted hover:bg-elevated hover:text-highlighted"
             data-testid="kb-breadcrumbs-expand"
-            :aria-label="`Show ${collapsible.length} hidden breadcrumb levels`"
+            :aria-label="t('kb.breadcrumbs.showHidden', { count: collapsible.length })"
           >
             …
           </button>

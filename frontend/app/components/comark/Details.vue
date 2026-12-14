@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, useSlots, watch } from 'vue'
+import { computed, ref, useSlots, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { usePrintRender } from '~/composables/usePrintRender'
 
 interface Props {
@@ -21,6 +22,9 @@ defineComarkComponent<Props>({
   },
 })
 const slots = useSlots()
+const { t } = useI18n()
+/** The summary; without one it reads "Details", as the native element does. */
+const summaryText = computed(() => props.summary || t('comark.details.defaultSummary'))
 const printRender = usePrintRender()
 
 /** On for a render that is a print render from the start: the export's. */
@@ -70,7 +74,7 @@ watch(printRender, (on) => {
         <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 transition-transform group-open:rotate-90" />
       </slot>
       <!-- Without a summary it reads "Details", as the native element does. -->
-      <span class="min-w-0 flex-1"><slot name="summary">{{ summary || 'Details' }}</slot></span>
+      <span class="min-w-0 flex-1"><slot name="summary">{{ summaryText }}</slot></span>
     </component>
     <div v-show="open || !slots.marker" class="okb-box-body okb-prose-box mt-2">
       <slot />

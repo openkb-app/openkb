@@ -1,0 +1,82 @@
+{
+  "review": {
+    "drawer": {
+      "title": "Review",
+      "description": "Where this page stands, and what has been said about it"
+    },
+    "panel": {
+      "rowState": {
+        "reviewable": "Yours to approve",
+        "awaitingOthers": "Needs somebody else",
+        "unattributed": "Needs approval — nobody on record wrote it"
+      },
+      "emptyBlock": "Empty block",
+      "moved": "{label} — moved",
+      "removed": "{label} — removed",
+      "unidentified": "One block has no id and cannot be reviewed, so the page cannot publish. Editing such a block gives it one. | {count} blocks have no id and cannot be reviewed, so the page cannot publish. Editing such a block gives it one.",
+      "summary": "One change is waiting for review. The page publishes once they are all approved. | {count} changes are waiting for review. The page publishes once they are all approved.",
+      "reviewable": "None of them is yours to approve. | You can approve {count} of them. | You can approve {count} of them.",
+      "approveRemaining": "Approve the remaining {count}",
+      "approveAll": "Approve all {count}",
+      "confirmTitle": "Are you sure you want to approve {changes}?",
+      "waitingOnOthers": "{changes} cannot be approved by you and still needs approval. | {changes} cannot be approved by you and still need approval.",
+      "confirm": "Approve {changes}",
+      "empty": "Nothing is waiting for review.",
+      "warningTitle": "You confirm that you have reviewed every one of them.",
+      "warningDescription": "The page history records this approval under your name."
+    },
+    "pill": {
+      "pendingAgent": "Pending agent review",
+      "pendingPeer": "Pending peer review",
+      "waitingPeer": "Waiting for peer review",
+      "unattributed": "Pending review, no writer on record",
+      "reviewed": "Reviewed",
+      "reviewedBy": "Reviewed by {name}"
+    },
+    "approve": {
+      "agent": "Sign off the agent write",
+      "peer": "Mark reviewed"
+    },
+    "refusal": {
+      "thisBlock": "This block",
+      "alreadyApproved": "{subject} is waiting for another writer: this account has already approved it.",
+      "fourEyes": "{subject} needs a second pair of eyes: its only contributor is the account approving it."
+    },
+    "item": {
+      "pageTitle": "The page title",
+      "block": "Block {id}",
+      "field": "The {key} field"
+    },
+    "blockLabel": {
+      "imageAlt": "Image: {alt}",
+      "file": "File",
+      "fileDescription": "File: {description}",
+      "embed": "Embed",
+      "embedTitle": "Embed: {title}"
+    },
+    "stepHeading": {
+      "peer": "Waiting for a second pair of eyes",
+      "agent": "Waiting on a human to read what the agent wrote"
+    },
+    "toggle": {
+      "label": "Review",
+      "withParts": "Review — {parts}",
+      "unidentified": "{count} block without an id | {count} blocks without an id",
+      "yours": "{count} you can sign off",
+      "noneYours": "none of them yours to sign off",
+      "awaiting": "{count} awaiting, {yours}",
+      "comments": "{count} comment | {count} comments",
+      "assignedToYou": "{comments} assigned to you",
+      "assignedToAgents": "{comments} assigned to your agents",
+      "assignedToBoth": "{comments} assigned to you, {agents} to your agents"
+    },
+    "changes": "{count} change | {count} changes",
+    "bulk": {
+      "approved": "Approved {changes}.",
+      "stillWaiting": "{changes} still needs approval by somebody else. | {changes} still need approval by somebody else.",
+      "reasonCount": "{reason} ({count}×)",
+      "refusedTitle": "{approved} approved, {refused} refused",
+      "signOffRefused": "Sign-off refused"
+    }
+  }
+}

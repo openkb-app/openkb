@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { useI18n } from 'vue-i18n'
 import { sessionDoc } from '~/editor/page-file-insert'
 
 /**
@@ -8,6 +9,12 @@ import { sessionDoc } from '~/editor/page-file-insert'
  * edited below it while the embed is selected or has one.
  */
 const props = defineProps(nodeViewProps)
+const { t } = useI18n()
+// Resolved once: the node view re-renders as the document changes.
+const titleTexts = computed(() => ({
+  placeholder: t('comark.embed.titlePlaceholder'),
+  label: t('comark.embed.titleLabel'),
+}))
 
 const uuid = computed(() => props.node.attrs.file as string | null)
 const { file, state } = usePageFile(uuid, usePageFileNames(sessionDoc(props.editor)))
@@ -44,8 +51,8 @@ function saveTitle(): void {
     <input
       v-if="showTitle"
       v-model="title"
-      placeholder="Add a title"
-      aria-label="Embed title"
+      :placeholder="titleTexts.placeholder"
+      :aria-label="titleTexts.label"
       class="mt-1 w-full rounded-sm bg-transparent px-1 text-sm text-muted outline-none placeholder:text-dimmed focus:text-default focus-visible:ring-2 focus-visible:ring-primary"
       data-test="embed-title-input"
       @change="saveTitle"

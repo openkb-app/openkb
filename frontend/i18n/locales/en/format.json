@@ -1,0 +1,22 @@
+{
+  "format": {
+    "text": "Text",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bulletList": "Bullet list",
+    "orderedList": "Ordered list",
+    "taskList": "Task list",
+    "quote": "Quote",
+    "codeBlock": "Code block",
+    "table": "Table",
+    "horizontalRule": "Horizontal rule",
+    "image": "Image",
+    "htmlEmbed": "HTML embed",
+    "pdfEmbed": "PDF embed",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "inlineCode": "Inline code"
+  }
+}

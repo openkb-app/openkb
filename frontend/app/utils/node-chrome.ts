@@ -1,3 +1,4 @@
+import type { ComposerTranslation } from 'vue-i18n'
 import type { LiveStatus } from '~/composables/useLiveCollab'
 import type { CommitStatus } from '~/composables/useDrupalCommitState'
 import type { PublishBlocker } from '~/composables/useModerationStatus'
@@ -28,21 +29,22 @@ export interface SyncChipView {
  * the read page.
  */
 export function syncChipView(
+  t: ComposerTranslation,
   status: LiveStatus | undefined,
   savedAgo: string | undefined,
   commitStatus?: CommitStatus,
   commitError?: string,
   loadError?: string,
 ): SyncChipView {
-  if (status === 'auth-error') return { label: 'Not signed in', color: 'error', icon: 'i-lucide-lock', spin: false }
-  if (status === 'no-access') return { label: 'No edit access', color: 'error', icon: 'i-lucide-lock', spin: false }
-  if (status === 'offline') return { label: 'Offline', color: 'warning', icon: 'i-lucide-wifi-off', spin: false }
-  if (status === 'connecting') return { label: 'Connecting…', color: 'info', icon: 'i-lucide-loader-circle', spin: true }
+  if (status === 'auth-error') return { label: t('sync.chip.notSignedIn'), color: 'error', icon: 'i-lucide-lock', spin: false }
+  if (status === 'no-access') return { label: t('sync.chip.noEditAccess'), color: 'error', icon: 'i-lucide-lock', spin: false }
+  if (status === 'offline') return { label: t('sync.chip.offline'), color: 'warning', icon: 'i-lucide-wifi-off', spin: false }
+  if (status === 'connecting') return { label: t('sync.chip.connecting'), color: 'info', icon: 'i-lucide-loader-circle', spin: true }
   if (loadError) return { label: loadError, color: 'error', icon: 'i-lucide-cloud-alert', spin: false }
-  if (commitStatus === 'saving') return { label: 'Saving…', color: 'info', icon: 'i-lucide-loader-circle', spin: true }
-  if (commitStatus === 'dirty') return { label: 'Unsaved changes', color: 'warning', icon: 'i-lucide-cloud-alert', spin: false }
-  if (commitStatus === 'error') return { label: commitError ?? 'Save failed', color: 'error', icon: 'i-lucide-cloud-alert', spin: false }
-  return { label: savedAgo ? `Synced · ${savedAgo}` : 'Synced', color: 'success', icon: 'i-lucide-cloud-check', spin: false }
+  if (commitStatus === 'saving') return { label: t('sync.chip.saving'), color: 'info', icon: 'i-lucide-loader-circle', spin: true }
+  if (commitStatus === 'dirty') return { label: t('sync.chip.unsaved'), color: 'warning', icon: 'i-lucide-cloud-alert', spin: false }
+  if (commitStatus === 'error') return { label: commitError ?? t('sync.chip.saveFailed'), color: 'error', icon: 'i-lucide-cloud-alert', spin: false }
+  return { label: savedAgo ? t('sync.chip.syncedAgo', { ago: savedAgo }) : t('sync.chip.synced'), color: 'success', icon: 'i-lucide-cloud-check', spin: false }
 }
 
 /**

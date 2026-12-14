@@ -13,6 +13,7 @@
  * drawing prints.
  */
 import { computed, ref, useId, watch, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { fenceComponents } from '#okb-fence-components'
 import type { CodeLine } from '#shared/utils/code-highlight'
 import { describeFenceError, fenceFor, type FenceError } from '#shared/utils/fences'
@@ -47,6 +48,11 @@ const emit = defineEmits<{
 const open = defineModel<boolean>('open', { default: false })
 if (props.error) open.value = true
 
+const { t } = useI18n()
+// Resolved once: the editor re-renders the frame on every change.
+const showSourceLabel = t('fences.frame.showSource')
+const hideSourceLabel = t('fences.frame.hideSource')
+
 const definition = computed(() => fenceFor(props.fence))
 const drawer = computed(() => fenceComponents[props.fence])
 const failure = ref<FenceError | null>(props.error ?? null)
@@ -54,9 +60,10 @@ const sourceId = useId()
 const printRender = usePrintRender()
 
 const empty = computed(() => props.source.trim() === '')
+const hint = computed(() => t('fences.frame.hint', { language: definition.value?.languageLabel ?? '', what: definition.value?.label.toLowerCase() ?? '' }))
 const sourceLines = computed(() => props.lines ?? props.source.split('\n').map(line => (line === '' ? [] : [{ content: line }])))
 const message = computed(() => failure.value
-  ? `This ${definition.value?.label.toLowerCase() ?? 'block'} could not be drawn. ${describeFenceError(failure.value)}`
+  ? t('fences.frame.notDrawn', { what: definition.value?.label.toLowerCase() ?? t('fences.frame.block'), error: describeFenceError(failure.value) })
   : '')
 
 /**
@@ -105,7 +112,7 @@ watch(empty, (now) => {
         class="okb-fence-hint"
         contenteditable="false"
       >
-        Write {{ definition?.languageLabel }} in the source to see the {{ definition?.label.toLowerCase() }}.
+        {{ hint }}
       </p>
       <component
         :is="drawer"
@@ -145,7 +152,7 @@ watch(empty, (now) => {
           class="size-4"
           aria-hidden="true"
         />
-        {{ open ? 'Hide source' : 'Show source' }}
+        {{ open ? hideSourceLabel : showSourceLabel }}
       </button>
       <div
         v-show="sourceShown"

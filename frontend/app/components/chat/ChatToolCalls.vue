@@ -9,6 +9,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed, ref, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { toolRunsLabel, type ToolRun } from '~/utils/chat-answer'
 
 const props = defineProps<{
@@ -16,10 +17,11 @@ const props = defineProps<{
   runs: ToolRun[]
 }>()
 
+const { t } = useI18n()
 const open = ref(false)
 const listId = useId()
 
-const label = computed(() => toolRunsLabel(props.runs))
+const label = computed(() => toolRunsLabel(t, props.runs))
 const failed = computed(() => props.runs.some(r => r.failed))
 
 /** Arguments and results as JSON a reader can follow. */
@@ -29,8 +31,8 @@ function pretty(value: unknown): string {
 
 /** How long a call took, once it is over. */
 function took(run: ToolRun): string {
-  if (run.running) return 'running'
-  return run.ms === undefined ? '' : `${run.ms} ms`
+  if (run.running) return t('chat.toolCalls.running')
+  return run.ms === undefined ? '' : t('chat.toolCalls.took', { ms: run.ms })
 }
 </script>
 
@@ -82,7 +84,7 @@ function took(run: ToolRun): string {
         </div>
 
         <div class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-(--ui-text-dimmed)">
-          Arguments
+          {{ t('chat.toolCalls.arguments') }}
         </div>
         <!-- Focusable, so a long block is reachable by keyboard as well as by
              pointer. -->
@@ -94,7 +96,7 @@ function took(run: ToolRun): string {
 
         <template v-if="run.failed">
           <div class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-(--ui-warning)">
-            Failed
+            {{ t('chat.toolCalls.failed') }}
           </div>
           <p data-test="tool-call-error" class="break-words text-[11px] leading-snug text-(--ui-warning)">
             {{ run.errorText }}
@@ -102,7 +104,7 @@ function took(run: ToolRun): string {
         </template>
         <template v-else-if="!run.running">
           <div class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-(--ui-text-dimmed)">
-            Result
+            {{ t('chat.toolCalls.result') }}
           </div>
           <pre
             data-test="tool-call-output"

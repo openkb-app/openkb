@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { EditorSession } from '~/components/PageInlineEditor.vue'
 
 /**
@@ -12,6 +13,8 @@ import type { EditorSession } from '~/components/PageInlineEditor.vue'
 const props = defineProps<{ session: EditorSession }>()
 
 const items = props.session.blockMenu
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -26,7 +29,7 @@ const items = props.session.blockMenu
       variant="ghost"
       size="sm"
       icon="i-lucide-ellipsis-vertical"
-      aria-label="Block actions"
+      :aria-label="t('editor.blockMenu.trigger')"
       data-testid="block-menu-toolbar-trigger"
     />
   </UDropdownMenu>

@@ -2,6 +2,7 @@
 // One `node-revision` element: a row of the version history. Read-only, and
 // every field is something Drupal recorded — nothing is derived from another
 // row, so a row means the same thing wherever it sits.
+import { useI18n } from 'vue-i18n'
 import { absoluteDateTime, lastUpdatedLabel } from '#shared/utils/kb-meta'
 // Relative, not `~/utils/…`: the props interface is resolved by the SFC
 // compiler's own type resolver, which does not read Nuxt's aliases, and
@@ -10,8 +11,9 @@ import { revisionMarkers, type RevisionProps } from '../../utils/revision-histor
 import { stateLabel } from '#shared/utils/moderation'
 
 const props = defineProps<RevisionProps>()
+const { t } = useI18n()
 
-const markers = computed(() => revisionMarkers(props))
+const markers = computed(() => revisionMarkers(t, props))
 const stateText = computed(() => stateLabel(props.state))
 
 const createdMs = computed(() => {
@@ -39,7 +41,7 @@ const whenTitle = computed(() => absoluteDateTime(createdMs.value) ?? undefined)
         <template v-else-if="author">{{ author }}</template>
         <!-- An account that is gone is not an anonymous edit: say the record
              lost the name rather than attributing it to nobody. -->
-        <template v-else>Author no longer on record</template>
+        <template v-else>{{ t('revisions.row.authorGone') }}</template>
       </span>
       <span v-if="whenLabel" class="text-[12.5px] text-muted" :title="whenTitle">
         {{ whenLabel }}
@@ -64,7 +66,7 @@ const whenTitle = computed(() => absoluteDateTime(createdMs.value) ?? undefined)
           class="ml-1 text-[12.5px] text-muted underline underline-offset-2 hover:text-primary"
           data-testid="revision-open"
         >
-          View<span class="sr-only"> version of {{ whenTitle ?? whenLabel }}<template v-if="stateText">, {{ stateText }}</template></span>
+          {{ t('revisions.row.view') }}<span class="sr-only"> {{ t('revisions.row.versionOf', { when: whenTitle ?? whenLabel }) }}<template v-if="stateText">, {{ stateText }}</template></span>
         </NuxtLink>
       </span>
     </div>

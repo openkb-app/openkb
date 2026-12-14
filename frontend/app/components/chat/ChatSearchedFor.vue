@@ -7,6 +7,7 @@
  */
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
+import { useI18n } from 'vue-i18n'
 import type { ToolSearch } from '~/utils/chat-answer'
 
 defineProps<{
@@ -14,11 +15,13 @@ defineProps<{
   searches: ToolSearch[]
 }>()
 
+const { t } = useI18n()
+
 /** What a finished search found, in words. */
 function hitsLabel(search: ToolSearch): string {
-  if (search.running) return 'searching…'
+  if (search.running) return t('chat.searched.searching')
   if (search.hits === undefined) return ''
-  return `${search.hits} hit${search.hits === 1 ? '' : 's'}`
+  return t('chat.searched.hits', { count: search.hits }, search.hits)
 }
 </script>
 
@@ -28,7 +31,7 @@ function hitsLabel(search: ToolSearch): string {
     data-test="chat-searched-for"
     class="mb-2 text-[11.5px] text-(--ui-text-muted)"
   >
-    <span class="font-semibold">Searched for:</span>
+    <span class="font-semibold">{{ t('chat.searched.label') }}</span>
     <ul class="mt-0.5 flex flex-col gap-0.5" aria-live="polite">
       <li
         v-for="search in searches"

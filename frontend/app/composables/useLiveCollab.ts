@@ -2,6 +2,7 @@ import { HocuspocusProvider } from '@hocuspocus/provider'
 import { yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap'
 import { IndexeddbPersistence, clearDocument } from 'y-indexeddb'
 import * as Y from 'yjs'
+import { useI18n } from 'vue-i18n'
 import type { AwarenessPeerState } from '#shared/utils/presence'
 import { isNoEditAccessReason } from '#shared/utils/collab-auth'
 import { deletedAtOf } from '#shared/utils/collab-meta'
@@ -124,12 +125,14 @@ export function useLiveCollab(options: LiveCollabOptions) {
   }
   useBeforeUnloadGuard(hasUnmirroredEdits)
 
+  const { t } = useI18n()
+
   /** Whether leaving may go ahead: nothing to lose, or the editor confirms. */
   function confirmLeave(): boolean {
     if (!hasUnmirroredEdits()) {
       return true
     }
-    return window.confirm('Your latest edits have not reached the server yet. Leave and lose them?')
+    return window.confirm(t('sync.confirmLeave'))
   }
   onBeforeRouteLeave(confirmLeave)
   onBeforeRouteUpdate((to, from) => {

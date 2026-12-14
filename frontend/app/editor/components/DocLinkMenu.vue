@@ -8,6 +8,7 @@ import theme from '#build/ui/editor-suggestion-menu'
 // Composes `useEditorMenu` directly: the ready-made suggestion menu filters and
 // dispatches itself, but a search-backed picker needs the raw query and a
 // pre-ranked list.
+import { useI18n } from 'vue-i18n'
 import { useEditorMenu } from '@nuxt/ui/composables/useEditorMenu'
 import { tv } from '@nuxt/ui/utils/tv'
 import { PluginKey } from '@tiptap/pm/state'
@@ -42,6 +43,8 @@ const props = defineProps<{
   search: (query: string) => void
   resolveLabel: (item: DocLinkItem) => Promise<string>
 }>()
+
+const { t } = useI18n()
 
 /** The character sequence that opens this instance. */
 const TRIGGER = { link: '[[', cite: '[^' } as const
@@ -85,6 +88,9 @@ function spaceAfter(editor: Editor, at: number, replacing: boolean): Array<{ typ
 /** A query naming a source outside the knowledge base. */
 const EXTERNAL_URL = /^https?:\/\/\S+$/i
 
+// Resolved once: the offer is rebuilt on every keystroke.
+const CITE_URL_DESCRIPTION = t('editor.docLink.citeUrlDescription')
+
 /**
  * What this mode offers: in cite mode a typed absolute URL is a source of its
  * own, offered ahead of the knowledge base's own pages.
@@ -93,8 +99,8 @@ const offers = computed<DocLinkItem[]>(() => {
   const url = searchTerm.value.trim()
   if (props.mode !== 'cite' || !EXTERNAL_URL.test(url)) return props.items
   return [{
-    label: `Cite ${url}`,
-    description: 'A source outside the knowledge base',
+    label: t('editor.docLink.citeUrl', { url }),
+    description: CITE_URL_DESCRIPTION,
     icon: 'i-lucide-link',
     nid: 0,
     path: url,

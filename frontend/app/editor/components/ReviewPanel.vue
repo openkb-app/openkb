@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import { changesLabel, isYours, itemName, signableRows, STEP_LABEL, type CommentThreadView, type ReviewQueueRow, type UnidentifiedRow, type WaitingState } from '../review-model'
+import { useI18n } from 'vue-i18n'
+import { changesLabel, isYours, itemName, reviewLabels, signableRows, type CommentThreadView, type ReviewQueueRow, type UnidentifiedRow, type WaitingState } from '../review-model'
 import type { CommentDraft, ShownThreads } from '../comment-marks'
 import type { AssigneeCandidate } from '../comment-assignee'
 import type { CommentAssignee } from '#shared/block-comments'
@@ -47,6 +48,8 @@ const emit = defineEmits<{
   'assign-comment': [{ blockId: string, threadId: string, assignee: CommentAssignee | null }]
 }>()
 
+const { t } = useI18n()
+
 /**
  * The queue grouped under the step each block is waiting for. A block owing
  * both appears under both: they are answered by different people doing
@@ -85,17 +88,36 @@ function confirmSignOffAll() {
   }
 }
 
-/** What a row says about whose move it is — never colour alone. */
-const ROW_STATE: Record<WaitingState, string> = {
-  'reviewable': 'Yours to approve',
-  'awaiting-others': 'Needs somebody else',
-  'unattributed': 'Needs approval — nobody on record wrote it',
-}
+// Resolved once, or per count: the queue changes while typing.
+const labels = computed(() => ({
+  /** What a row says about whose move it is — never colour alone. */
+  rowState: {
+    'reviewable': t('review.panel.rowState.reviewable'),
+    'awaiting-others': t('review.panel.rowState.awaitingOthers'),
+    'unattributed': t('review.panel.rowState.unattributed'),
+  } satisfies Record<WaitingState, string>,
+  emptyBlock: t('review.panel.emptyBlock'),
+  moved: (label: string) => t('review.panel.moved', { label }),
+  removed: (label: string) => t('review.panel.removed', { label }),
+  review: reviewLabels(t),
+}))
+const unidentifiedCount = computed(() => props.unidentified.length)
+const queueCount = computed(() => props.queue.length)
+const signableCount = computed(() => signable.value.length)
+const unidentifiedText = computed(() => t('review.panel.unidentified', unidentifiedCount.value))
+const summaryText = computed(() => t('review.panel.summary', queueCount.value))
+const reviewableText = computed(() => t('review.panel.reviewable', signableCount.value))
+const signOffAllText = computed(() => props.signedOff
+  ? t('review.panel.approveRemaining', { count: signableCount.value })
+  : t('review.panel.approveAll', { count: signableCount.value }))
+const confirmTitle = computed(() => t('review.panel.confirmTitle', { changes: changesLabel(t, signableCount.value) }))
+const waitingText = computed(() => t('review.panel.waitingOnOthers', { changes: changesLabel(t, waitingOnOthers.value) }, waitingOnOthers.value))
+const confirmText = computed(() => t('review.panel.confirm', { changes: changesLabel(t, signableCount.value) }))
 
 /** A block reads as its first words — enough to recognise, short enough to scan. */
 function excerpt(text: string): string {
   const trimmed = text.trim()
-  if (!trimmed) return 'Empty block'
+  if (!trimmed) return labels.value.emptyBlock
   return trimmed.length > 80 ? `${trimmed.slice(0, 79)}…` : trimmed
 }
 
@@ -106,8 +128,8 @@ function excerpt(text: string): string {
  */
 function rowLabel(row: ReviewQueueRow): string {
   if (row.kind === 'block') return excerpt(row.text)
-  if (row.kind === 'moved') return `${excerpt(row.text)} — moved`
-  return row.kind === 'field' ? itemName(row.id) : `${itemName(row.id)} — removed`
+  if (row.kind === 'moved') return labels.value.moved(excerpt(row.text))
+  return row.kind === 'field' ? itemName(labels.value.review, row.id) : labels.value.removed(itemName(labels.value.review, row.id))
 }
 
 /** The sign-off a row offers on one step, or undefined where it draws none. */
@@ -126,8 +148,7 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
         class="text-sm text-warning"
         data-testid="review-unidentified"
       >
-        {{ unidentified.length === 1 ? 'One block has no id' : `${unidentified.length} blocks have no id` }}
-        and cannot be reviewed, so the page cannot publish. Editing such a block gives it one.
+        {{ unidentifiedText }}
       </p>
       <ul
         class="mt-1 flex flex-col gap-1"
@@ -157,21 +178,18 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
       class="text-sm text-muted"
       data-testid="review-queue-empty"
     >
-      Nothing is waiting for review.
+      {{ t('review.panel.empty') }}
     </p>
 
     <template v-else-if="groups.length > 0">
       <p class="text-sm text-muted" data-testid="review-queue-summary">
-        {{ queue.length === 1 ? 'One change is' : `${queue.length} changes are` }}
-        waiting for review. The page publishes once they are all approved.
+        {{ summaryText }}
       </p>
       <!-- The line that answers "what can I do about it": the four-eyes rule
            means most of a queue is usually somebody else's move. -->
       <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <p class="text-sm text-highlighted" data-testid="review-queue-reviewable">
-          {{ signable.length === 0
-            ? 'None of them is yours to approve.'
-            : `You can approve ${signable.length} of them.` }}
+          {{ reviewableText }}
         </p>
         <UButton
           v-if="signable.length >= 2"
@@ -182,14 +200,14 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
           data-testid="review-sign-off-all"
           @click="confirmOpen = true"
         >
-          {{ signedOff ? `Approve the remaining ${signable.length}` : `Approve all ${signable.length}` }}
+          {{ signOffAllText }}
         </UButton>
       </div>
 
       <!-- No close button, so the first focusable control is Cancel. -->
       <UModal
         v-model:open="confirmOpen"
-        :title="`Are you sure you want to approve ${changesLabel(signable.length)}?`"
+        :title="confirmTitle"
         :close="false"
         :content="{ 'aria-describedby': warningId }"
       >
@@ -200,12 +218,12 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
               color="warning"
               variant="subtle"
               icon="i-lucide-triangle-alert"
-              title="You confirm that you have reviewed every one of them."
-              description="The page history records this approval under your name."
+              :title="t('review.panel.warningTitle')"
+              :description="t('review.panel.warningDescription')"
               data-testid="review-sign-off-all-warning"
             />
             <p v-if="waitingOnOthers > 0" class="text-muted">
-              {{ changesLabel(waitingOnOthers) }} cannot be approved by you and still {{ waitingOnOthers === 1 ? 'needs' : 'need' }} approval.
+              {{ waitingText }}
             </p>
           </div>
         </template>
@@ -217,7 +235,7 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
               data-testid="review-sign-off-all-cancel"
               @click="confirmOpen = false"
             >
-              Cancel
+              {{ t('common.cancel') }}
             </UButton>
             <UButton
               icon="i-lucide-check-check"
@@ -225,7 +243,7 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
               data-testid="review-sign-off-all-confirm"
               @click="confirmSignOffAll"
             >
-              Approve {{ changesLabel(signable.length) }}
+              {{ confirmText }}
             </UButton>
           </div>
         </template>
@@ -248,7 +266,7 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
             class="size-4"
             aria-hidden="true"
           />
-          {{ STEP_LABEL[group.step] }} ({{ group.rows.length }})
+          {{ labels.review.stepHeading[group.step] }} ({{ group.rows.length }})
         </h3>
         <ul class="flex flex-col gap-1">
           <li v-for="row in group.rows" :key="row.id" class="flex items-center gap-1">
@@ -274,7 +292,7 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
                 class="ml-auto shrink-0 text-xs"
                 :class="isYours(row) ? 'text-highlighted' : 'text-muted'"
                 :data-testid="`review-queue-state-${row.id}`"
-              >{{ ROW_STATE[row.state] }}</span>
+              >{{ labels.rowState[row.state] }}</span>
             </UButton>
             <!-- A row with no block in the document has no margin pill to be
                  signed off from, so the sign-off is here. `aria-disabled`, not

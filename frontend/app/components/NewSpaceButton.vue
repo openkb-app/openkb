@@ -9,6 +9,8 @@
  * `canCreateSpace`, so the button is absent rather than a dead end. Drupal still
  * decides the write.
  */
+import { useI18n } from 'vue-i18n'
+
 const props = defineProps<{
   label?: string
   size?: 'xs' | 'sm' | 'md'
@@ -16,6 +18,7 @@ const props = defineProps<{
   variant?: 'solid' | 'outline' | 'soft' | 'subtle'
 }>()
 
+const { t } = useI18n()
 const open = ref(false)
 
 // The dialog teleports to the body, so it survives a popover (the sidebar
@@ -36,7 +39,7 @@ useRailHold(open)
     data-testid="new-space-cta"
     @click="open = true"
   >
-    {{ props.label ?? 'New space' }}
+    {{ props.label ?? t('spaces.newSpace') }}
   </UButton>
   <SpaceDialog v-model:open="open" />
 </template>

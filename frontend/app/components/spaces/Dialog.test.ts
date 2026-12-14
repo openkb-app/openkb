@@ -4,6 +4,7 @@ import { createApp, h, nextTick, ref, type Ref } from 'vue'
 import SpaceDialog from './Dialog.vue'
 import PolicyOptions from './PolicyOptions.vue'
 import type { KbSpaceDetail } from '#shared/utils/kb-spaces'
+import { createTestI18n } from '~~/test/i18n'
 
 /**
  * The space dialog in a bare Vue app, with Nuxt UI stubbed down to what the
@@ -66,6 +67,7 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
       },
     }),
   })
+  app.use(createTestI18n())
   app.component('UModal', {
     props: ['open', 'title', 'description'],
     setup: (_: unknown, { slots }) => () => h('div', [slots.body?.(), slots.footer?.()]),

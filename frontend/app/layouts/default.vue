@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { OkbUser } from '#shared/utils/user'
+import { useI18n } from 'vue-i18n'
 import { VIEWER_UID } from '~/composables/useAccountNames'
 
 /**
@@ -11,6 +12,7 @@ import { VIEWER_UID } from '~/composables/useAccountNames'
  * the sidebar's page tree — which can be dozens of links — to the `<main>` each
  * page renders. It is visually hidden until it takes focus.
  */
+const { t } = useI18n()
 useAppShortcuts()
 
 // Mention chips read the viewer's uid from the sidebar's session read. The
@@ -31,7 +33,7 @@ onMounted(() => { mounted.value = true })
       data-testid="skip-link"
       class="sr-only z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-inverted focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
     >
-      Skip to content
+      {{ t('chrome.skipToContent') }}
     </a>
     <ChromeAppSidebar />
     <!-- The panel's default slot, not `#body`: the page lays its own header and

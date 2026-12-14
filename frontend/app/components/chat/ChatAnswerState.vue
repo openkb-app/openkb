@@ -2,8 +2,9 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Grounding } from '~/utils/chat-answer'
-import { searchFoundNothing, UNGROUNDED_EXPLANATION, UNGROUNDED_LABEL } from '~/utils/chat-answer'
+import { searchFoundNothing } from '~/utils/chat-answer'
 
 const props = defineProps<{
   /** How the answer stands, or null when nothing grounded it. */
@@ -38,9 +39,15 @@ const emit = defineEmits<{
   retry: []
 }>()
 
+const { t, te } = useI18n()
+
 // A turn that failed says so and offers the retry, and says nothing about
 // grounding: there is no answer for it to stand on.
 const hasError = computed(() => !!props.error)
+
+// The chat's own errors arrive as message keys, the assistant's as its words.
+// English, the fallback, holds every key.
+const errorText = computed(() => (props.error && te(props.error, 'en') ? t(props.error) : props.error ?? ''))
 
 const isUngrounded = computed(() =>
   !hasError.value && props.surface !== 'answer' && props.grounding?.state === 'ungrounded',
@@ -71,14 +78,14 @@ const quotedQuery = computed(() => {
 // not the whole knowledge base coming back empty.
 const searchedScope = computed(() =>
   props.scopeName
-    ? `the pages you can read in the space “${props.scopeName}”`
-    : 'the pages you can read',
+    ? t('chat.answer.searchedSpace', { space: props.scopeName })
+    : t('chat.answer.searchedAll'),
 )
 
 const searched = computed(() =>
   props.query
-    ? `Searched ${searchedScope.value} for “${quotedQuery.value}”.`
-    : `Searched ${searchedScope.value}.`,
+    ? t('chat.answer.searchedFor', { scope: searchedScope.value, query: quotedQuery.value })
+    : t('chat.answer.searched', { scope: searchedScope.value }),
 )
 
 // The cap is for reading; a search runs on the whole question.
@@ -98,13 +105,13 @@ const WRAPPING_LABEL = { label: 'whitespace-normal' }
 /** What the block is, for a reader moving through the answer. */
 const stateLabel = computed(() =>
   isUnavailable.value
-    ? 'Search unavailable'
-    : 'Nothing in your knowledge base answered this',
+    ? t('chat.answer.unavailableLabel')
+    : t('chat.answer.nothingAnsweredLabel'),
 )
 
 /** The no-answer block's sentence: the AI answer names its search below it. */
 const noAnswerDescription = computed(() =>
-  props.surface === 'answer' ? `${stateLabel.value}.` : searched.value,
+  props.surface === 'answer' ? t('chat.answer.labelSentence', { label: stateLabel.value }) : searched.value,
 )
 </script>
 
@@ -118,7 +125,7 @@ const noAnswerDescription = computed(() =>
     variant="subtle"
     class="mt-2"
     icon="i-lucide-triangle-alert"
-    :description="error ?? ''"
+    :description="errorText"
     :ui="{ description: 'break-words' }"
   >
     <template #actions>
@@ -131,7 +138,7 @@ const noAnswerDescription = computed(() =>
         variant="outline"
         size="xs"
         icon="i-lucide-log-in"
-        label="Log in"
+        :label="t('chat.answer.logIn')"
         :ui="WRAPPING_LABEL"
         :to="loginHref"
         external
@@ -143,7 +150,7 @@ const noAnswerDescription = computed(() =>
         variant="outline"
         size="xs"
         icon="i-lucide-rotate-cw"
-        label="Try again"
+        :label="t('chat.answer.tryAgain')"
         :ui="WRAPPING_LABEL"
         @click="emit('retry')"
       />
@@ -155,7 +162,7 @@ const noAnswerDescription = computed(() =>
   <UTooltip
     v-else-if="isUngrounded"
     v-model:open="explaining"
-    :text="UNGROUNDED_EXPLANATION"
+    :text="t('chat.answer.ungroundedExplanation')"
     :delay-duration="100"
     :ui="{ content: 'h-auto max-w-72 items-start py-1.5' }"
     disable-closing-trigger
@@ -167,7 +174,7 @@ const noAnswerDescription = computed(() =>
       @click="explaining = true"
     >
       <UIcon name="i-lucide-triangle-alert" class="size-3.5" />
-      {{ UNGROUNDED_LABEL }}
+      {{ t('chat.answer.ungroundedLabel') }}
     </button>
   </UTooltip>
 
@@ -183,7 +190,7 @@ const noAnswerDescription = computed(() =>
     class="mt-2"
     :icon="isUnavailable ? 'i-lucide-plug-zap' : 'i-lucide-search-x'"
     :description="isUnavailable
-      ? 'Search is unavailable right now, so there was nothing to answer from.'
+      ? t('chat.answer.unavailableDescription')
       : noAnswerDescription"
     :ui="{ description: 'break-words' }"
   >
@@ -195,7 +202,7 @@ const noAnswerDescription = computed(() =>
         variant="outline"
         size="xs"
         icon="i-lucide-rotate-cw"
-        label="Try again"
+        :label="t('chat.answer.tryAgain')"
         :ui="WRAPPING_LABEL"
         @click="emit('retry')"
       />
@@ -206,7 +213,7 @@ const noAnswerDescription = computed(() =>
           variant="outline"
           size="xs"
           icon="i-lucide-pencil-line"
-          label="Ask in other words"
+          :label="t('chat.answer.rephrase')"
           :ui="WRAPPING_LABEL"
           @click="emit('rephrase')"
         />
@@ -218,7 +225,7 @@ const noAnswerDescription = computed(() =>
           variant="outline"
           size="xs"
           icon="i-lucide-search"
-          label="Search the pages yourself"
+          :label="t('chat.answer.searchYourself')"
           :ui="WRAPPING_LABEL"
           :to="searchHref"
           :locale="false"
@@ -226,7 +233,7 @@ const noAnswerDescription = computed(() =>
         <!-- The knowledge base has no answer because nobody has written it
              yet: writing it is the third way on. -->
         <NewPageButton
-          label="Write the page"
+          :label="t('chat.answer.writePage')"
           color="neutral"
           variant="outline"
           size="xs"

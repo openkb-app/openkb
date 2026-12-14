@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { listEnumItemsOfComarkProp } from '#shared/utils/comark-components'
 import type { ComarkComponentDeclaration, ComarkPropDeclaration } from '#shared/utils/comark-components'
 
@@ -10,6 +11,8 @@ const props = defineProps<{
   values: Record<string, unknown>
 }>()
 const emit = defineEmits<{ change: [name: string, value: unknown] }>()
+const { t } = useI18n()
+const typeLabel = computed(() => t('comark.callout.typeLabel'))
 
 /** Each type with its label and icon. */
 const typeItems = computed(() => (props.menuProps.type ? listEnumItemsOfComarkProp(props.menuProps.type) : []))
@@ -23,7 +26,7 @@ const typeItems = computed(() => (props.menuProps.type ? listEnumItemsOfComarkPr
       value-key="value"
       size="xs"
       variant="outline"
-      aria-label="Callout type"
+      :aria-label="typeLabel"
       :ui="{ content: 'min-w-40' }"
       @update:model-value="(value: string) => emit('change', 'type', value)"
     />

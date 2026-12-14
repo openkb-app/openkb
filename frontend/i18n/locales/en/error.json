@@ -1,0 +1,53 @@
+{
+  "error": {
+    "head": {
+      "inviteClosed": "Invitation not open · OpenKnowledgebase",
+      "deadLink": "Link no longer valid · OpenKnowledgebase",
+      "notFound": "Page not found · OpenKnowledgebase",
+      "noAccess": "No access · OpenKnowledgebase",
+      "refused": "Request refused · OpenKnowledgebase",
+      "unavailable": "Temporarily unavailable · OpenKnowledgebase"
+    },
+    "accessDenied": {
+      "title": "Sign in to continue",
+      "body": "OpenKnowledgebase requires a logged-in account. Sign in to access the knowledge base.",
+      "signIn": "Sign in"
+    },
+    "state": {
+      "loginRefused": {
+        "title": "This link is no longer valid",
+        "description": "A sign-in link works once and for a limited time, and an invitation’s link ends when the invitation is cancelled. Ask for a new sign-in link, or the person who invited you for a new invitation."
+      },
+      "inviteGone": {
+        "title": "This link is no longer valid",
+        "description": "The invitation was cancelled or has expired. To join, ask the person who invited you to invite you again."
+      },
+      "inviteClosed": {
+        "title": "This invitation is not open to this account",
+        "description": "It was accepted already, or it was sent to someone else."
+      },
+      "notFound": {
+        "title": "This page doesn’t exist",
+        "description": "The page you’re looking for was moved, renamed, or never existed. It may also be restricted to another space."
+      },
+      "forbidden": {
+        "title": "You don’t have access",
+        "signedIn": "Your account has no access to this page.",
+        "anonymous": "This page needs a signed-in account with access to it. Sign in and try again."
+      },
+      "refused": {
+        "title": "This request cannot be run",
+        "description": "Something in what was asked for is not allowed here. Change it and try again."
+      },
+      "unavailable": {
+        "title": "OpenKnowledgebase is temporarily unavailable",
+        "description": "We couldn’t reach the knowledge base just now. Nothing you did caused this — please try again in a moment."
+      },
+      "retry": "Try again",
+      "signIn": "Sign in",
+      "newSignInLink": "Request a new sign-in link",
+      "home": "Back to the knowledge base",
+      "searchInstead": "Search instead"
+    }
+  }
+}

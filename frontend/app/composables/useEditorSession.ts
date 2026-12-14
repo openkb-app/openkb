@@ -12,8 +12,8 @@ import { seedEmptyFragment } from '~/editor/seed-fragment'
 import { CollabHistory } from '~/editor/collab-history'
 import { NodeSelectionOverTextToCaret } from '~/editor/node-selection-over-text'
 import { ReviewMarks, topLevelBlockPos } from '~/editor/review-marks'
-import { sidecarLookup } from '~/editor/review-model'
-import { CommentMarks } from '~/editor/comment-marks'
+import { reviewLabels, sidecarLookup } from '~/editor/review-model'
+import { CommentMarks, commentMarginLabels } from '~/editor/comment-marks'
 import { readThreads, type CommentAssignee } from '#shared/block-comments'
 import { blockIdOf, type ActorNames, type ReviewStep } from '#shared/page-blocks'
 import { parseMarkdownToJson, preloadMarkdownRenderer, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
@@ -21,6 +21,7 @@ import {
   editorHandlers,
   historyItems,
   imageSizeItem,
+  imageSizeMenu,
   insertToolbarItem,
   slashItems,
   slashItemsAtCaret,
@@ -32,6 +33,7 @@ import {
 import { useDocLinkSearch } from '~/composables/useDocLinkSearch'
 import { editorPageFilesKey } from '~/composables/usePageFile'
 import type { WritableComputedRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { FieldValidationApi } from '~/composables/useFieldValidation'
 import { TITLE_KEY, type FieldValue } from '#shared/entity-fields'
 import { FALLBACK_COLOR, FALLBACK_NAME, collabColor, presenceFromStates, readableInkOn, samePresence, type AwarenessUser, type PresencePeer } from '#shared/utils/presence'
@@ -83,6 +85,29 @@ export async function useEditorSession(
   enforced: Ref<readonly ReviewStep[]>,
   mayModerate: Ref<boolean>,
 ) {
+  const { t } = useI18n()
+  // Menu texts, resolved once: the slash menu and the bubbles rebuild per transaction.
+  const menuTexts = { slash: slashItems(t), tableBubble: tableBubbleItems(t), imageSize: imageSizeMenu(t) }
+  // Resolved once: the review and comment marks are drawn in decorations.
+  const reviewText = reviewLabels(t)
+  // Resolved once: the toolbars rebuild their items as the caret moves.
+  const toolbarLabels = {
+    markReviewed: t('toolbar.markReviewed'),
+    commentOnBlock: t('toolbar.commentOnBlock'),
+    comment: t('toolbar.comment'),
+    commentOnSelection: t('toolbar.commentOnSelection'),
+    bold: t('format.bold'),
+    italic: t('format.italic'),
+    strikethrough: t('format.strikethrough'),
+    inlineCode: t('format.inlineCode'),
+    link: t('toolbar.link'),
+    linkToPage: t('toolbar.linkToPage'),
+    linkToPageTooltip: t('toolbar.linkToPageTooltip'),
+    heading2: t('format.heading2'),
+    download: t('toolbar.download'),
+    replace: t('toolbar.replace'),
+    delete: t('toolbar.delete'),
+  }
   // useRequestFetch: the SSR pass must carry the caller's cookie, since this
   // route serves the working copy, which anonymous reads get a 401 for.
   const requestFetch = useRequestFetch()
@@ -353,8 +378,8 @@ export async function useEditorSession(
     // Saving writes a revision and nothing else: the live page moves when
     // somebody publishes.
     toast.add({
-      title: 'Saved as draft',
-      description: `"${page.value!.title}" is in the page's history; Publish puts it on the live page.`,
+      title: t('session.save.savedTitle'),
+      description: t('session.save.savedDescription', { title: page.value!.title }),
       icon: 'i-lucide-check',
       color: 'success' as const,
     })
@@ -369,8 +394,9 @@ export async function useEditorSession(
     },
   }
 
+  const editorExtensions = buildEditorExtensions(t)
   const extensions = computed(() => [
-    ...buildEditorExtensions(),
+    ...editorExtensions,
     PageFileLinks.configure({ files: pageFiles.list }),
     Collaboration.configure({ document: ydoc }),
     CollaborationCaret.configure({
@@ -412,7 +438,8 @@ export async function useEditorSession(
     // action that asks Drupal to clear it. Reads the Y.Map live — the
     // extension holds no copy, and writes none.
     ReviewMarks.configure({
-      lookup: blockId => sidecarLookup(blockMeta.value, enforced.value, reviewer.value, actorNames.value)(blockId),
+      lookup: blockId => sidecarLookup(reviewText, blockMeta.value, enforced.value, reviewer.value, actorNames.value)(blockId),
+      labels: reviewText,
       approve: (item, step) => review.approveItem(item, step),
     }),
     // Marks the blocks a conversation is open on, and owns the action that
@@ -420,6 +447,8 @@ export async function useEditorSession(
     // written until there is a message.
     CommentMarks.configure({
       threads: () => readThreads(ydoc),
+      labels: commentMarginLabels(t),
+      blockLabels: reviewText,
       openThread: (draft) => { commentDraft.value = draft },
       showThreads: (blockId, threadId) => {
         threadsShownFor.value = { blockId, threadId, at: Date.now() }
@@ -471,7 +500,7 @@ export async function useEditorSession(
   /** Reports a body that could not be loaded; the editor stays read-only. */
   function showLoadError(error: unknown) {
     console.error('Loading the page body into the editor failed', error)
-    loadError.value = 'The page could not be loaded. Reload to try again.'
+    loadError.value = t('session.load.failed')
   }
 
   /** Seeds an empty fragment, then listens: the seed itself is no edit. */
@@ -569,6 +598,7 @@ export async function useEditorSession(
     markSelectedBlockReviewed,
     commentOnSelection,
     toast,
+    t,
   })
 
   /**
@@ -584,18 +614,18 @@ export async function useEditorSession(
   // The (+) insert menu. It is the one insert control that survives the
   // tightest toolbar collapse (B · I · ＋).
   const insertMenuItem = {
-    ...insertToolbarItem,
+    ...insertToolbarItem(t, menuTexts.slash),
     content: { onCloseAutoFocus: onInsertMenuCloseAutoFocus },
   }
 
   // Formatting toolbar, in two halves so the collapse can drop the extended
   // one and leave B · I · ＋.
-  const toolbarItems = [toolbarMarkItems, [insertMenuItem]]
+  const toolbarItems = [toolbarMarkItems(t), [insertMenuItem]]
 
   /** The slash menu's rows where the caret is. */
   const slashMenuItems = computed(() => {
     const editor = editorRef.value?.editor
-    return editor ? slashItemsAtCaret(editor) : slashItems
+    return editor ? slashItemsAtCaret(editor, menuTexts.slash) : menuTexts.slash
   })
 
   // The per-block tools beside the toolbar. Both act on the block holding the
@@ -612,16 +642,16 @@ export async function useEditorSession(
       ...(caretStanding.value.step
         ? [{
             icon: 'i-lucide-badge-check',
-            tooltip: { text: caretStanding.value.refusal ?? 'Mark this block reviewed' },
-            'aria-label': 'Mark this block reviewed',
+            tooltip: { text: caretStanding.value.refusal ?? toolbarLabels.markReviewed },
+            'aria-label': toolbarLabels.markReviewed,
             ...(caretStanding.value.refusal ? { 'aria-disabled': 'true' } : {}),
             onClick: markSelectedBlockReviewed,
           }]
         : []),
       {
         icon: 'i-lucide-message-square-plus',
-        tooltip: { text: 'Comment on this block' },
-        'aria-label': 'Comment on this block',
+        tooltip: { text: toolbarLabels.commentOnBlock },
+        'aria-label': toolbarLabels.commentOnBlock,
         onClick: () => commentOnSelection(),
       },
     ],
@@ -634,22 +664,22 @@ export async function useEditorSession(
   // no editor state on a locked editor, so only new items redraw it on the unlock.
   const bubbleItems = computed(() => !acceptsInput.value ? [] : [
     [
-      { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': 'Bold', tooltip: { text: 'Bold' } },
-      { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': 'Italic', tooltip: { text: 'Italic' } },
-      { kind: 'mark', mark: 'strike', icon: 'i-lucide-strikethrough', 'aria-label': 'Strikethrough', tooltip: { text: 'Strikethrough' } },
-      { kind: 'mark', mark: 'code', icon: 'i-lucide-code', 'aria-label': 'Inline code', tooltip: { text: 'Inline code' } },
-      { kind: 'link', icon: 'i-lucide-link', 'aria-label': 'Link', tooltip: { text: 'Link' } },
-      { kind: 'docLink', icon: 'i-lucide-file-symlink', 'aria-label': 'Link to page', tooltip: { text: 'Link to a page' } },
+      { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': toolbarLabels.bold, tooltip: { text: toolbarLabels.bold } },
+      { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': toolbarLabels.italic, tooltip: { text: toolbarLabels.italic } },
+      { kind: 'mark', mark: 'strike', icon: 'i-lucide-strikethrough', 'aria-label': toolbarLabels.strikethrough, tooltip: { text: toolbarLabels.strikethrough } },
+      { kind: 'mark', mark: 'code', icon: 'i-lucide-code', 'aria-label': toolbarLabels.inlineCode, tooltip: { text: toolbarLabels.inlineCode } },
+      { kind: 'link', icon: 'i-lucide-link', 'aria-label': toolbarLabels.link, tooltip: { text: toolbarLabels.link } },
+      { kind: 'docLink', icon: 'i-lucide-file-symlink', 'aria-label': toolbarLabels.linkToPage, tooltip: { text: toolbarLabels.linkToPageTooltip } },
     ],
     [
-      { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': 'Heading 2', tooltip: { text: 'Heading 2' } },
+      { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': toolbarLabels.heading2, tooltip: { text: toolbarLabels.heading2 } },
     ],
-    ...(caretInTable.value ? [tableBubbleItems] : []),
+    ...(caretInTable.value ? [menuTexts.tableBubble] : []),
     [
       {
         icon: 'i-lucide-message-square-plus',
-        'aria-label': 'Comment',
-        tooltip: { text: 'Comment on the selection' },
+        'aria-label': toolbarLabels.comment,
+        tooltip: { text: toolbarLabels.commentOnSelection },
         onClick: () => commentOnSelection(),
       },
     ],
@@ -664,31 +694,31 @@ export async function useEditorSession(
     const editor = () => editorRef.value?.editor
     return [
       [
-        ...(url ? [{ icon: 'i-lucide-download', to: url, download: true, target: '_blank', 'aria-label': 'Download', tooltip: { text: 'Download' } }] : []),
+        ...(url ? [{ icon: 'i-lucide-download', to: url, download: true, target: '_blank', 'aria-label': toolbarLabels.download, tooltip: { text: toolbarLabels.download } }] : []),
         ...(url && embed?.file ? [{ slot: 'rename' as const, file: embed.file }] : []),
         {
           icon: 'i-lucide-refresh-cw',
-          'aria-label': 'Replace',
-          tooltip: { text: 'Replace' },
+          'aria-label': toolbarLabels.replace,
+          tooltip: { text: toolbarLabels.replace },
           onClick: () => {
             const live = editor()
             const now = live && selectedEmbed(live.state)
             if (now) void replacePageFile(live, now.pos)
           },
         },
-        ...(embed?.type === 'image' && embed.file ? [imageSizeItem(embed, editor)] : []),
+        ...(embed?.type === 'image' && embed.file ? [imageSizeItem(embed, editor, menuTexts.imageSize)] : []),
         {
           icon: 'i-lucide-trash',
-          'aria-label': 'Delete',
-          tooltip: { text: 'Delete' },
+          'aria-label': toolbarLabels.delete,
+          tooltip: { text: toolbarLabels.delete },
           onClick: () => editor()?.chain().focus().deleteSelection().run(),
         },
       ],
       [
         {
           icon: 'i-lucide-message-square-plus',
-          'aria-label': 'Comment',
-          tooltip: { text: 'Comment on this block' },
+          'aria-label': toolbarLabels.comment,
+          tooltip: { text: toolbarLabels.commentOnBlock },
           onClick: () => commentOnSelection(),
         },
       ],
@@ -729,11 +759,11 @@ export async function useEditorSession(
     extensions,
     slashMenuItems,
     editorHandlers,
-    historyItems,
+    historyItems: historyItems(t),
     ...blockMenu,
     toolbarItems,
-    toolbarExtendedItems,
-    toolbarOverflowItems,
+    toolbarExtendedItems: toolbarExtendedItems(t),
+    toolbarOverflowItems: toolbarOverflowItems(t),
     toolbarTrailingItems,
     bubbleItems,
     embedBubbleItems,

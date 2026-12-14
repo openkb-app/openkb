@@ -15,12 +15,16 @@
  * table underneath, which is the account's standing record of who may act as
  * it.
  */
+import { useI18n } from 'vue-i18n'
 import { claudeCodeConnectCommand, mcpEndpoint } from '#shared/utils/agent-connect'
 import { backendUrl } from '#shared/utils/user'
 import { connectedCell, lastUsedCell, type ApiClient } from '~/utils/api-clients'
 
 /** The grant the agent exchanges the credentials with, explained. */
 const GRANT_DOCS = 'https://oauth.net/2/grant-types/client-credentials/'
+
+/** The header the agent sends its token in. */
+const BEARER_HEADER = 'Authorization: Bearer <token>'
 
 /** The client this response provisioned — the only render its secret gets. */
 interface CreatedClient {
@@ -41,6 +45,7 @@ const props = defineProps<{
   method?: string
 }>()
 
+const { t } = useI18n()
 const { title, messages } = useKbCePage()
 const { copy } = useCopyText()
 
@@ -48,8 +53,8 @@ const clients = computed(() => props.clients ?? [])
 
 const createdFields = computed(() => props.createdClient
   ? [
-      { label: 'Client ID', value: props.createdClient.clientId, testId: 'created-client-id' },
-      { label: 'Client secret', value: props.createdClient.secret, testId: 'created-client-secret' },
+      { label: t('forms.agents.clientId'), copyLabel: t('forms.agents.copyClientId'), value: props.createdClient.clientId, testId: 'created-client-id' },
+      { label: t('forms.agents.clientSecret'), copyLabel: t('forms.agents.copyClientSecret'), value: props.createdClient.secret, testId: 'created-client-secret' },
     ]
   : [])
 
@@ -68,7 +73,7 @@ const action = useRoute().fullPath
   <div class="flex min-h-0 flex-1 flex-col">
     <!-- Breadcrumbs, not the navbar's own title: `UDashboardNavbar` renders
          that as an `h1`, and the page's heading belongs in its `main`. -->
-    <ChromeAppNavbar :crumbs="[{ label: account ?? 'Account', icon: 'i-lucide-circle-user' }, { label: title }]" />
+    <ChromeAppNavbar :crumbs="[{ label: account ?? t('forms.agents.account'), icon: 'i-lucide-circle-user' }, { label: title }]" />
     <ChromePageBody>
       <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-[1200px] px-4 py-6 focus:outline-none sm:px-7 sm:py-8">
         <DrupalCeMessages :messages="messages" class="mb-6" />
@@ -77,9 +82,11 @@ const action = useRoute().fullPath
           {{ title }}
         </h1>
         <p class="mb-8 max-w-[70ch] text-[15px] leading-relaxed text-muted">
-          An agent connected here acts as
-          <strong class="text-highlighted">{{ account ?? 'you' }}</strong> — anything it
-          writes is recorded under your name and waits for a human to publish it.
+          <i18n-t keypath="forms.agents.intro" scope="global">
+            <template #account>
+              <strong class="text-highlighted">{{ account ?? t('forms.agents.you') }}</strong>
+            </template>
+          </i18n-t>
         </p>
 
         <!-- The one render the secret gets: it arrives as a prop of this
@@ -92,11 +99,14 @@ const action = useRoute().fullPath
           class="mb-8 rounded-lg border border-warning/50 bg-warning/5 p-4 sm:p-5"
         >
           <h2 id="created-heading" class="mb-1 text-[17px] font-semibold tracking-tight text-highlighted">
-            Copy the secret now — it is shown once
+            {{ t('forms.agents.createdHeading') }}
           </h2>
           <p class="mb-4 max-w-[70ch] text-[14px] leading-relaxed text-muted">
-            <strong class="text-highlighted">{{ createdClient.label }}</strong> is
-            provisioned. Only the hash is kept, so no later page can show the secret again.
+            <i18n-t keypath="forms.agents.createdBody" scope="global">
+              <template #label>
+                <strong class="text-highlighted">{{ createdClient.label }}</strong>
+              </template>
+            </i18n-t>
           </p>
           <dl class="grid gap-3 sm:grid-cols-2">
             <div v-for="field in createdFields" :key="field.label" class="min-w-0">
@@ -113,7 +123,7 @@ const action = useRoute().fullPath
                   variant="subtle"
                   size="sm"
                   icon="i-lucide-copy"
-                  :aria-label="`Copy the ${field.label.toLowerCase()}`"
+                  :aria-label="field.copyLabel"
                   class="min-h-11 min-w-11 shrink-0 justify-center"
                   @click="copy(field.value, field.label)"
                 />
@@ -121,15 +131,25 @@ const action = useRoute().fullPath
             </div>
           </dl>
           <p class="mt-4 max-w-[70ch] text-[13px] leading-relaxed text-muted">
-            Exchange them at <code class="font-mono text-highlighted">{{ tokenUrl }}</code>
-            (<a
-              :href="GRANT_DOCS"
-              target="_blank"
-              rel="noopener"
-              class="underline underline-offset-2 hover:text-highlighted"
-            >client-credentials grant</a>) for a short-lived token, and send it as
-            <code class="font-mono text-highlighted">Authorization: Bearer &lt;token&gt;</code> to
-            <code class="font-mono text-highlighted">{{ mcpUrl }}</code>.
+            <i18n-t keypath="forms.agents.exchange" scope="global">
+              <template #tokenUrl>
+                <code class="font-mono text-highlighted">{{ tokenUrl }}</code>
+              </template>
+              <template #grant>
+                <a
+                  :href="GRANT_DOCS"
+                  target="_blank"
+                  rel="noopener"
+                  class="underline underline-offset-2 hover:text-highlighted"
+                >{{ t('forms.agents.grant') }}</a>
+              </template>
+              <template #header>
+                <code class="font-mono text-highlighted">{{ BEARER_HEADER }}</code>
+              </template>
+              <template #mcpUrl>
+                <code class="font-mono text-highlighted">{{ mcpUrl }}</code>
+              </template>
+            </i18n-t>
           </p>
         </section>
 
@@ -139,12 +159,10 @@ const action = useRoute().fullPath
             class="rounded-lg border border-default p-4 sm:p-5"
           >
             <h2 id="connect-heading" class="mb-1 text-[17px] font-semibold tracking-tight text-highlighted">
-              Connect an agent (MCP)
+              {{ t('forms.agents.connectHeading') }}
             </h2>
             <p class="mb-4 max-w-[70ch] text-[14px] leading-relaxed text-muted">
-              Point an MCP client at this URL. The client registers itself, you approve
-              it in the browser once, and it appears in the table below — where you can
-              revoke it at any time.
+              {{ t('forms.agents.connectBody') }}
             </p>
 
             <div class="mb-4 flex items-center gap-2 rounded-md border border-default bg-elevated/40 p-2">
@@ -159,24 +177,24 @@ const action = useRoute().fullPath
                 variant="subtle"
                 size="sm"
                 icon="i-lucide-copy"
-                :aria-label="`Copy the MCP URL ${mcpUrl}`"
+                :aria-label="t('forms.agents.copyMcpUrl', { url: mcpUrl })"
                 class="min-h-11 min-w-11 shrink-0 justify-center"
-                @click="copy(mcpUrl, 'MCP URL')"
+                @click="copy(mcpUrl, t('forms.agents.mcpUrl'))"
               />
             </div>
 
             <dl class="mb-4 flex flex-col gap-3">
               <div>
                 <dt class="mb-1 text-[13px] font-semibold text-highlighted">
-                  Claude.ai
+                  {{ t('forms.agents.claudeAi') }}
                 </dt>
                 <dd class="text-[14px] leading-relaxed text-muted">
-                  Add a custom connector and paste the URL above. That is the whole setup.
+                  {{ t('forms.agents.claudeAiBody') }}
                 </dd>
               </div>
               <div>
                 <dt class="mb-1 text-[13px] font-semibold text-highlighted">
-                  Claude Code
+                  {{ t('forms.agents.claudeCode') }}
                 </dt>
                 <dd class="flex items-center gap-2 rounded-md border border-default bg-elevated/40 p-2">
                   <code
@@ -188,17 +206,16 @@ const action = useRoute().fullPath
                     variant="subtle"
                     size="sm"
                     icon="i-lucide-copy"
-                    aria-label="Copy the Claude Code command"
+                    :aria-label="t('forms.agents.copyClaudeCode')"
                     class="min-h-11 min-w-11 shrink-0 justify-center"
-                    @click="copy(claudeCodeCommand, 'Command')"
+                    @click="copy(claudeCodeCommand, t('forms.agents.command'))"
                   />
                 </dd>
               </div>
             </dl>
 
             <p class="max-w-[70ch] text-[13px] leading-relaxed text-dimmed">
-              No browser and no person in the loop — a headless agent, a cron job, a
-              script? That client cannot log in, so provision a token for it instead.
+              {{ t('forms.agents.headlessHint') }}
             </p>
           </section>
 
@@ -207,11 +224,10 @@ const action = useRoute().fullPath
             class="rounded-lg border border-default p-4 sm:p-5"
           >
             <h2 id="create-heading" class="mb-1 text-[17px] font-semibold tracking-tight text-highlighted">
-              Provision a token
+              {{ t('forms.agents.provisionHeading') }}
             </h2>
             <p class="mb-4 max-w-[70ch] text-[14px] leading-relaxed text-muted">
-              For an agent that cannot open a browser. The client id and secret are
-              shown once, right here, the moment you create it.
+              {{ t('forms.agents.provisionBody') }}
             </p>
             <form
               v-bind="attributes ?? {}"
@@ -226,7 +242,7 @@ const action = useRoute().fullPath
 
         <section aria-labelledby="clients-heading">
           <h2 id="clients-heading" class="mb-3 text-[17px] font-semibold tracking-tight text-highlighted">
-            Your clients
+            {{ t('forms.agents.clientsHeading') }}
           </h2>
           <!-- Focusable and named: the table keeps its columns aligned by
                scrolling rather than reflowing, and a scroll container a keyboard
@@ -241,27 +257,27 @@ const action = useRoute().fullPath
           >
             <table class="w-full min-w-[52rem] border-collapse text-left text-[14px]">
               <caption class="sr-only">
-                The clients that may act as {{ account ?? 'you' }}, revoked ones included.
+                {{ t('forms.agents.clientsCaption', { account: account ?? t('forms.agents.you') }) }}
               </caption>
               <thead>
                 <tr class="border-b border-default bg-elevated/40 text-[12px] uppercase tracking-wide text-dimmed">
                   <th scope="col" class="px-4 py-2.5 font-semibold">
-                    Client
+                    {{ t('forms.agents.colClient') }}
                   </th>
                   <th scope="col" class="px-4 py-2.5 font-semibold">
-                    Status
+                    {{ t('forms.agents.colStatus') }}
                   </th>
                   <th scope="col" class="px-4 py-2.5 font-semibold">
-                    Client ID
+                    {{ t('forms.agents.clientId') }}
                   </th>
                   <th scope="col" class="px-4 py-2.5 font-semibold">
-                    Connected
+                    {{ t('forms.agents.colConnected') }}
                   </th>
                   <th scope="col" class="px-4 py-2.5 font-semibold">
-                    Last used
+                    {{ t('forms.agents.colLastUsed') }}
                   </th>
                   <th scope="col" class="px-4 py-2.5 text-right font-semibold">
-                    Action
+                    {{ t('forms.agents.colAction') }}
                   </th>
                 </tr>
               </thead>
@@ -282,18 +298,18 @@ const action = useRoute().fullPath
                       size="sm"
                       :data-status="client.revoked ? 'revoked' : 'active'"
                     >
-                      {{ client.revoked ? 'Revoked' : 'Active' }}
+                      {{ client.revoked ? t('forms.agents.revoked') : t('forms.agents.active') }}
                     </UBadge>
                   </td>
                   <td class="px-4 py-3 align-middle">
                     <code class="whitespace-nowrap font-mono text-[12px] text-dimmed">{{ client.clientId }}</code>
                   </td>
                   <td class="whitespace-nowrap px-4 py-3 align-middle text-muted">
-                    {{ connectedCell(client.created) }}
+                    {{ connectedCell(t, client.created) }}
                   </td>
                   <!-- To the hour, which is the resolution Drupal records. -->
                   <td class="whitespace-nowrap px-4 py-3 align-middle text-muted">
-                    {{ lastUsedCell(client.lastUsed) }}
+                    {{ lastUsedCell(t, client.lastUsed) }}
                   </td>
                   <td class="px-4 py-3 text-right align-middle">
                     <UButton
@@ -306,9 +322,9 @@ const action = useRoute().fullPath
                       size="sm"
                       icon="i-lucide-ban"
                       class="min-h-11"
-                      :aria-label="`Revoke ${client.label}`"
+                      :aria-label="t('forms.agents.revokeClient', { label: client.label })"
                     >
-                      Revoke
+                      {{ t('forms.agents.revoke') }}
                     </UButton>
                   </td>
                 </tr>
@@ -316,7 +332,7 @@ const action = useRoute().fullPath
             </table>
           </div>
           <p v-else class="text-[14px] text-muted">
-            No clients yet. Connect one above, or provision a token.
+            {{ t('forms.agents.empty') }}
           </p>
         </section>
       </main>

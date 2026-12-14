@@ -7,6 +7,7 @@ import { IndexeddbPersistence } from 'y-indexeddb'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
 import { mirrorKey } from '~/utils/offline-copies'
 import { MIRROR_OPEN_TIMEOUT_MS, useLiveCollab, type CurrentLocalKey } from './useLiveCollab'
+import { createTestI18n } from '~~/test/i18n'
 
 interface ProviderOptions {
   onSynced: () => void
@@ -80,6 +81,7 @@ function mountEditor(doc: Y.Doc, localKey: string | null, currentLocalKey: Curre
       return () => h('div')
     },
   }))
+  app.use(createTestI18n())
   app.mount(document.createElement('div'))
   const provider = providers.at(-1)!
   return {

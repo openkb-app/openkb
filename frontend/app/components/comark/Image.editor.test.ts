@@ -5,6 +5,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { Editor, EditorContent, VueNodeViewRenderer } from '@tiptap/vue-3'
 import { computed, createApp, h, nextTick, ref } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import type { App, Ref } from 'vue'
 import { OkbImage } from '#shared/editor/nodes/image'
 import ImageEditor from './Image.editor.vue'
@@ -39,6 +40,7 @@ const Image = OkbImage.extend({
 async function mountEditor(content: string | Record<string, unknown>): Promise<Editor> {
   editor = new Editor({ extensions: [Document, Paragraph, Text, Image], content })
   app = createApp({ render: () => h(EditorContent, { editor }) })
+    .use(createTestI18n())
     .component('UIcon', { render: () => h('span') })
     .component('UInput', { render: () => h('input') })
   app.mount(document.body.appendChild(document.createElement('div')))

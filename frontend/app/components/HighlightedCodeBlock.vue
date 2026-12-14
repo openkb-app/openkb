@@ -8,6 +8,7 @@
  * anchors to it as to any other block.
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { CodeLine } from '#shared/utils/code-highlight'
 import { codeLanguage } from '#shared/utils/code-languages'
 
@@ -16,6 +17,9 @@ const props = defineProps<{
   language?: string
   lines: CodeLine[]
 }>()
+
+const { t } = useI18n()
+const copyLabel = t('fences.code.copy')
 
 const label = computed(() => codeLanguage(props.language)?.label ?? '')
 const code = computed(() => props.lines.map(line => line.map(t => t.content).join('')).join('\n'))
@@ -46,8 +50,8 @@ const icon = computed(() => ({
 
 const status = computed(() => ({
   idle: '',
-  copied: 'Code copied',
-  failed: 'Copy failed — select the code and copy it by hand',
+  copied: t('fences.code.copied'),
+  failed: t('fences.code.copyFailed'),
 })[state.value])
 </script>
 
@@ -64,7 +68,7 @@ const status = computed(() => ({
   >{{ label }}</span><button
     type="button"
     class="okb-code-copy"
-    aria-label="Copy code"
+    :aria-label="copyLabel"
     :data-state="state"
     @click="copy"
   ><UIcon

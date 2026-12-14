@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as ProseNode } from '@tiptap/pm/model'
 import { CITATION_TAG, citeKey, citeTarget } from '#shared/utils/citations'
+import type { ComposerTranslation } from 'vue-i18n'
 
 /**
  * The numbers the editor draws on its citation chips.
@@ -33,7 +34,13 @@ export function citeNumbers(doc: ProseNode): Map<number, number> {
   return byPos
 }
 
-function decorate(doc: ProseNode): DecorationSet {
+/** The chips' accessible name: "Citation {n}" for a chip's number. */
+export function citationLabel(t: ComposerTranslation): (n: number) => string {
+  return n => t('links.citation.label', { n })
+}
+
+/** The number and accessible name of every citation chip in `doc`. */
+function decorate(doc: ProseNode, label: (n: number) => string): DecorationSet {
   const decorations: Decoration[] = []
   for (const [pos, n] of citeNumbers(doc)) {
     const node = doc.nodeAt(pos)
@@ -41,22 +48,28 @@ function decorate(doc: ProseNode): DecorationSet {
     decorations.push(Decoration.node(pos, pos + node.nodeSize, {
       'data-n': String(n),
       'role': 'note',
-      'aria-label': `Citation ${n}`,
+      'aria-label': label(n),
     }))
   }
   return DecorationSet.create(doc, decorations)
 }
 
-export const CiteNumbers = Extension.create({
+/** The citation numbers; the `label` option names a chip ({@link citationLabel}). */
+export const CiteNumbers = Extension.create<{ label: (n: number) => string }>({
   name: 'citeNumbers',
 
+  addOptions() {
+    return { label: (n: number) => String(n) }
+  },
+
   addProseMirrorPlugins() {
+    const label = this.options.label
     return [
       new Plugin<DecorationSet>({
         key: CITE_NUMBERS_KEY,
         state: {
-          init: (_config, state) => decorate(state.doc),
-          apply: (tr, value) => (tr.docChanged ? decorate(tr.doc) : value),
+          init: (_config, state) => decorate(state.doc, label),
+          apply: (tr, value) => (tr.docChanged ? decorate(tr.doc, label) : value),
         },
         props: {
           decorations(state) {

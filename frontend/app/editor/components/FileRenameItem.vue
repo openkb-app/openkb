@@ -5,12 +5,15 @@
  * Enter renames and Escape keeps the name, both return to the text.
  */
 import type { Editor } from '@tiptap/core'
+import { useI18n } from 'vue-i18n'
 import { FILE_NAME_MAX_LENGTH } from '#shared/utils/page-files'
 import type { EditorPageFiles } from '~/composables/useEditorPageFiles'
 
 const { files, uuid, editor } = defineProps<{ files: EditorPageFiles, uuid: string, editor: Editor }>()
 
-const shown = computed(() => files.resolved.value[uuid]?.name ?? 'file')
+const { t } = useI18n()
+
+const shown = computed(() => files.resolved.value[uuid]?.name ?? t('editor.fileRename.fallbackName'))
 const ownName = computed(() => files.fileNames.value[uuid] ?? shown.value)
 
 const editing = ref(false)
@@ -58,20 +61,20 @@ function renameFileFromField(event: Event): void {
     :maxlength="FILE_NAME_MAX_LENGTH"
     size="sm"
     class="w-56"
-    :aria-label="`Name of ${shown} on this page`"
+    :aria-label="t('editor.fileRename.nameField', { name: shown })"
     data-test="embed-file-name"
     @change="renameFileFromField"
     @blur="editing = false"
     @keydown.enter="onEnter"
     @keydown.esc.prevent="discardNameField"
   />
-  <UTooltip v-else text="Rename">
+  <UTooltip v-else :text="t('editor.fileRename.rename')">
     <UButton
       icon="i-lucide-pencil"
       color="neutral"
       variant="ghost"
       size="sm"
-      aria-label="Rename"
+      :aria-label="t('editor.fileRename.rename')"
       @click="openNameField"
     />
   </UTooltip>

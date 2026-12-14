@@ -8,6 +8,7 @@ import type {
   UIMessage,
   UIMessagePart,
 } from 'ai'
+import type { ComposerTranslation } from 'vue-i18n'
 import { citedParts } from '#shared/utils/comark-tree'
 
 /** One source an answer cited, read off its `source-url` part. */
@@ -53,16 +54,6 @@ export type GroundingState =
   | 'ungrounded'
   | 'insufficient_evidence'
   | 'dependency_unavailable'
-
-/**
- * What an answer that cited nothing is badged with, and the sentence behind it.
- *
- * One pair, read by the badge, its tooltip and the spoken announcement, so the
- * wording is picked once.
- */
-export const UNGROUNDED_LABEL = 'From AI knowledge'
-export const UNGROUNDED_EXPLANATION
-  = 'This answer comes from the AI model\'s general knowledge, not from any page in your knowledge base.'
 
 /** What a turn searched for, as its query step wrote it. */
 export interface SearchQuery {
@@ -210,18 +201,18 @@ export function searchFoundNothing(grounding: Grounding | null, searches: number
  * Terse on purpose: it is heard, not read, and the same states are on screen
  * in full next to the answer.
  */
-export function announce(grounding: Grounding | null, cited: number, searches = 0): string {
+export function announce(t: ComposerTranslation, grounding: Grounding | null, cited: number, searches = 0): string {
   switch (grounding?.state) {
     case 'grounded':
-      return `Answered from ${cited} source${cited === 1 ? '' : 's'}.`
+      return t('chat.announce.grounded', { count: cited }, cited)
     case 'ungrounded':
       return searchFoundNothing(grounding, searches)
-        ? 'Answered, but nothing in the pages you can read matched.'
-        : `Answered. ${UNGROUNDED_EXPLANATION}`
+        ? t('chat.announce.foundNothing')
+        : t('chat.announce.ungrounded', { explanation: t('chat.answer.ungroundedExplanation') })
     case 'insufficient_evidence':
-      return 'Nothing in the pages you can read answers that.'
+      return t('chat.announce.insufficientEvidence')
     case 'dependency_unavailable':
-      return 'Search is unavailable, so there was nothing to answer from.'
+      return t('chat.announce.unavailable')
     default:
       return ''
   }
@@ -299,12 +290,14 @@ export function toolRunsFor(m: UIMessage): ToolRun[] {
  *
  * Empty for a turn that called nothing, which is the turn that shows no row.
  */
-export function toolRunsLabel(runs: ToolRun[]): string {
+export function toolRunsLabel(t: ComposerTranslation, runs: ToolRun[]): string {
   if (!runs.length) return ''
-  const calls = `${runs.length} tool call${runs.length === 1 ? '' : 's'}`
+  const calls = t('chat.toolCalls.calls', { count: runs.length }, runs.length)
   const failed = runs.filter(r => r.failed).length
   if (!failed) return calls
-  return failed === runs.length ? `${calls} failed` : `${calls}, ${failed} failed`
+  return failed === runs.length
+    ? t('chat.toolCalls.allFailed', { calls })
+    : t('chat.toolCalls.someFailed', { calls, failed })
 }
 
 /**

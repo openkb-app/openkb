@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DeadMailedLink } from '~/utils/mailed-links'
+import { useI18n } from 'vue-i18n'
 
 /**
  * Branded failure state, shared by the full-page error boundary (app/error.vue)
@@ -33,6 +34,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ retry: [] }>()
 
+const { t } = useI18n()
 const { isSignedIn } = useCurrentUser()
 
 type Kind = DeadMailedLink | 'not-found' | 'forbidden' | 'refused' | 'unavailable'
@@ -48,40 +50,40 @@ const kind = computed<Kind>(() => {
 const copy = computed(() => ({
   'login-refused': {
     icon: 'i-lucide-mail-x',
-    title: 'This link is no longer valid',
-    description: 'A sign-in link works once and for a limited time, and an invitation’s link ends when the invitation is cancelled. Ask for a new sign-in link, or the person who invited you for a new invitation.',
+    title: t('error.state.loginRefused.title'),
+    description: t('error.state.loginRefused.description'),
   },
   'invite-gone': {
     icon: 'i-lucide-mail-x',
-    title: 'This link is no longer valid',
-    description: 'The invitation was cancelled or has expired. To join, ask the person who invited you to invite you again.',
+    title: t('error.state.inviteGone.title'),
+    description: t('error.state.inviteGone.description'),
   },
   'invite-closed': {
     icon: 'i-lucide-mail-x',
-    title: 'This invitation is not open to this account',
-    description: 'It was accepted already, or it was sent to someone else.',
+    title: t('error.state.inviteClosed.title'),
+    description: t('error.state.inviteClosed.description'),
   },
   'not-found': {
     icon: 'i-lucide-file-question',
-    title: 'This page doesn’t exist',
-    description: 'The page you’re looking for was moved, renamed, or never existed. It may also be restricted to another space.',
+    title: t('error.state.notFound.title'),
+    description: t('error.state.notFound.description'),
   },
   'forbidden': {
     icon: 'i-lucide-lock',
-    title: 'You don’t have access',
+    title: t('error.state.forbidden.title'),
     description: isSignedIn.value
-      ? 'Your account has no access to this page.'
-      : 'This page needs a signed-in account with access to it. Sign in and try again.',
+      ? t('error.state.forbidden.signedIn')
+      : t('error.state.forbidden.anonymous'),
   },
   'refused': {
     icon: 'i-lucide-circle-slash',
-    title: 'This request cannot be run',
-    description: props.reason || 'Something in what was asked for is not allowed here. Change it and try again.',
+    title: t('error.state.refused.title'),
+    description: props.reason || t('error.state.refused.description'),
   },
   'unavailable': {
     icon: 'i-lucide-cloud-off',
-    title: 'OpenKnowledgebase is temporarily unavailable',
-    description: 'We couldn’t reach the knowledge base just now. Nothing you did caused this — please try again in a moment.',
+    title: t('error.state.unavailable.title'),
+    description: t('error.state.unavailable.description'),
   },
 }[kind.value]))
 
@@ -127,7 +129,7 @@ const homeIsPrimary = computed(() => !showRetry.value && !showSignIn.value && !s
           icon="i-lucide-refresh-cw"
           @click="emit('retry')"
         >
-          Try again
+          {{ t('error.state.retry') }}
         </UButton>
         <UButton
           v-if="showSignIn"
@@ -138,7 +140,7 @@ const homeIsPrimary = computed(() => !showRetry.value && !showSignIn.value && !s
           block
           icon="i-lucide-log-in"
         >
-          Sign in
+          {{ t('error.state.signIn') }}
         </UButton>
         <UButton
           v-if="showNewLink"
@@ -148,7 +150,7 @@ const homeIsPrimary = computed(() => !showRetry.value && !showSignIn.value && !s
           block
           icon="i-lucide-mail"
         >
-          Request a new sign-in link
+          {{ t('error.state.newSignInLink') }}
         </UButton>
         <UButton
           to="/"
@@ -158,7 +160,7 @@ const homeIsPrimary = computed(() => !showRetry.value && !showSignIn.value && !s
           block
           icon="i-lucide-home"
         >
-          Back to the knowledge base
+          {{ t('error.state.home') }}
         </UButton>
         <UButton
           v-if="kind === 'not-found'"
@@ -169,7 +171,7 @@ const homeIsPrimary = computed(() => !showRetry.value && !showSignIn.value && !s
           block
           icon="i-lucide-search"
         >
-          Search instead
+          {{ t('error.state.searchInstead') }}
         </UButton>
       </div>
     </div>

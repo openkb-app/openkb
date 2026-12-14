@@ -1,0 +1,16 @@
+{
+  "notify": {
+    "copy": {
+      "failed": "Copy failed",
+      "copied": "{label} copied",
+      "insecureSelectByHand": "Copying needs a secure (https) connection — select the text and copy it by hand.",
+      "textFailed": "The text could not be copied. Please select it and copy it by hand.",
+      "markdownCopied": "Copied as Markdown",
+      "markdownCopiedDescription": "The page is on your clipboard, frontmatter and all.",
+      "insecureUseMdLink": "Copying needs a secure (https) connection. Use the .md link instead.",
+      "forbidden": "You do not have permission to read this page.",
+      "notFound": "This page is no longer available.",
+      "pageFailed": "The page could not be copied. Please try again."
+    }
+  }
+}

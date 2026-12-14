@@ -13,6 +13,7 @@
  * edit chrome that frame it.
  */
 import { MarkdownDocument } from '@comark/vue'
+import { useI18n } from 'vue-i18n'
 import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { comarkComponents } from '~/comark/components'
 import { liftTitleBlockId, type CitationSource, type ComarkNode } from '#shared/utils/comark-tree'
@@ -23,7 +24,7 @@ import { BLOCK_ID_PREFIX, TITLE_REVIEW_KEY, type BlockByline, type ReviewStep } 
 import { assignableOwnAgents, assigneeCandidates, defaultAssigneeForNextNewComment } from '~/editor/comment-assignee'
 import { chatAssignee } from '~/editor/chat-comments'
 import { readFences, readFencesKey } from '~/editor/fence-renders'
-import { itemName, reviewMarkOf } from '~/editor/review-model'
+import { itemName, reviewLabels, reviewMarkOf } from '~/editor/review-model'
 import { isSkillPage, optionLabel } from '~/editor/frontmatter-model'
 import type { CommentAssignee } from '#shared/block-comments'
 import type { PageAttachment } from '#shared/utils/files'
@@ -61,6 +62,14 @@ const props = defineProps<{
 }>()
 
 const env = useKbCePage()
+// Before the first await. Resolved once: the edit chrome re-renders while the user types.
+const { t } = useI18n()
+const labels = {
+  thisBlock: t('page.chrome.thisBlock'),
+  block: t('page.chrome.block'),
+  skipToEditor: t('page.chrome.skipToEditor'),
+  details: t('page.chrome.details'),
+}
 watch(() => props.pageFiles, files => rememberPageFiles(files ?? []), { immediate: true })
 const nodeId = computed(() => Number(props.nid) || undefined)
 
@@ -78,7 +87,7 @@ const revisionCreatedMs = computed(() => {
 })
 const shownChanged = computed(() => revisionCreatedMs.value === null ? props.changed : revisionCreatedMs.value / 1000)
 useHead(() => props.revision
-  ? { title: `${props.title ?? ''} — version of ${absoluteDateTime(revisionCreatedMs.value) ?? ''}` }
+  ? { title: t('page.chrome.revisionTitle', { title: props.title ?? '', when: absoluteDateTime(revisionCreatedMs.value) ?? '' }) }
   : {})
 
 const moderation = useModerationStatus(nodeId, env.canEdit)
@@ -98,7 +107,7 @@ const {
 const { copy: copyText } = useCopyText()
 function copyBlockLink(event: MouseEvent): void {
   const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a.okb-block-link')
-  if (link) copyText(location.href.split('#')[0] + link.hash, 'Link')
+  if (link) copyText(location.href.split('#')[0] + link.hash, t('page.chrome.link'))
 }
 
 await useSpacesListed()
@@ -171,12 +180,14 @@ const reviewSurface = computed(() => ({
  * a review item like a block's text (ADR 0017), so the mark is read the same
  * way and named for the title rather than for a block.
  */
+const reviewText = computed(() => reviewLabels(t))
 const titleReview = computed(() => reviewMarkOf(
+  reviewText.value,
   session.value?.blockMeta.value[TITLE_REVIEW_KEY],
   enforcedSteps(moderationStatus.value),
   session.value?.reviewer.value ?? { uid: null, isAdmin: false },
   session.value?.actorNames.value,
-  itemName(TITLE_REVIEW_KEY),
+  itemName(reviewText.value, TITLE_REVIEW_KEY),
 ))
 
 const reviewEvents = {
@@ -240,7 +251,7 @@ function liveLabels(key: string): string[] | undefined {
 
 const { data: schema } = await useOpenkbSchema()
 const docType = computed(() => (liveField('type') as string | undefined) ?? props.type)
-const typeLabel = computed(() => docType.value ? optionLabel(schema.value, 'type', docType.value) : undefined)
+const typeLabel = computed(() => docType.value ? optionLabel(t, schema.value, 'type', docType.value) : undefined)
 // In edit mode the form's value, where empty means the type's default.
 const skillValue = computed(() => mode.value === 'edit' && session.value ? session.value.frontmatter.field('skill').value : props.skill)
 const isSkill = computed(() => isSkillPage(schema.value, docType.value, skillValue.value))
@@ -440,8 +451,8 @@ useHead(() => ({
         <LazyUEditorToolbar v-if="navbarWidth >= 1020" :editor="editorInstance" :items="session.toolbarExtendedItems" class="border-0 bg-transparent" />
         <LazyUEditorToolbar v-else-if="navbarWidth > 0" :editor="editorInstance" :items="session.toolbarOverflowItems" class="shrink-0 border-0 bg-transparent" />
         <USeparator orientation="vertical" class="h-5 shrink-0" />
-        <div class="flex shrink-0 items-center gap-1" role="group" aria-label="This block">
-          <span class="hidden text-xs text-muted @min-[900px]/editnav:inline">Block</span>
+        <div class="flex shrink-0 items-center gap-1" role="group" :aria-label="labels.thisBlock">
+          <span class="hidden text-xs text-muted @min-[900px]/editnav:inline">{{ labels.block }}</span>
           <LazyUEditorToolbar v-if="navbarWidth >= 672" :editor="editorInstance" :items="trailingToolbarItems" class="shrink-0 border-0 bg-transparent" />
           <EditorBlockMenuButton :session="session" class="shrink-0" />
         </div>
@@ -454,7 +465,7 @@ useHead(() => ({
           data-testid="skip-to-editor"
           class="sr-only shrink-0 z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-inverted focus:not-sr-only focus:fixed focus:left-4 focus:top-16"
         >
-          Skip to editor
+          {{ labels.skipToEditor }}
         </a>
       </div>
       <!-- Read view only — in edit mode the leading row belongs to the
@@ -530,7 +541,7 @@ useHead(() => ({
     <!-- The block zone, pinned outside the scrolling half. Same split as the
          navbar strip: what acts on the block sits apart from what writes at
          the caret. -->
-    <div class="flex shrink-0 items-center gap-1 border-s border-default ps-1" role="group" aria-label="This block">
+    <div class="flex shrink-0 items-center gap-1 border-s border-default ps-1" role="group" :aria-label="labels.thisBlock">
       <LazyUEditorToolbar :editor="editorInstance" :items="trailingToolbarItems" class="shrink-0 border-0 bg-transparent" />
       <EditorBlockMenuButton :session="session" class="shrink-0" />
     </div>
@@ -539,7 +550,7 @@ useHead(() => ({
       data-testid="skip-to-editor"
       class="sr-only shrink-0 z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-inverted focus:not-sr-only focus:fixed focus:left-4 focus:top-16"
     >
-      Skip to editor
+      {{ labels.skipToEditor }}
     </a>
   </div>
 
@@ -582,7 +593,7 @@ useHead(() => ({
               class="-my-1"
               @click="fmOpen = !fmOpen"
             >
-              Details
+              {{ labels.details }}
             </UButton>
           </ViewPageMetaStrip>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { addChild, nestTarget, type NestTarget } from '#shared/utils/kb-outline'
+import { useI18n } from 'vue-i18n'
 import { fieldOptions } from '~/editor/frontmatter-model'
 
 /**
@@ -36,6 +37,7 @@ const props = defineProps<{
   variant?: 'solid' | 'outline' | 'soft' | 'ghost'
 }>()
 
+const { t } = useI18n()
 const open = ref(false)
 
 // This button is rendered inside the collapsed sidebar rail, which stays
@@ -57,7 +59,7 @@ const { spaces, loading, failed, load, find } = useSpaceOptions()
 // The document types, from the same exposure contract the frontmatter form
 // renders from — fetched when the dialog opens, not for every page showing the button.
 const { data: schema, execute: loadSchema } = useOpenkbSchema({ immediate: false })
-const typeOptions = computed(() => fieldOptions(schema.value, 'type'))
+const typeOptions = computed(() => fieldOptions(t, schema.value, 'type'))
 
 /** The space this CTA was invoked from, once the listing can name it. */
 const contextSpace = computed(() => find(props.space))
@@ -158,27 +160,27 @@ function describeFailure(e: unknown) {
       /title|path/.test(v.source?.pointer ?? ''),
     )
     if (onTitle) {
-      titleError.value = onTitle.detail ?? 'This title cannot be used.'
+      titleError.value = onTitle.detail ?? t('kb.newPage.titleInvalid')
       return
     }
     error.value = violations.map(v => v.detail).filter(Boolean).join(' ')
     return
   }
   error.value = status === 401
-    ? 'Your session has expired — log in again to create pages.'
+    ? t('kb.newPage.errorSession')
     : status === 403
-      ? 'You are not allowed to create pages in this space.'
+      ? t('kb.newPage.errorForbidden')
       : status === 503
-        ? 'OpenKnowledgebase is temporarily unavailable — the page was not created.'
-        : 'Creating the page failed. Please try again.'
+        ? t('kb.newPage.errorUnavailable')
+        : t('kb.newPage.errorFailed')
 }
 </script>
 
 <template>
   <UModal
     v-model:open="open"
-    title="New page"
-    :description="contextSpace ? `A new draft in ${contextSpace.name}.` : 'A new draft in one of your spaces.'"
+    :title="t('kb.newPage.title')"
+    :description="contextSpace ? t('kb.newPage.descriptionIn', { space: contextSpace.name }) : t('kb.newPage.description')"
   >
     <UButton
       :color="props.color ?? 'primary'"
@@ -187,23 +189,23 @@ function describeFailure(e: unknown) {
       icon="i-lucide-plus"
       data-testid="new-page-cta"
     >
-      {{ props.label ?? 'New page' }}
+      {{ props.label ?? t('kb.newPage.button') }}
     </UButton>
 
     <template #body>
       <form data-testid="new-page-form" class="flex flex-col gap-4" @submit.prevent="create">
-        <UFormField label="Title" :error="titleError ?? undefined" required>
+        <UFormField :label="t('kb.newPage.titleLabel')" :error="titleError ?? undefined" required>
           <UInput
             v-model="title"
             autofocus
-            placeholder="What is this page about?"
+            :placeholder="t('kb.newPage.titlePlaceholder')"
             size="md"
             class="w-full"
             data-testid="new-page-title"
           />
         </UFormField>
 
-        <UFormField v-if="typeOptions.length" label="Type">
+        <UFormField v-if="typeOptions.length" :label="t('kb.newPage.type')">
           <USelect
             v-model="type"
             :items="typeOptions"
@@ -215,8 +217,8 @@ function describeFailure(e: unknown) {
         </UFormField>
 
         <UFormField
-          label="Space"
-          :help="mustChoose ? undefined : 'Pages inherit the space they are created in. Move them later from the page menu.'"
+          :label="t('kb.newPage.space')"
+          :help="mustChoose ? undefined : t('kb.newPage.spaceHelp')"
         >
           <SpacePicker
             v-if="mustChoose"
@@ -238,7 +240,7 @@ function describeFailure(e: unknown) {
           v-if="parentPage"
           v-model="asChild"
           data-testid="new-page-child"
-          label="Child of current page"
+          :label="t('kb.newPage.asChild')"
         />
 
         <UAlert
@@ -246,7 +248,7 @@ function describeFailure(e: unknown) {
           color="warning"
           variant="soft"
           icon="i-lucide-alert-circle"
-          description="The list of spaces could not be loaded."
+          :description="t('kb.newPage.spacesLoadFailed')"
         />
         <UAlert
           v-if="error"
@@ -262,7 +264,7 @@ function describeFailure(e: unknown) {
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="ghost" :disabled="submitting" @click="open = false">
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="primary"
@@ -272,7 +274,7 @@ function describeFailure(e: unknown) {
           data-testid="new-page-submit"
           @click="create"
         >
-          Create page
+          {{ t('kb.newPage.submit') }}
         </UButton>
       </div>
     </template>

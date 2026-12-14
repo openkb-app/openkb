@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { clientDate, connectedCell, lastUsedCell } from './api-clients'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
 
 /**
  * A client that has never been used is the normal state of a freshly
@@ -19,9 +22,9 @@ describe('the client dates', () => {
   })
 
   it('fills every cell, dateless clients included', () => {
-    expect(lastUsedCell(null)).toBe('Never')
-    expect(connectedCell(null)).toBe('Unknown')
-    expect(lastUsedCell('2026-08-21T14:00:00+00:00')).toMatch(/2026/)
-    expect(connectedCell('2026-08-21T14:00:00+00:00')).toMatch(/2026/)
+    expect(lastUsedCell(t, null)).toBe('Never')
+    expect(connectedCell(t, null)).toBe('Unknown')
+    expect(lastUsedCell(t, '2026-08-21T14:00:00+00:00')).toMatch(/2026/)
+    expect(connectedCell(t, '2026-08-21T14:00:00+00:00')).toMatch(/2026/)
   })
 })

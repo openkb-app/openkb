@@ -1,0 +1,12 @@
+{
+  "time": {
+    "justNow": "just now",
+    "secondsAgo": "{count}s ago",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "client": {
+      "unknown": "Unknown",
+      "never": "Never"
+    }
+  }
+}

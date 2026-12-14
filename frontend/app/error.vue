@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
+import { useI18n } from 'vue-i18n'
 
 /**
  * Full-page error boundary. Replaces Nuxt's default screen — which prints the
@@ -14,6 +15,7 @@ const props = defineProps<{ error: NuxtError }>()
 const state = computed(() => errorPageState(props.error))
 const status = computed(() => state.value.status)
 
+const { t } = useI18n()
 const route = useRoute()
 const { isSignedIn } = useCurrentUser()
 const deadLink = computed(() => deadMailedLink(route.path, status.value, isSignedIn.value))
@@ -28,12 +30,12 @@ function retry() {
 useHead({
   title: () => {
     const code = status.value
-    if (deadLink.value === 'invite-closed') return 'Invitation not open · OpenKnowledgebase'
-    if (deadLink.value) return 'Link no longer valid · OpenKnowledgebase'
-    if (code === 404) return 'Page not found · OpenKnowledgebase'
-    if (code === 401 || code === 403) return 'No access · OpenKnowledgebase'
-    if (code < 500) return 'Request refused · OpenKnowledgebase'
-    return 'Temporarily unavailable · OpenKnowledgebase'
+    if (deadLink.value === 'invite-closed') return t('error.head.inviteClosed')
+    if (deadLink.value) return t('error.head.deadLink')
+    if (code === 404) return t('error.head.notFound')
+    if (code === 401 || code === 403) return t('error.head.noAccess')
+    if (code < 500) return t('error.head.refused')
+    return t('error.head.unavailable')
   },
 })
 </script>

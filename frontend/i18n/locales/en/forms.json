@@ -1,0 +1,53 @@
+{
+  "forms": {
+    "login": {
+      "backToLogin": "Back to log in",
+      "forgotPassword": "Forgot your password?"
+    },
+    "consent": {
+      "pageTitle": "Authorize {client}",
+      "refused": "{client} cannot be connected here",
+      "allow": "Allow {client} to use OpenKnowledgebase",
+      "scopesHeading": "What it will be allowed to do",
+      "noScopes": "Nothing at all — the request names no access.",
+      "callback": "Either way you are sent back to {callback}."
+    },
+    "agents": {
+      "account": "Account",
+      "you": "you",
+      "intro": "An agent connected here acts as {account} — anything it writes is recorded under your name and waits for a human to publish it.",
+      "createdHeading": "Copy the secret now — it is shown once",
+      "createdBody": "{label} is provisioned. Only the hash is kept, so no later page can show the secret again.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "copyClientId": "Copy the client id",
+      "copyClientSecret": "Copy the client secret",
+      "exchange": "Exchange them at {tokenUrl} ({grant}) for a short-lived token, and send it as {header} to {mcpUrl}.",
+      "grant": "client-credentials grant",
+      "connectHeading": "Connect an agent (MCP)",
+      "connectBody": "Point an MCP client at this URL. The client registers itself, you approve it in the browser once, and it appears in the table below — where you can revoke it at any time.",
+      "copyMcpUrl": "Copy the MCP URL {url}",
+      "mcpUrl": "MCP URL",
+      "claudeAi": "Claude.ai",
+      "claudeAiBody": "Add a custom connector and paste the URL above. That is the whole setup.",
+      "claudeCode": "Claude Code",
+      "copyClaudeCode": "Copy the Claude Code command",
+      "command": "Command",
+      "headlessHint": "No browser and no person in the loop — a headless agent, a cron job, a script? That client cannot log in, so provision a token for it instead.",
+      "provisionHeading": "Provision a token",
+      "provisionBody": "For an agent that cannot open a browser. The client id and secret are shown once, right here, the moment you create it.",
+      "clientsHeading": "Your clients",
+      "clientsCaption": "The clients that may act as {account}, revoked ones included.",
+      "colClient": "Client",
+      "colStatus": "Status",
+      "colConnected": "Connected",
+      "colLastUsed": "Last used",
+      "colAction": "Action",
+      "revoked": "Revoked",
+      "active": "Active",
+      "revokeClient": "Revoke {label}",
+      "revoke": "Revoke",
+      "empty": "No clients yet. Connect one above, or provision a token."
+    }
+  }
+}

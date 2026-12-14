@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { useI18n } from 'vue-i18n'
 import { sessionDoc } from '~/editor/page-file-insert'
 
 /**
@@ -10,6 +11,12 @@ import { sessionDoc } from '~/editor/page-file-insert'
  * description are in the document; the description is edited in the card.
  */
 const props = defineProps(nodeViewProps)
+const { t } = useI18n()
+// Resolved once: the node view re-renders as the document changes.
+const descriptionTexts = computed(() => ({
+  placeholder: t('comark.attachment.descriptionPlaceholder'),
+  label: t('comark.attachment.descriptionLabel'),
+}))
 
 const inline = computed(() => props.node.type.name === 'attachmentInline')
 const uuid = computed(() => props.node.attrs.file as string | null)
@@ -57,8 +64,8 @@ function saveDescription(): void {
         <input
           v-if="showDescription"
           v-model="description"
-          placeholder="Add a description"
-          aria-label="Attachment description"
+          :placeholder="descriptionTexts.placeholder"
+          :aria-label="descriptionTexts.label"
           class="w-full rounded-sm bg-transparent px-1 -mx-1 text-sm text-muted outline-none placeholder:text-dimmed focus:text-default focus-visible:ring-2 focus-visible:ring-primary"
           data-test="attachment-description-input"
           @change="saveDescription"

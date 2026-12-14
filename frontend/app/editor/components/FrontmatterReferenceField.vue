@@ -13,6 +13,7 @@
  * `x-entity-reference`; a term reference is addressed per-vocabulary, so the
  * first bundle is used as the JSON:API bundle segment.
  */
+import { useI18n } from 'vue-i18n'
 import type { EntityRef } from '~/composables/useEntityFields'
 import type { FrontmatterReferenceTarget } from '~/editor/frontmatter-model'
 
@@ -26,6 +27,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [EntityRef | EntityRef[] | null] }>()
+
+const { t } = useI18n()
 
 const items = ref<EntityRef[]>([])
 const loading = ref(false)
@@ -115,7 +118,7 @@ onBeforeUnmount(() => {
   >
     <template #empty>
       <span class="text-[12px] text-muted">
-        {{ searchTerm ? 'No matches.' : 'Type to search…' }}
+        {{ searchTerm ? t('editor.reference.noMatches') : t('editor.reference.typeToSearch') }}
       </span>
     </template>
   </UInputMenu>

@@ -2,6 +2,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { posToDOMRect } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
@@ -51,7 +52,41 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'request'): void }>()
 
-const KIND_NAME = { link: 'Link', docLink: 'Page link', citation: 'Citation', attachment: 'File link' } as const
+const { t } = useI18n()
+
+// Resolved once, not per transaction.
+const labels = computed(() => ({
+  kind: {
+    link: t('editor.linkBubble.kind.link'),
+    docLink: t('editor.linkBubble.kind.docLink'),
+    citation: t('editor.linkBubble.kind.citation'),
+    attachment: t('editor.linkBubble.kind.attachment'),
+  },
+  change: {
+    link: t('editor.linkBubble.change.link'),
+    docLink: t('editor.linkBubble.change.docLink'),
+    citation: t('editor.linkBubble.change.citation'),
+    attachment: t('editor.linkBubble.change.attachment'),
+  },
+  remove: {
+    link: t('editor.linkBubble.remove.link'),
+    docLink: t('editor.linkBubble.remove.docLink'),
+    citation: t('editor.linkBubble.remove.citation'),
+    attachment: t('editor.linkBubble.remove.attachment'),
+  },
+  fileMissing: t('editor.linkBubble.fileMissing'),
+  pageMissing: t('editor.linkBubble.pageMissing'),
+  loading: t('editor.linkBubble.loading'),
+  urlPlaceholder: t('editor.linkBubble.urlPlaceholder'),
+  linkUrl: t('editor.linkBubble.linkUrl'),
+  citationUrl: t('editor.linkBubble.citationUrl'),
+  apply: t('editor.linkBubble.apply'),
+  linkToFile: t('editor.linkBubble.linkToFile'),
+  cancel: t('common.cancel'),
+  open: t('editor.linkBubble.open'),
+  copyLink: t('editor.linkBubble.copyLink'),
+  copied: t('editor.linkBubble.copied'),
+}))
 
 const target = shallowRef<LinkTarget | null>(bubbleTargetAt(props.editor.state))
 /** The resolved page of a page target; undefined while it loads. */
@@ -101,15 +136,15 @@ const shown = computed(() => {
     const file = linkedFile.value
     return file
       ? { heading: file.name, detail: formatFileSize(file.size), blockLabel: '', note: '' }
-      : { heading: 'File not available', detail: '', blockLabel: '', note: '' }
+      : { heading: labels.value.fileMissing, detail: '', blockLabel: '', note: '' }
   }
   if (value.kind === 'citation' && value.attrs.url) {
     return { heading: citeUrlTitle(value.attrs.url), detail: value.attrs.url, blockLabel: '', note: '' }
   }
   if (!page.value || resolved.value === null) {
-    return { heading: 'Page not found or not accessible', detail: href.value, blockLabel: '', note: '' }
+    return { heading: labels.value.pageMissing, detail: href.value, blockLabel: '', note: '' }
   }
-  if (resolved.value === undefined) return { heading: 'Loading…', detail: '', blockLabel: '', note: '' }
+  if (resolved.value === undefined) return { heading: labels.value.loading, detail: '', blockLabel: '', note: '' }
   const cited = value.kind === 'citation' ? citeTarget(value.attrs as Record<string, unknown>) : null
   const state = cited ? citeState(cited, resolved.value.versions) : 'ok'
   return {
@@ -295,7 +330,7 @@ onBeforeUnmount(() => {
       v-if="target && shown"
       ref="panel"
       role="dialog"
-      :aria-label="KIND_NAME[target.kind]"
+      :aria-label="labels.kind[target.kind]"
       data-testid="link-target-bubble"
       :data-kind="target.kind"
       class="flex items-center gap-1 p-1 text-sm"
@@ -307,8 +342,8 @@ onBeforeUnmount(() => {
           v-model="url"
           size="sm"
           type="url"
-          placeholder="https://…"
-          :aria-label="target.kind === 'link' ? 'Link URL' : 'Citation URL'"
+          :placeholder="labels.urlPlaceholder"
+          :aria-label="target.kind === 'link' ? labels.linkUrl : labels.citationUrl"
           :aria-invalid="invalid || undefined"
           :color="invalid ? 'error' : undefined"
           :highlight="invalid"
@@ -316,18 +351,18 @@ onBeforeUnmount(() => {
           class="w-72"
           @update:model-value="invalid = false"
         />
-        <UButton type="submit" size="sm" color="primary" variant="ghost" icon="i-lucide-check" aria-label="Apply" />
+        <UButton type="submit" size="sm" color="primary" variant="ghost" icon="i-lucide-check" :aria-label="labels.apply" />
         <UButton
           v-if="files && target.kind === 'link'"
           size="sm"
           color="neutral"
           variant="ghost"
           icon="i-lucide-paperclip"
-          aria-label="Link to a file"
+          :aria-label="labels.linkToFile"
           data-testid="link-target-choose-file"
           @click="pickFile"
         />
-        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Cancel" @click="close" />
+        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="labels.cancel" @click="close" />
       </form>
       <template v-else>
         <div class="min-w-0 max-w-80 px-1">
@@ -357,7 +392,7 @@ onBeforeUnmount(() => {
           color="neutral"
           variant="ghost"
           icon="i-lucide-external-link"
-          aria-label="Open in a new tab"
+          :aria-label="labels.open"
         />
         <UButton
           v-if="target.kind === 'link'"
@@ -365,15 +400,15 @@ onBeforeUnmount(() => {
           color="neutral"
           variant="ghost"
           icon="i-lucide-copy"
-          aria-label="Copy link"
-          @click="copy(href, 'Link')"
+          :aria-label="labels.copyLink"
+          @click="copy(href, labels.copied)"
         />
         <UButton
           size="sm"
           color="neutral"
           variant="ghost"
           icon="i-lucide-pencil"
-          :aria-label="`Change ${KIND_NAME[target.kind].toLowerCase()}`"
+          :aria-label="labels.change[target.kind]"
           @click="change"
         />
         <UButton
@@ -381,7 +416,7 @@ onBeforeUnmount(() => {
           color="neutral"
           variant="ghost"
           :icon="target.kind === 'citation' ? 'i-lucide-trash-2' : 'i-lucide-unlink'"
-          :aria-label="`Remove ${KIND_NAME[target.kind].toLowerCase()}`"
+          :aria-label="labels.remove[target.kind]"
           @click="remove"
         />
       </template>

@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { blockByline as storedByline, type ActorNames, type PageBlock } from '#shared/page-blocks'
 import { spaceReviewSteps, type KbSpaceCeProp } from '#shared/utils/kb-spaces'
-import { reviewMarkOf } from '../editor/review-model'
+import { reviewLabels, reviewMarkOf } from '../editor/review-model'
 import { bylineTriggerLabel, bylineView, contributorName, signedOn } from './block-byline'
+import { createTestI18n } from '~~/test/i18n'
+
+const { t } = createTestI18n().global
+const LABELS = reviewLabels(t)
 
 const CLAUDE_AGENT = 'c1a0de00-0000-4000-8000-000000000001'
 
@@ -50,26 +54,26 @@ describe('contributorName', () => {
 
 describe('bylineView', () => {
   it('names every contributor, agent included, latest edit first', () => {
-    expect(bylineView(blockByline(WRITTEN)).contributors)
+    expect(bylineView(t, blockByline(WRITTEN)).contributors)
       .toEqual(['fago via Claude', 'fago'])
   })
 
   it('names nobody for a block that attributes nobody', () => {
-    expect(bylineView(blockByline(block({}))).contributors).toEqual([])
+    expect(bylineView(t, blockByline(block({}))).contributors).toEqual([])
   })
 
   it('marks a block an agent had a hand in', () => {
-    expect(bylineView(blockByline(WRITTEN)).agentAuthored).toBe(true)
+    expect(bylineView(t, blockByline(WRITTEN)).agentAuthored).toBe(true)
   })
 
   it('leaves a block only people wrote unmarked', () => {
     const human = block({ contributors: [{ uid: 3, agent: null, lastEdit: 1000 }] })
-    expect(bylineView(blockByline(human)).agentAuthored).toBe(false)
-    expect(bylineView(blockByline(block({}))).agentAuthored).toBe(false)
+    expect(bylineView(t, blockByline(human)).agentAuthored).toBe(false)
+    expect(bylineView(t, blockByline(block({}))).agentAuthored).toBe(false)
   })
 
   it('says a pending step is awaiting, and names what it waits for', () => {
-    const view = bylineView(blockByline(block({
+    const view = bylineView(t, blockByline(block({
       'pending:peer': { by: [3], ok: [] },
       'pending:agent': { by: [3], ok: [] },
     })))
@@ -79,7 +83,7 @@ describe('bylineView', () => {
   })
 
   it('reads a completed step as signed, naming who signed it and when', () => {
-    const view = bylineView(blockByline(block({
+    const view = bylineView(t, blockByline(block({
       'review:peer': { uid: 9, at: 0, vid: 4 },
     })))
 
@@ -89,7 +93,7 @@ describe('bylineView', () => {
   })
 
   it('reports the flag, not the sign-off, once the block is pending again', () => {
-    const view = bylineView(blockByline(block({
+    const view = bylineView(t, blockByline(block({
       'pending:peer': { by: [3], ok: [] },
       'review:peer': { uid: 9, at: 0, vid: 4 },
     })))
@@ -98,7 +102,7 @@ describe('bylineView', () => {
   })
 
   it('says nothing at all about a step the block has no record for', () => {
-    expect(bylineView(blockByline(WRITTEN)).steps).toEqual([])
+    expect(bylineView(t, blockByline(WRITTEN)).steps).toEqual([])
   })
 })
 
@@ -109,17 +113,17 @@ describe('bylineTriggerLabel', () => {
   })
 
   it('bylineTriggerLabel says Review when the view has a step row', () => {
-    expect(bylineTriggerLabel(bylineView(blockByline(written), ['peer'])))
+    expect(bylineTriggerLabel(t, bylineView(t, blockByline(written), ['peer'])))
       .toBe('Review and authorship of the block by fago')
   })
 
   it('bylineTriggerLabel omits Review when the view has no step row', () => {
-    expect(bylineTriggerLabel(bylineView(blockByline(written), ['agent'])))
+    expect(bylineTriggerLabel(t, bylineView(t, blockByline(written), ['agent'])))
       .toBe('About this block — edited by fago')
   })
 
   it('bylineTriggerLabel falls back to a generic name with no contributors', () => {
-    expect(bylineTriggerLabel(bylineView(blockByline(block({})), []))).toBe('About this block')
+    expect(bylineTriggerLabel(t, bylineView(t, blockByline(block({})), []))).toBe('About this block')
   })
 })
 
@@ -147,19 +151,19 @@ describe('the read-page byline and the editor mark, under one policy', () => {
   it('says a peer review is owed in a space that runs one', () => {
     const steps = spaceReviewSteps(space(true))
     expect(steps).toEqual(['agent', 'peer'])
-    expect(reviewMarkOf(written, steps, reader))
+    expect(reviewMarkOf(LABELS, written, steps, reader))
       .toEqual({ state: 'reviewable', steps: [{ step: 'peer', state: 'reviewable', refusal: null }] })
-    expect(bylineView(blockByline(written), steps).steps)
+    expect(bylineView(t, blockByline(written), steps).steps)
       .toEqual([{ step: 'peer', state: 'awaiting', label: 'Awaiting review' }])
   })
 
   it('says nothing is owed in a wiki space, on both surfaces', () => {
     const steps = spaceReviewSteps(space(false))
     expect(steps).toEqual(['agent'])
-    expect(reviewMarkOf(written, steps, reader)).toBeNull()
-    expect(bylineView(blockByline(written), steps).steps).toEqual([])
+    expect(reviewMarkOf(LABELS, written, steps, reader)).toBeNull()
+    expect(bylineView(t, blockByline(written), steps).steps).toEqual([])
     // The contributor is still named — who wrote it is not a review claim.
-    expect(bylineView(blockByline(written), steps).contributors).toEqual(['fago'])
+    expect(bylineView(t, blockByline(written), steps).contributors).toEqual(['fago'])
   })
 
   it('keeps a sign-off that was actually given, whatever the space enforces', () => {
@@ -168,7 +172,7 @@ describe('the read-page byline and the editor mark, under one policy', () => {
       'review:peer': { uid: 9, at: 1700000000, vid: 4 },
     })
     for (const steps of [spaceReviewSteps(space(true)), spaceReviewSteps(space(false))]) {
-      expect(bylineView(blockByline(signed), steps).steps[0])
+      expect(bylineView(t, blockByline(signed), steps).steps[0])
         .toMatchObject({ step: 'peer', state: 'signed' })
     }
   })
@@ -182,7 +186,7 @@ describe('the read-page byline and the editor mark, under one policy', () => {
   it('falls closed when the policy did not reach the page', () => {
     const steps = spaceReviewSteps(undefined)
     expect(steps).toEqual(['agent', 'peer'])
-    expect(bylineView(blockByline(written)).steps)
-      .toEqual(bylineView(blockByline(written), steps).steps)
+    expect(bylineView(t, blockByline(written)).steps)
+      .toEqual(bylineView(t, blockByline(written), steps).steps)
   })
 })

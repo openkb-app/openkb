@@ -4,7 +4,8 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/p
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { blockAt, blockAtSelection, ensureBlockId, editsInsideBlocks, marginAnchor, marksInside, topLevelBlockPos } from './review-marks'
-import { addressableBlocks, blockLabel, type AddressableBlock } from './review-model'
+import { addressableBlocks, blockLabel, reviewLabels, type AddressableBlock, type ReviewLabels } from './review-model'
+import type { ComposerTranslation } from 'vue-i18n'
 import { widgetDrawnOncePerDecoration } from './widget-drawn-once'
 import { blockAnchor, openThreads, resolveAnchor, type CommentAnchor, type CommentThread } from '#shared/block-comments'
 import { contentOffsetOf } from '#shared/editor/content-offset'
@@ -146,6 +147,18 @@ export interface CommentMarginActions {
   startThread: (pos: number) => void
 }
 
+/** The margin control's texts, read with the caller's `t`. */
+export function commentMarginLabels(t: ComposerTranslation) {
+  return {
+    openOne: t('comments.margin.openOne'),
+    openMany: (count: number) => t('comments.margin.openMany', count),
+    start: t('comments.margin.start'),
+  }
+}
+
+/** The margin control's texts, as {@link commentMarginLabels} resolves them. */
+export type CommentMarginLabels = ReturnType<typeof commentMarginLabels>
+
 /** How many open conversations each block carries, by block id. */
 export function threadCounts(threads: CommentThread[]): Map<string, number> {
   const counts = new Map<string, number>()
@@ -165,6 +178,7 @@ function marginControl(
   count: number,
   getPos: () => number | undefined,
   actions: CommentMarginActions,
+  labels: CommentMarginLabels,
 ): HTMLElement {
   const button = document.createElement('button')
   button.type = 'button'
@@ -177,14 +191,14 @@ function marginControl(
     // "Comment on this block" is the toolbar button's name, and two controls
     // answering to one name is a coin flip for anything addressing them by it.
     button.setAttribute('aria-label', count === 1
-      ? 'Open the conversation on this block'
-      : `Open the ${count} conversations on this block`)
+      ? labels.openOne
+      : labels.openMany(count))
     button.addEventListener('click', () => actions.showThreads(id))
   }
   else {
     // Out of the tab order: one tab stop per block. Its own name, so it does
     // not answer to the toolbar button's.
-    const label = 'Start a conversation on this block'
+    const label = labels.start
     button.className = 'okb-comment-start'
     button.tabIndex = -1
     button.setAttribute('aria-label', label)
@@ -208,6 +222,7 @@ export function marginDecorations(
   doc: PMNode,
   counts: ReadonlyMap<string, number>,
   actions: CommentMarginActions,
+  labels: CommentMarginLabels,
 ): DecorationSet {
   const decorations: Decoration[] = []
   for (const { id, pos, node } of addressableBlocks(doc)) {
@@ -222,7 +237,7 @@ export function marginDecorations(
         const control = marginControl(id, count, () => {
           const at = getPos()
           return at === undefined ? undefined : at - offset
-        }, actions)
+        }, actions, labels)
         return marginAnchor(control, inside)
       }),
       {
@@ -364,10 +379,11 @@ export const commentMarginKey = new PluginKey<MarginState>('commentMargin')
 export function createCommentMarginPlugin(
   threads: ThreadLookup,
   actions: CommentMarginActions,
+  labels: CommentMarginLabels,
 ): Plugin<MarginState> {
   const build = (doc: PMNode, counts: ReadonlyMap<string, number>): MarginState => ({
     counts,
-    decorations: marginDecorations(doc, counts, actions),
+    decorations: marginDecorations(doc, counts, actions, labels),
   })
   return new Plugin<MarginState>({
     key: commentMarginKey,
@@ -402,6 +418,10 @@ export interface CommentMarksOptions extends CommentMarginActions {
   threads: ThreadLookup
   /** Opens a thread on a block, about a passage of it or about the block. */
   openThread: (draft: CommentDraft) => void
+  /** The margin control's texts, resolved once ({@link commentMarginLabels}). */
+  labels: CommentMarginLabels
+  /** The texts a draft names an embed-only block with ({@link reviewLabels}). */
+  blockLabels: ReviewLabels
 }
 
 declare module '@tiptap/core' {
@@ -438,6 +458,8 @@ export const CommentMarks = Extension.create<CommentMarksOptions>({
       openThread: () => {},
       showThreads: () => {},
       startThread: () => {},
+      labels: commentMarginLabels(key => key),
+      blockLabels: reviewLabels(key => key),
     }
   },
 
@@ -447,7 +469,7 @@ export const CommentMarks = Extension.create<CommentMarksOptions>({
       createCommentMarginPlugin(this.options.threads, {
         showThreads: this.options.showThreads,
         startThread: this.options.startThread,
-      }),
+      }, this.options.labels),
       createCommentAnchorPlugin(),
     ]
   },
@@ -459,7 +481,7 @@ export const CommentMarks = Extension.create<CommentMarksOptions>({
         if (!block) return false
         const id = ensureBlockId(state, tr, block)
         if (!dispatch) return true
-        this.options.openThread({ blockId: id, anchor: threadAnchor(state, block), label: blockLabel(block.node) })
+        this.options.openThread({ blockId: id, anchor: threadAnchor(state, block), label: blockLabel(this.options.blockLabels, block.node) })
         dispatch(tr.setMeta(REFRESH, true))
         return true
       },

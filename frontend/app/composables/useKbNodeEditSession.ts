@@ -1,3 +1,4 @@
+import { useI18n } from 'vue-i18n'
 import type { EditorSession } from '~/components/PageInlineEditor.vue'
 import { addressableBlocks } from '~/editor/review-model'
 import type { KbCePageContext } from '~/composables/useKbCePage'
@@ -31,6 +32,7 @@ interface EditSessionOptions {
 export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOptions) {
   const route = useRoute()
   const router = useRouter()
+  const { t } = useI18n()
   const toast = useToast()
   const { trailFor, refresh: refreshSpaceTree } = useKbOutline()
 
@@ -117,8 +119,8 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
     sessionFailed = true
     mode.value = 'read'
     toast.add({
-      title: 'Editing unavailable',
-      description: 'The editing session could not be started. Please try again.',
+      title: t('session.edit.unavailable'),
+      description: t('session.edit.unavailableDescription'),
       icon: 'i-lucide-triangle-alert',
       color: 'error',
     })
@@ -244,8 +246,8 @@ export function useKbNodeEditSession(env: KbCePageContext, opts: EditSessionOpti
   watch(() => session.value?.deletedRemotely.value, (isDeleted) => {
     if (!isDeleted || deletedHere.value) return
     toast.add({
-      title: 'Page deleted',
-      description: 'Someone deleted this page while you were editing it. Your unsaved changes were not kept.',
+      title: t('session.edit.deletedRemotely'),
+      description: t('session.edit.deletedRemotelyDescription'),
       icon: 'i-lucide-trash-2',
       color: 'warning',
     })

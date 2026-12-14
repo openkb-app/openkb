@@ -2,6 +2,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed, onMounted, provide, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { CommentDraft, ShownThreads } from '../comment-marks'
 import type { CommentThreadView } from '../review-model'
 import {
@@ -65,12 +66,50 @@ const emit = defineEmits<{
   jump: [string]
 }>()
 
+const { t } = useI18n()
+
+// Resolved once: the list re-renders on every keystroke in a composer. A
+// text with values is a function that fills them in.
+const labels = computed(() => ({
+  emptyMine: t('comments.threads.empty.mine'),
+  emptyAgents: t('comments.threads.empty.agents'),
+  emptyAll: t('comments.threads.empty.all'),
+  filterMine: t('comments.threads.filter.mine'),
+  filterAgents: t('comments.threads.filter.agents'),
+  filterAll: t('comments.threads.filter.all'),
+  filterLabel: t('comments.threads.filter.label'),
+  heading: t('comments.threads.heading'),
+  nobody: t('comments.threads.nobody'),
+  someone: t('comments.threads.someone'),
+  emptyBlock: t('comments.threads.emptyBlock'),
+  myAgent: (agent: string) => t('comments.threads.myAgent', { agent }),
+  assignedBy: (who: string, assignee: string) => t('comments.threads.assignedBy', { who, assignee }),
+  unassignedBy: (who: string) => t('comments.threads.unassignedBy', { who }),
+  draftOn: (quote: string) => t('comments.threads.draft.on', { quote }),
+  draftPlaceholder: t('comments.threads.draft.placeholder'),
+  draftLabel: t('comments.threads.draft.label'),
+  draftCancel: t('common.cancel'),
+  draftPost: t('comments.threads.draft.post'),
+  assignee: (name: string) => t('comments.threads.assignee', { name }),
+  threadJump: (subject: string) => t('comments.threads.thread.jump', { subject }),
+  threadAssign: t('comments.threads.thread.assign'),
+  threadResolve: t('comments.threads.thread.resolve'),
+  threadWorking: (name: string) => t('comments.threads.thread.working', { name }),
+  threadAssignedToYou: t('comments.threads.thread.assignedToYou'),
+  threadMarkDone: t('comments.threads.thread.markDone'),
+  replyPlaceholder: t('comments.threads.reply.placeholder'),
+  replyLabel: (subject: string) => t('comments.threads.reply.label', { subject }),
+  replyPost: t('comments.threads.reply.post'),
+  resolvedToggle: (count: number) => t('comments.threads.resolved.toggle', count),
+  resolvedReopen: t('comments.threads.resolved.reopen'),
+}))
+
 /** What the list says when the filter it is on holds nothing. */
-const EMPTY: Record<ThreadFilter, string> = {
-  mine: 'Nothing is assigned to you.',
-  agents: 'Nothing is assigned to your agents.',
-  all: 'No open comments.',
-}
+const empty = computed<Record<ThreadFilter, string>>(() => ({
+  mine: labels.value.emptyMine,
+  agents: labels.value.emptyAgents,
+  all: labels.value.emptyAll,
+}))
 
 /** What the list shows; the whole conversation by default. */
 const filter = ref<ThreadFilter>('all')
@@ -82,15 +121,15 @@ const counts = computed(() => assignedCounts(props.threads, props.me))
 const hasAgents = computed(() =>
   props.candidates.some(candidate => candidate.via && candidate.uid === props.me?.uid))
 const filterItems = computed(() => [
-  { value: 'mine', label: 'Assigned to me', ...(counts.value.mine ? { badge: counts.value.mine } : {}) },
+  { value: 'mine', label: labels.value.filterMine, ...(counts.value.mine ? { badge: counts.value.mine } : {}) },
   ...(hasAgents.value
     ? [{
         value: 'agents',
-        label: 'Assigned to my agents',
+        label: labels.value.filterAgents,
         ...(counts.value.myAgents ? { badge: counts.value.myAgents } : {}),
       }]
     : []),
-  { value: 'all', label: 'All' },
+  { value: 'all', label: labels.value.filterAll },
 ])
 
 // The agents tab goes when the reader's last agent does, so the list may not be
@@ -196,7 +235,7 @@ function plainAssignee(who: CommentAssignee): CommentAssignee {
 
 /** How the assignee button names a choice. */
 function assigneeLabel(who: CommentAssignee | null): string {
-  return who ? ownedLabel(who, props.me?.uid) : 'Nobody'
+  return who ? ownedLabel(who, props.me?.uid) : labels.value.nobody
 }
 
 /** Who the reply form shows: the reader's choice, else the thread's assignee. */
@@ -308,7 +347,7 @@ function isMine(thread: CommentThreadView): boolean {
 /** How a thread handed to one of this reader's own agents reads to them. */
 function myAgentLine(thread: CommentThreadView): string | null {
   return readerStanding(thread.assignee, props.me) === 'my-agent'
-    ? `Assigned to your agent ${thread.assignee!.via}`
+    ? labels.value.myAgent(thread.assignee!.via ?? '')
     : null
 }
 
@@ -322,25 +361,25 @@ function assignLine(thread: CommentThreadView): string {
   const by = thread.assignedBy
   if (!by) return ''
   return thread.assignee
-    ? `${who(by)} assigned this to ${ownedLabel(withCurrentName(thread.assignee), props.me?.uid)}`
-    : `${who(by)} unassigned this`
+    ? labels.value.assignedBy(who(by), ownedLabel(withCurrentName(thread.assignee), props.me?.uid))
+    : labels.value.unassignedBy(who(by))
 }
 
 /** What a thread is about: the passage it was opened on, or its block. */
 function subject(thread: CommentThreadView): string {
-  return excerpt(thread.anchor?.quote || thread.blockText || 'Empty block')
+  return excerpt(thread.anchor?.quote || thread.blockText || labels.value.emptyBlock)
 }
 
 function excerpt(text: string): string {
   const trimmed = text.trim()
-  if (!trimmed) return 'Empty block'
+  if (!trimmed) return labels.value.emptyBlock
   return trimmed.length > 60 ? `${trimmed.slice(0, 59)}…` : trimmed
 }
 
 /** Who said it, named as the presence strip names them. */
 function who(message: { uid?: number | null, name?: string | null, via?: string | null }): string {
   const named = withCurrentName(message)
-  return ownedLabel({ ...named, name: named.name || 'Someone' }, props.me?.uid)
+  return ownedLabel({ ...named, name: named.name || labels.value.someone }, props.me?.uid)
 }
 
 function when(at: number): string {
@@ -352,7 +391,7 @@ function when(at: number): string {
   <section aria-labelledby="okb-review-comments">
     <div class="mb-2 flex flex-wrap items-center gap-2">
       <h3 id="okb-review-comments" class="text-xs font-semibold uppercase tracking-wide text-muted">
-        Comments
+        {{ labels.heading }}
       </h3>
       <UTabs
         v-model="filter"
@@ -361,7 +400,7 @@ function when(at: number): string {
         size="xs"
         color="neutral"
         variant="link"
-        aria-label="Filter comments"
+        :aria-label="labels.filterLabel"
         class="ml-auto"
         data-testid="comment-filter"
       />
@@ -372,7 +411,7 @@ function when(at: number): string {
          scroll away from what they were looking at. -->
     <div v-if="draft" ref="draftBox" class="mb-4 rounded-md border border-accented p-2" data-testid="comment-draft">
       <p class="mb-2 truncate text-xs text-muted">
-        On “{{ excerpt(draft.anchor?.quote || draft.label) }}”
+        {{ labels.draftOn(excerpt(draft.anchor?.quote || draft.label)) }}
       </p>
       <EditorMentionTextarea
         v-model="draftText"
@@ -380,8 +419,8 @@ function when(at: number): string {
         :viewer-uid="me?.uid ?? null"
         :rows="3"
         autofocus
-        placeholder="Leave a note for the other editors — @ to mention somebody…"
-        aria-label="Comment"
+        :placeholder="labels.draftPlaceholder"
+        :aria-label="labels.draftLabel"
         @input="onDraftInput"
         @keydown.enter="submitOn($event, post)"
       />
@@ -400,14 +439,14 @@ function when(at: number): string {
             variant="ghost"
             size="xs"
             class="max-w-48"
-            :aria-label="`Assignee: ${assigneeLabel(draftAssignee)}`"
+            :aria-label="labels.assignee(assigneeLabel(draftAssignee))"
             data-testid="comment-assignee"
           >
             {{ assigneeLabel(draftAssignee) }}
           </UButton>
         </EditorAssigneePicker>
         <UButton class="ml-auto" color="neutral" variant="ghost" size="sm" @click="emit('discard')">
-          Cancel
+          {{ labels.draftCancel }}
         </UButton>
         <UButton
           color="primary"
@@ -416,13 +455,13 @@ function when(at: number): string {
           data-testid="comment-post"
           @click="post"
         >
-          Comment
+          {{ labels.draftPost }}
         </UButton>
       </div>
     </div>
 
     <p v-if="open.length === 0 && !draft" class="text-sm text-muted" data-testid="comments-empty">
-      {{ EMPTY[filter] }}
+      {{ empty[filter] }}
     </p>
 
     <ul ref="list" class="flex flex-col gap-3">
@@ -441,7 +480,7 @@ function when(at: number): string {
             variant="link"
             size="xs"
             class="group min-w-0 flex-1 cursor-pointer justify-start p-0 text-left"
-            :aria-label="`Go to the block commented on: ${subject(thread)}`"
+            :aria-label="labels.threadJump(subject(thread))"
             @click="emit('jump', thread.blockId)"
           >
             <span class="truncate text-xs italic text-muted underline-offset-2 group-hover:underline group-hover:text-primary">“{{ subject(thread) }}”</span>
@@ -457,7 +496,7 @@ function when(at: number): string {
               color="neutral"
               variant="ghost"
               size="xs"
-              aria-label="Assign this comment to somebody"
+              :aria-label="labels.threadAssign"
               :data-testid="`comment-assign-${thread.threadId}`"
             />
           </EditorAssigneePicker>
@@ -467,7 +506,7 @@ function when(at: number): string {
             variant="ghost"
             size="md"
             class="text-highlighted hover:bg-success/10 hover:text-success"
-            aria-label="Resolve this comment"
+            :aria-label="labels.threadResolve"
             :data-testid="`comment-resolve-${thread.threadId}`"
             @click="emit('resolve', { blockId: thread.blockId, threadId: thread.threadId, resolved: true })"
           />
@@ -495,13 +534,13 @@ function when(at: number): string {
             :data-testid="`comment-handling-${thread.threadId}`"
           >
             <UIcon name="i-lucide-loader-circle" class="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            {{ ownedLabel(withCurrentName(thread.assignee!), me?.uid) }} is working on this
+            {{ labels.threadWorking(ownedLabel(withCurrentName(thread.assignee!), me?.uid)) }}
           </span>
           <template v-if="isMine(thread)">
             <span
               class="text-xs font-medium text-primary"
               :data-testid="`comment-assigned-to-me-${thread.threadId}`"
-            >Assigned to you</span>
+            >{{ labels.threadAssignedToYou }}</span>
             <UButton
               color="primary"
               variant="soft"
@@ -510,7 +549,7 @@ function when(at: number): string {
               :data-testid="`comment-done-${thread.threadId}`"
               @click="emit('resolve', { blockId: thread.blockId, threadId: thread.threadId, resolved: true })"
             >
-              Mark as done
+              {{ labels.threadMarkDone }}
             </UButton>
           </template>
         </div>
@@ -544,8 +583,8 @@ function when(at: number): string {
             :viewer-uid="me?.uid ?? null"
             :rows="2"
             autofocus
-            placeholder="Reply — @ to hand the thread on…"
-            :aria-label="`Reply to the comment on ${subject(thread)}`"
+            :placeholder="labels.replyPlaceholder"
+            :aria-label="labels.replyLabel(subject(thread))"
             @input="onReplyInput"
             @keydown.enter="submitOn($event, () => reply(thread))"
           />
@@ -565,7 +604,7 @@ function when(at: number): string {
                 variant="ghost"
                 size="xs"
                 class="max-w-48"
-                :aria-label="`Assignee: ${assigneeLabel(replyAssigneeShown(thread))}`"
+                :aria-label="labels.assignee(assigneeLabel(replyAssigneeShown(thread)))"
                 :data-testid="`comment-reply-assignee-${thread.threadId}`"
               >
                 {{ assigneeLabel(replyAssigneeShown(thread)) }}
@@ -579,7 +618,7 @@ function when(at: number): string {
               :data-testid="`comment-reply-post-${thread.threadId}`"
               @click="reply(thread)"
             >
-              Reply
+              {{ labels.replyPost }}
             </UButton>
           </div>
         </div>
@@ -592,14 +631,14 @@ function when(at: number): string {
           :data-testid="`comment-reply-${thread.threadId}`"
           @click="startReply(thread.threadId)"
         >
-          Reply
+          {{ labels.replyPost }}
         </UButton>
       </li>
     </ul>
 
     <details v-if="resolved.length" class="mt-4">
       <summary class="cursor-pointer text-xs text-muted" data-testid="comments-resolved-toggle">
-        Resolved ({{ resolved.length }})
+        {{ labels.resolvedToggle(resolved.length) }}
       </summary>
       <ul class="mt-2 flex flex-col gap-2">
         <li
@@ -630,7 +669,7 @@ function when(at: number): string {
             :data-testid="`comment-reopen-${thread.threadId}`"
             @click="emit('resolve', { blockId: thread.blockId, threadId: thread.threadId, resolved: false })"
           >
-            Reopen
+            {{ labels.resolvedReopen }}
           </UButton>
         </li>
       </ul>

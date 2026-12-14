@@ -2,6 +2,14 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { ref, watch } from 'vue'
 import { useModerationStatus } from './useModerationStatus'
 import type { ModerationStatus } from '#shared/utils/moderation'
+import { createTestI18n } from '~~/test/i18n'
+
+// The composable runs outside a component here, so `useI18n` answers the
+// app's English messages directly.
+vi.mock('vue-i18n', async importOriginal => ({
+  ...await importOriginal<typeof import('vue-i18n')>(),
+  useI18n: () => createTestI18n().global,
+}))
 
 /**
  * Who requests the moderation status, and when.

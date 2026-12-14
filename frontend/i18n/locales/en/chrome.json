@@ -1,0 +1,44 @@
+{
+  "chrome": {
+    "skipToContent": "Skip to content",
+    "chatLauncher": {
+      "ask": "Ask OpenKnowledgebase"
+    },
+    "logo": {
+      "open": "Open",
+      "knowledgebase": "Knowledgebase"
+    },
+    "sidePane": {
+      "hide": "Hide the side pane",
+      "show": "Show the side pane",
+      "resize": "Resize the side pane",
+      "widthPercent": "{width} percent",
+      "collapseChat": "Collapse the chat",
+      "aiAssistant": "AI assistant",
+      "label": {
+        "outline": "On this page",
+        "chat": "Ask OpenKnowledgebase",
+        "comments": "Review",
+        "answer": "AI answer"
+      }
+    },
+    "sidebar": {
+      "homeLink": "OpenKnowledgebase — home",
+      "spaceHome": "{space} — space home",
+      "allSpaces": "All spaces",
+      "pagesNav": "Knowledge base pages",
+      "noPages": "No pages yet.",
+      "railNav": "Knowledge base"
+    },
+    "userMenu": {
+      "editProfile": "Edit profile",
+      "adminBackend": "Admin backend",
+      "shortcuts": "Shortcuts",
+      "account": "Account",
+      "accountOf": "Account: {name}",
+      "signIn": "Sign in",
+      "logoutUnsaved": "This page has changes that are not saved yet. Logging out leaves them unsaved. Log out?",
+      "logoutUnsynced": "This browser holds edits to {count} page that never reached the server. Logging out deletes them. Log out? | This browser holds edits to {count} pages that never reached the server. Logging out deletes them. Log out?"
+    }
+  }
+}

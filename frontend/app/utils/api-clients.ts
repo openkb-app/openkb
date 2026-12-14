@@ -6,6 +6,7 @@
  * a date is the whole of what it can honestly say. Both are optional on the
  * wire, so each cell has a word for the absence rather than an empty box.
  */
+import type { ComposerTranslation } from 'vue-i18n'
 
 /** One client, as the CE page states it. */
 export interface ApiClient {
@@ -26,11 +27,11 @@ export function clientDate(at?: string | null): string | null {
 }
 
 /** The "Connected" cell, including for a client whose date did not survive. */
-export function connectedCell(at?: string | null): string {
-  return clientDate(at) ?? 'Unknown'
+export function connectedCell(t: ComposerTranslation, at?: string | null): string {
+  return clientDate(at) ?? t('time.client.unknown')
 }
 
 /** The "Last used" cell, including the client no token was ever issued for. */
-export function lastUsedCell(at?: string | null): string {
-  return clientDate(at) ?? 'Never'
+export function lastUsedCell(t: ComposerTranslation, at?: string | null): string {
+  return clientDate(at) ?? t('time.client.never')
 }

@@ -5,6 +5,7 @@ import type { ReviewStep } from '#shared/page-blocks'
 import { isAuthFailedStatus } from '~/utils/node-chrome'
 import type { AssignedCounts } from '~/editor/comment-assignee'
 import { reviewToggleLabel } from '~/editor/review-model'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
   session: EditorSession
@@ -36,6 +37,15 @@ const emit = defineEmits<{
   (e: 'deleted'): void
 }>()
 
+// Resolved once: the edit navbar re-renders while the user types.
+const { t } = useI18n()
+const labels = {
+  review: t('page.editActions.review'),
+  saveToHistory: t('page.editActions.saveToHistory'),
+  save: t('page.editActions.save'),
+  closeEditor: t('page.editActions.closeEditor'),
+}
+
 const reviewOpen = defineModel<boolean>('reviewOpen', { default: false })
 
 const saveDisabled = computed(() =>
@@ -45,7 +55,7 @@ const saveDisabled = computed(() =>
 
 const dirty = computed(() => props.session.commitStatus.value === 'dirty')
 
-const reviewLabel = computed(() => reviewToggleLabel({
+const reviewLabel = computed(() => reviewToggleLabel(t, {
   unidentified: props.unidentifiedCount,
   awaiting: props.awaitingCount,
   reviewableNow: props.reviewableNow,
@@ -73,7 +83,7 @@ const reviewLabel = computed(() => reviewToggleLabel({
     @click="reviewOpen = !reviewOpen"
   >
     <span class="sr-only">{{ reviewLabel }}</span>
-    <span class="hidden @2xl/editnav:inline" aria-hidden="true">Review</span>
+    <span class="hidden @2xl/editnav:inline" aria-hidden="true">{{ labels.review }}</span>
     <UBadge
       v-if="awaitingCount > 0"
       color="warning"
@@ -120,12 +130,12 @@ const reviewLabel = computed(() => reviewToggleLabel({
     variant="soft"
     size="sm"
     icon="i-lucide-save"
-    aria-label="Save to history"
+    :aria-label="labels.saveToHistory"
     :loading="session.commitStatus.value === 'saving'"
     :disabled="saveDisabled"
     @click="emit('save')"
   >
-    Save
+    {{ labels.save }}
   </UButton>
   <ViewPageMenu
     v-if="nid"
@@ -145,7 +155,7 @@ const reviewLabel = computed(() => reviewToggleLabel({
     variant="ghost"
     size="sm"
     icon="i-lucide-x"
-    aria-label="Close editor"
+    :aria-label="labels.closeEditor"
     @click="emit('close')"
   />
 </template>

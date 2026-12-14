@@ -2,6 +2,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { assigneeKey, isSameAssignee, type AssigneeCandidate } from '../comment-assignee'
 import { ownedLabel } from '#shared/utils/attribution'
 import { CHAT_AGENT_LABEL } from '#shared/utils/chat-agent'
@@ -40,6 +41,20 @@ const emit = defineEmits<{ pick: [CommentAssignee | null] }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const searchTerm = ref('')
+
+const { t } = useI18n()
+
+// Resolved once: the groups are rebuilt on every keystroke.
+const labels = computed(() => ({
+  present: t('comments.assigneePicker.present'),
+  offline: t('comments.assigneePicker.offline'),
+  here: t('comments.assigneePicker.here'),
+  space: t('comments.assigneePicker.space'),
+  agents: t('comments.assigneePicker.agents'),
+  myAgents: t('comments.assigneePicker.myAgents'),
+  unassign: t('comments.assigneePicker.unassign'),
+  nobody: t('comments.assigneePicker.nobody'),
+}))
 
 /**
  * Rows the resting list shows: what fits under the composer at drawer width
@@ -99,7 +114,7 @@ function commitOnTab(event: KeyboardEvent): void {
   row.click()
 }
 
-const nameAssigneeListbox = nameListbox('People and agents to assign')
+const nameAssigneeListbox = nameListbox(t('comments.assigneePicker.listLabel'))
 
 /** What a palette row is told apart by; `none` is the row for nobody. */
 function rowIdOf(who: CommentAssignee | null): string {
@@ -117,8 +132,8 @@ function itemOf(candidate: AssigneeCandidate) {
     label: ownedLabel(candidate, props.viewerUid ?? null),
     // The assistant is no collab peer: it works from the reader's open chat.
     suffix: candidate.present
-      ? 'In the page now'
-      : (candidate.via && candidate.via !== CHAT_AGENT_LABEL ? 'Offline' : undefined),
+      ? labels.value.present
+      : (candidate.via && candidate.via !== CHAT_AGENT_LABEL ? labels.value.offline : undefined),
     // The row draws its own avatar (`#item-leading`), so an agent wears the
     // same mark here as in the presence strip.
     peer: candidate,
@@ -201,18 +216,18 @@ const groups = computed(() => {
   const agents = props.candidates.filter(candidate => candidate.via)
   const offered: PaletteGroup[] = [
     { id: 'unlisted', items: unlisted.value.map(itemOf) },
-    { id: 'here', label: 'In the page', items: people.filter(p => p.present).map(itemOf) },
-    { id: 'space', label: 'Space editors', items: people.filter(p => !p.present).map(itemOf) },
-    { id: 'agents', label: 'Agents here', items: agents.filter(a => a.present).map(itemOf) },
-    { id: 'my-agents', label: 'My agents', items: agents.filter(a => !a.present).map(itemOf) },
+    { id: 'here', label: labels.value.here, items: people.filter(p => p.present).map(itemOf) },
+    { id: 'space', label: labels.value.space, items: people.filter(p => !p.present).map(itemOf) },
+    { id: 'agents', label: labels.value.agents, items: agents.filter(a => a.present).map(itemOf) },
+    { id: 'my-agents', label: labels.value.myAgents, items: agents.filter(a => !a.present).map(itemOf) },
   ].filter(group => group.items.length)
   return [
     // Typing hands the palette every candidate to search; the cap is what the
     // list rests at.
     ...(searchTerm.value ? offered : fit(offered, keptRows.value)),
     ...(props.allowUnassign
-      ? [nobodyGroup('Unassign', 'i-lucide-user-minus')]
-      : props.selected !== undefined ? [nobodyGroup('Nobody', 'i-lucide-user-x')] : []),
+      ? [nobodyGroup(labels.value.unassign, 'i-lucide-user-minus')]
+      : props.selected !== undefined ? [nobodyGroup(labels.value.nobody, 'i-lucide-user-x')] : []),
   ]
 })
 </script>
@@ -242,7 +257,7 @@ const groups = computed(() => {
         :model-value="selectedRow"
         by="id"
         :fuse="{ fuseOptions: { keys: ['label'] }, resultLimit: RESTING_ROWS }"
-        placeholder="Search people and agents…"
+        :placeholder="t('comments.assigneePicker.search')"
         class="w-72 max-w-[80vw] min-h-0"
         data-testid="assignee-picker"
         @keydown="commitOnTab"
@@ -264,7 +279,7 @@ const groups = computed(() => {
 
         <template #empty>
           <p class="p-2 text-sm text-muted">
-            Nobody to assign here.
+            {{ t('comments.assigneePicker.empty') }}
           </p>
         </template>
       </UCommandPalette>

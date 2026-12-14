@@ -7,6 +7,7 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { Editor, EditorContent, VueNodeViewRenderer } from '@tiptap/vue-3'
 import { createApp, h, nextTick } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import type { App } from 'vue'
 import { comarkComponentDeclarations, insertedComponentMeta } from '#shared/utils/comark-components'
 import { createComponentNode } from '#shared/editor/nodes/component-node'
@@ -39,6 +40,7 @@ async function mountEditorWithSections(): Promise<Editor> {
     },
   })
   app = createApp({ render: () => h(EditorContent, { editor }) })
+    .use(createTestI18n())
     .component('UIcon', { render: () => h('span') })
   app.mount(document.body.appendChild(document.createElement('div')))
   await nextTick()

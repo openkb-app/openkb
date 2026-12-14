@@ -1,6 +1,7 @@
 import { NO_ACTOR_NAMES, type ActorNames, type PageBlock, type Reviewer, type ReviewStep } from '#shared/page-blocks'
-import { approveActionLabel, reviewMarkOf } from './review-model'
+import { approveActionLabel, reviewedLabel, reviewLabels, reviewMarkOf, type ReviewLabels } from './review-model'
 import { tableOpItems } from './menu-items'
+import type { ComposerTranslation } from 'vue-i18n'
 
 /**
  * The block menu on the drag handle — one home for what can be done to a block.
@@ -67,18 +68,54 @@ export interface BlockMenuNode {
   level?: number
 }
 
-/** The shapes a block can be turned into, in the order the menu offers them. */
-const TURN_INTO: ReadonlyArray<Omit<BlockCommandItem, 'pos' | 'kind'>> = [
-  { target: 'paragraph', label: 'Text', icon: 'i-lucide-pilcrow' },
-  { target: 'heading', level: 1, label: 'Heading 1', icon: 'i-lucide-heading-1' },
-  { target: 'heading', level: 2, label: 'Heading 2', icon: 'i-lucide-heading-2' },
-  { target: 'heading', level: 3, label: 'Heading 3', icon: 'i-lucide-heading-3' },
-  { target: 'bulletList', label: 'Bullet list', icon: 'i-lucide-list' },
-  { target: 'orderedList', label: 'Ordered list', icon: 'i-lucide-list-ordered' },
-  { target: 'taskList', label: 'Task list', icon: 'i-lucide-list-todo' },
-  { target: 'blockquote', label: 'Quote', icon: 'i-lucide-quote' },
-  { target: 'codeBlock', label: 'Code block', icon: 'i-lucide-code' },
-]
+/**
+ * The menu's texts, resolved once by the caller's setup: the menu is rebuilt
+ * on every transaction while it is open.
+ */
+export function blockMenuLabels(t: ComposerTranslation) {
+  const commentCounts = new Map<number, string>()
+  return {
+    turnInto: [
+      { target: 'paragraph', label: t('format.text'), icon: 'i-lucide-pilcrow' },
+      { target: 'heading', level: 1, label: t('format.heading1'), icon: 'i-lucide-heading-1' },
+      { target: 'heading', level: 2, label: t('format.heading2'), icon: 'i-lucide-heading-2' },
+      { target: 'heading', level: 3, label: t('format.heading3'), icon: 'i-lucide-heading-3' },
+      { target: 'bulletList', label: t('format.bulletList'), icon: 'i-lucide-list' },
+      { target: 'orderedList', label: t('format.orderedList'), icon: 'i-lucide-list-ordered' },
+      { target: 'taskList', label: t('format.taskList'), icon: 'i-lucide-list-todo' },
+      { target: 'blockquote', label: t('format.quote'), icon: 'i-lucide-quote' },
+      { target: 'codeBlock', label: t('format.codeBlock'), icon: 'i-lucide-code' },
+    ] as ReadonlyArray<Omit<BlockCommandItem, 'pos' | 'kind'>>,
+    tableOps: tableOpItems(t),
+    turnIntoMenu: t('blocks.menu.turnInto'),
+    cut: t('blocks.menu.cut'),
+    copy: t('blocks.menu.copy'),
+    pasteBelow: t('blocks.menu.pasteBelow'),
+    duplicate: t('blocks.menu.duplicate'),
+    insertBelow: t('blocks.menu.insertBelow'),
+    cite: t('blocks.menu.cite'),
+    moveUp: t('blocks.menu.moveUp'),
+    moveDown: t('blocks.menu.moveDown'),
+    comment: t('blocks.menu.comment'),
+    delete: t('blocks.menu.delete'),
+    noBlock: t('blocks.menu.noBlock'),
+    noBlockDescription: t('blocks.menu.noBlockDescription'),
+    /** The review item's texts: "Reviewed by …", "Mark reviewed", the refusals. */
+    review: reviewLabels(t),
+    /** "Comments (n)", resolved once per count. */
+    comments(count: number): string {
+      let label = commentCounts.get(count)
+      if (label === undefined) {
+        label = t('blocks.menu.comments', { count })
+        commentCounts.set(count, label)
+      }
+      return label
+    },
+  }
+}
+
+/** The menu's texts, as {@link blockMenuLabels} resolves them. */
+export type BlockMenuLabels = ReturnType<typeof blockMenuLabels>
 
 /** The ops a table block offers — appending only, since nothing marks a row or column here. */
 const TABLE_BLOCK_OPS: readonly string[] = ['addRowAfter', 'addColumnAfter']
@@ -88,9 +125,9 @@ const TABLE_BLOCK_OPS: readonly string[] = ['addRowAfter', 'addColumnAfter']
  * from `tableOpItems`, so this surface reads like the other two. Delete is not
  * among them: the menu's own Delete already removes the selected block.
  */
-export function tableTargets(block: BlockMenuNode): BlockCommandItem[] {
+export function tableTargets(block: BlockMenuNode, labels: BlockMenuLabels): BlockCommandItem[] {
   if (block.type !== 'table') return []
-  return tableOpItems
+  return labels.tableOps
     .filter(item => TABLE_BLOCK_OPS.includes(item.op))
     .map(({ op, label, icon }) => ({ kind: 'tableBlockOp', op, pos: block.pos, label, icon }))
 }
@@ -104,8 +141,8 @@ export function tableTargets(block: BlockMenuNode): BlockCommandItem[] {
  * comes out disabled rather than missing, so the menu reads the same wherever
  * it is opened.
  */
-export function turnIntoTargets(block: BlockMenuNode): BlockCommandItem[] {
-  return TURN_INTO
+export function turnIntoTargets(block: BlockMenuNode, labels: BlockMenuLabels): BlockCommandItem[] {
+  return labels.turnInto
     .filter(target => !(target.target === block.type && (target.level ?? null) === (block.level ?? null)))
     .map(target => ({ ...target, kind: 'turnInto', pos: block.pos }))
 }
@@ -155,17 +192,18 @@ export function hasReviewStanding(standing: ApprovalStanding): boolean {
  * the first in REVIEW_STEPS.
  */
 export function approvalStanding(
+  labels: ReviewLabels,
   block: PageBlock | undefined,
   steps: readonly ReviewStep[],
   reviewer: Reviewer,
   names: ActorNames = NO_ACTOR_NAMES,
 ): ApprovalStanding {
-  const mark = reviewMarkOf(block, steps, reviewer, names)
-  if (!mark) return { state: 'none', label: approveActionLabel('peer'), refusal: null }
+  const mark = reviewMarkOf(labels, block, steps, reviewer, names)
+  if (!mark) return { state: 'none', label: approveActionLabel(labels, 'peer'), refusal: null }
   if (mark.state === 'reviewed') {
     return {
       state: 'reviewed',
-      label: mark.name ? `Reviewed by ${mark.name}` : 'Reviewed',
+      label: reviewedLabel(labels, mark.name),
       refusal: null,
     }
   }
@@ -173,7 +211,7 @@ export function approvalStanding(
   return {
     state: 'awaiting',
     step: pending.step,
-    label: approveActionLabel(pending.step),
+    label: approveActionLabel(labels, pending.step),
     refusal: pending.refusal,
   }
 }
@@ -218,28 +256,28 @@ export interface BlockMenuActions {
  * shortcuts sit on the block the gutter selects, so the menu names what the
  * keyboard already does rather than offering a second mechanism.
  */
-export function blockMenuItems(state: BlockMenuState, actions: BlockMenuActions): BlockMenuItem[][] {
+export function blockMenuItems(state: BlockMenuState, actions: BlockMenuActions, labels: BlockMenuLabels): BlockMenuItem[][] {
   const { pos } = state.block
-  const standing = approvalStanding(state.meta, state.steps, state.reviewer, state.names)
+  const standing = approvalStanding(labels.review, state.meta, state.steps, state.reviewer, state.names)
 
-  const tableItems = tableTargets(state.block)
+  const tableItems = tableTargets(state.block, labels)
 
   return [
-    [{ label: 'Turn into', icon: 'i-lucide-repeat', children: turnIntoTargets(state.block) }],
+    [{ label: labels.turnIntoMenu, icon: 'i-lucide-repeat', children: turnIntoTargets(state.block, labels) }],
     ...(tableItems.length ? [tableItems] : []),
     [
-      { label: 'Cut', icon: 'i-lucide-scissors', onSelect: actions.cut },
-      { label: 'Copy', icon: 'i-lucide-clipboard-copy', onSelect: actions.copy },
-      { label: 'Paste below', icon: 'i-lucide-clipboard-paste', onSelect: actions.paste },
+      { label: labels.cut, icon: 'i-lucide-scissors', onSelect: actions.cut },
+      { label: labels.copy, icon: 'i-lucide-clipboard-copy', onSelect: actions.copy },
+      { label: labels.pasteBelow, icon: 'i-lucide-clipboard-paste', onSelect: actions.paste },
     ],
     [
-      { kind: 'duplicate', pos, label: 'Duplicate', icon: 'i-lucide-copy-plus' },
-      { label: 'Insert below…', icon: 'i-lucide-plus', onSelect: actions.insertBelow },
-      { label: 'Cite a source', icon: 'i-lucide-quote', onSelect: actions.cite },
+      { kind: 'duplicate', pos, label: labels.duplicate, icon: 'i-lucide-copy-plus' },
+      { label: labels.insertBelow, icon: 'i-lucide-plus', onSelect: actions.insertBelow },
+      { label: labels.cite, icon: 'i-lucide-quote', onSelect: actions.cite },
     ],
     [
-      { kind: 'moveUp', pos, label: 'Move up', icon: 'i-lucide-arrow-up' },
-      { kind: 'moveDown', pos, label: 'Move down', icon: 'i-lucide-arrow-down' },
+      { kind: 'moveUp', pos, label: labels.moveUp, icon: 'i-lucide-arrow-up' },
+      { kind: 'moveDown', pos, label: labels.moveDown, icon: 'i-lucide-arrow-down' },
     ],
     [
       // Only where the block has a review to act on or to state, and then
@@ -254,12 +292,12 @@ export function blockMenuItems(state: BlockMenuState, actions: BlockMenuActions)
           }]
         : []),
       {
-        label: state.openThreads > 0 ? `Comments (${state.openThreads})` : 'Comment',
+        label: state.openThreads > 0 ? labels.comments(state.openThreads) : labels.comment,
         icon: 'i-lucide-message-square-plus',
         onSelect: actions.comment,
       },
     ],
-    [{ kind: 'delete', pos, label: 'Delete', icon: 'i-lucide-trash-2' }],
+    [{ kind: 'delete', pos, label: labels.delete, icon: 'i-lucide-trash-2' }],
   ]
 }
 
@@ -268,12 +306,14 @@ export function blockMenuItems(state: BlockMenuState, actions: BlockMenuActions)
  * reachable with Ctrl+A. Says so rather than opening empty, which is the only
  * other thing a menu with nothing to act on can do.
  */
-export const NO_BLOCK_MENU: BlockMenuItem[][] = [
-  [{
-    label: 'No block selected',
-    icon: 'i-lucide-info',
-    disabled: true,
-    description: 'Put the cursor in a block to act on it.',
-    onSelect: () => {},
-  }],
-]
+export function noBlockMenu(labels: BlockMenuLabels): BlockMenuItem[][] {
+  return [
+    [{
+      label: labels.noBlock,
+      icon: 'i-lucide-info',
+      disabled: true,
+      description: labels.noBlockDescription,
+      onSelect: () => {},
+    }],
+  ]
+}

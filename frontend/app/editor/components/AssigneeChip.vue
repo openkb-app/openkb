@@ -2,6 +2,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ownedLabel } from '#shared/utils/attribution'
 import EditorPeerAvatar from './PeerAvatar.vue'
 import { collabColor } from '#shared/utils/presence'
@@ -18,6 +19,8 @@ const props = defineProps<{
   viewerUid?: number | null
 }>()
 
+const { t } = useI18n()
+
 const label = computed(() => ownedLabel(props.assignee, props.viewerUid ?? null))
 const color = computed(() => (props.assignee.uid == null ? null : collabColor(props.assignee.uid)))
 </script>
@@ -28,8 +31,8 @@ const color = computed(() => (props.assignee.uid == null ? null : collabColor(pr
     variant="soft"
     size="xs"
     class="max-w-[12rem]"
-    :aria-label="`Assigned to ${label} — change`"
-    :title="`Assigned to ${label}`"
+    :aria-label="t('comments.assignee.chipAction', { name: label })"
+    :title="t('comments.assignee.chipTitle', { name: label })"
     data-testid="assignee-chip"
   >
     <EditorPeerAvatar size="3xs" :name="assignee.name" :color="color" :via="assignee.via" />

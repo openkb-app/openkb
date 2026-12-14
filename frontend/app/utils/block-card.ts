@@ -1,3 +1,4 @@
+import type { ComposerTranslation } from 'vue-i18n'
 import { REVIEW_STEPS, UNKNOWN_USER, type BlockByline, type NamedApproval, type ReviewStep } from '#shared/page-blocks'
 import { contributorName, signedOn, stepStateOf, type StepState } from './block-byline'
 
@@ -35,21 +36,17 @@ export interface BlockCardView {
   steps: CardStepRow[]
 }
 
-/** How each step names itself. */
+/** How each step names itself: a message key. */
 const STEP_TITLE: Record<ReviewStep, string> = {
-  peer: 'Peer review',
-  agent: 'Agent review',
+  peer: 'session.card.peerReview',
+  agent: 'session.card.agentReview',
 }
 
-/** Who signed a step off and when, as the card's detail line reads; a reviewer that is gone reads "Unknown". */
-function signedBy(approval: NamedApproval): string {
-  return `${approval.name?.trim() || UNKNOWN_USER} on ${signedOn(approval.at)}`
-}
-
-/** The detail line under a step's title: what it waits on, or who signed it off. */
-function detailFor(state: StepState, approval: NamedApproval | undefined): string {
-  if (state === 'awaiting') return 'Awaiting sign-off — publishing waits for it'
-  return approval ? `Signed off by ${signedBy(approval)}` : 'Signed off'
+/** The detail line under a step's title: what it waits on, or who signed it off; a reviewer that is gone reads "Unknown". */
+function detailFor(t: ComposerTranslation, state: StepState, approval: NamedApproval | undefined): string {
+  if (state === 'awaiting') return t('session.card.awaiting')
+  if (!approval) return t('session.card.signedOff')
+  return t('session.card.signedOffBy', { name: approval.name?.trim() || UNKNOWN_USER, date: signedOn(approval.at) })
 }
 
 /**
@@ -63,6 +60,7 @@ function detailFor(state: StepState, approval: NamedApproval | undefined): strin
  *   and nothing is claimed about publishing.
  */
 export function blockCardView(
+  t: ComposerTranslation,
   byline: BlockByline,
   enforced: readonly ReviewStep[] | null = null,
   viewerUid: number | null = null,
@@ -71,7 +69,7 @@ export function blockCardView(
   for (const step of REVIEW_STEPS) {
     const state = stepStateOf(byline, step, enforced ?? [])
     if (state === null) continue
-    steps.push({ step, state, title: STEP_TITLE[step], detail: detailFor(state, byline.review[step]) })
+    steps.push({ step, state, title: t(STEP_TITLE[step]), detail: detailFor(t, state, byline.review[step]) })
   }
   return { contributors: byline.contributors.map(contributor => contributorName(contributor, viewerUid)), steps }
 }

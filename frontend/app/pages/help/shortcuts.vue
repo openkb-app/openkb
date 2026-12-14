@@ -10,6 +10,7 @@
  * markdown spelling is `<code>`, so a screen reader gets the same structure a
  * reader sees.
  */
+import { useI18n } from 'vue-i18n'
 import {
   appShortcuts,
   editorShortcuts,
@@ -20,12 +21,14 @@ import {
   type TypedRow,
 } from '~/utils/help-shortcuts'
 
-const crumbs = [
-  { label: 'Help', icon: 'i-lucide-circle-help' },
-  { label: 'Shortcuts' },
-]
+const { t } = useI18n()
 
-useHead({ title: 'Shortcuts' })
+const crumbs = computed(() => [
+  { label: t('help.crumb'), icon: 'i-lucide-circle-help' },
+  { label: t('help.shortcuts.title') },
+])
+
+useHead({ title: () => t('help.shortcuts.title') })
 
 /** One table: its own heading, the caption a screen reader gets, and its rows. */
 interface Table {
@@ -39,52 +42,52 @@ interface Table {
   codeTag?: 'kbd' | 'code'
 }
 
-const sections: Array<{ title: string, intro: string, tables: Table[] }> = [
+const sections = computed<Array<{ title: string, intro: string, tables: Table[] }>>(() => [
   {
-    title: 'Keyboard shortcuts',
-    intro: 'The modifier is ⌘ on a Mac and Ctrl everywhere else.',
+    title: t('help.shortcuts.keyboard.title'),
+    intro: t('help.shortcuts.keyboard.intro'),
     tables: [
       {
-        title: 'Anywhere in the app',
-        caption: 'The app’s own keyboard shortcuts and what they do.',
-        column: 'Keys',
-        keyRows: appShortcuts.map(row => ({ keys: shortcutKeys(row.id), what: row.what })),
+        title: t('help.shortcuts.keyboard.app.title'),
+        caption: t('help.shortcuts.keyboard.app.caption'),
+        column: t('help.shortcuts.columnKeys'),
+        keyRows: appShortcuts(t).map(row => ({ keys: shortcutKeys(row.id), what: row.what })),
       },
       {
-        title: 'While editing a page',
-        caption: 'The editor’s keyboard shortcuts and what they do.',
-        column: 'Keys',
-        keyRows: editorShortcuts,
+        title: t('help.shortcuts.keyboard.editor.title'),
+        caption: t('help.shortcuts.keyboard.editor.caption'),
+        column: t('help.shortcuts.columnKeys'),
+        keyRows: editorShortcuts(t),
       },
     ],
   },
   {
-    title: 'Typed triggers',
-    intro: 'Type these in the editor and a picker opens at the caret. Escape leaves what you typed as plain text.',
+    title: t('help.shortcuts.triggers.title'),
+    intro: t('help.shortcuts.triggers.intro'),
     tables: [
       {
-        title: 'Pickers',
-        caption: 'What each typed sequence opens in the editor.',
-        column: 'Type',
-        codeRows: typedTriggers,
+        title: t('help.shortcuts.triggers.pickers.title'),
+        caption: t('help.shortcuts.triggers.pickers.caption'),
+        column: t('help.shortcuts.columnType'),
+        codeRows: typedTriggers(t),
         codeTag: 'kbd',
       },
     ],
   },
   {
-    title: 'Markdown',
-    intro: 'Markdown the editor converts into a block or a mark while you type it.',
+    title: t('help.shortcuts.markdown.title'),
+    intro: t('help.shortcuts.markdown.intro'),
     tables: [
       {
-        title: 'Converted as you type',
-        caption: 'Markdown the editor turns into a block or a mark while it is typed.',
-        column: 'Type',
-        codeRows: markdownRules,
+        title: t('help.shortcuts.markdown.converted.title'),
+        caption: t('help.shortcuts.markdown.converted.caption'),
+        column: t('help.shortcuts.columnType'),
+        codeRows: markdownRules(t),
         codeTag: 'kbd',
       },
     ],
   },
-]
+])
 </script>
 
 <template>
@@ -97,11 +100,10 @@ const sections: Array<{ title: string, intro: string, tables: Table[] }> = [
       class="mx-auto w-full max-w-[900px] px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
     >
       <h1 class="mb-1 text-[24px] font-bold text-highlighted">
-        Shortcuts
+        {{ t('help.shortcuts.title') }}
       </h1>
       <p class="mb-8 text-[13px] text-muted">
-        Everything this app answers to: the keys, the sequences that open a picker while you type,
-        and the markdown it converts as you type.
+        {{ t('help.shortcuts.intro') }}
       </p>
 
       <section
@@ -140,7 +142,7 @@ const sections: Array<{ title: string, intro: string, tables: Table[] }> = [
                     {{ table.column }}
                   </th>
                   <th scope="col" class="px-4 py-2.5 font-semibold">
-                    What it does
+                    {{ t('help.shortcuts.columnWhat') }}
                   </th>
                 </tr>
               </thead>

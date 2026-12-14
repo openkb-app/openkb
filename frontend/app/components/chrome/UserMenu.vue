@@ -39,6 +39,7 @@
  */
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { ConfigProvider } from 'reka-ui'
+import { useI18n } from 'vue-i18n'
 import { accountItemIcon, isLogoutItem, signInItem, type AccountMenuItem } from '#shared/utils/account-menu'
 import { backendUrl } from '#shared/utils/user'
 import { deleteOfflineCopies, offlineCopiesOf } from '~/utils/offline-copies'
@@ -58,6 +59,7 @@ withDefaults(defineProps<{
 // aria-labelledby on the button that opens it. The prefix comes from this
 // instance, because the phone chrome mounts a second copy in the slideover and
 // two menus sharing an id would leave that labelling ambiguous.
+const { t } = useI18n()
 const menuIdPrefix = useId()
 let rekaIds = 0
 const nextRekaId = () => `${menuIdPrefix}-${rekaIds++}`
@@ -71,14 +73,14 @@ const accountItems = computed<DropdownMenuItem[]>(() => {
   const items: DropdownMenuItem[] = []
   if (uid.value != null) {
     items.push({
-      label: 'Edit profile',
+      label: t('chrome.userMenu.editProfile'),
       icon: 'i-lucide-user-pen',
       to: `/user/${uid.value}/edit`,
     })
   }
   if (isAdmin.value) {
     items.push({
-      label: 'Admin backend',
+      label: t('chrome.userMenu.adminBackend'),
       icon: 'i-lucide-shield',
       to: backendUrl(backendBase, '/admin'),
       external: true,
@@ -89,15 +91,15 @@ const accountItems = computed<DropdownMenuItem[]>(() => {
 
 // The in-app help page. A router link, not a backend one: it is this app's own
 // page, and it says what this app's editor and chrome answer to.
-const helpItems: DropdownMenuItem[] = [{
-  label: 'Shortcuts',
+const helpItems = computed<DropdownMenuItem[]>(() => [{
+  label: t('chrome.userMenu.shortcuts'),
   icon: 'i-lucide-keyboard',
   to: '/help/shortcuts',
-}]
+}])
 
 const items = computed<DropdownMenuItem[][]>(() => [
-  [{ label: name.value ?? 'Account', type: 'label' as const }],
-  helpItems,
+  [{ label: name.value ?? t('chrome.userMenu.account'), type: 'label' as const }],
+  helpItems.value,
   accountItems.value,
   accountMenu.value.map((item): DropdownMenuItem => isLogoutItem(item)
     ? {
@@ -174,10 +176,9 @@ async function confirmAndDeleteOfflineCopies(): Promise<boolean> {
 /** The question asked before a logout loses unsaved edits. */
 function unsavedLogoutQuestion(unsyncedPages: number): string {
   if (unsyncedPages === 0) {
-    return 'This page has changes that are not saved yet. Logging out leaves them unsaved. Log out?'
+    return t('chrome.userMenu.logoutUnsaved')
   }
-  const where = unsyncedPages === 1 ? '1 page' : `${unsyncedPages} pages`
-  return `This browser holds edits to ${where} that never reached the server. Logging out deletes them. Log out?`
+  return t('chrome.userMenu.logoutUnsynced', unsyncedPages)
 }
 
 const signIn = computed<AccountMenuItem | undefined>(() => signInItem(accountMenu.value))
@@ -198,10 +199,10 @@ useRailHold(menuOpen)
     variant="ghost"
     size="sm"
     icon="i-lucide-log-in"
-    aria-label="Sign in"
+    :aria-label="t('chrome.userMenu.signIn')"
     class="min-h-11 min-w-11 justify-center"
   >
-    <span v-if="!compact">{{ signIn?.title ?? 'Sign in' }}</span>
+    <span v-if="!compact">{{ signIn?.title ?? t('chrome.userMenu.signIn') }}</span>
   </UButton>
 
   <!-- Both variants are pointer targets in the phone chrome — the navbar one
@@ -221,8 +222,8 @@ useRailHold(menuOpen)
         :class="withName ? 'min-w-0' : 'min-w-11 justify-center'"
       >
         <!-- The avatar and its initials are decorative; the sr-only text names the button. -->
-        <UAvatar v-bind="avatar" alt="" aria-hidden="true" size="sm" />
-        <span class="sr-only">{{ name ? `Account: ${name}` : 'Account' }}</span>
+        <UAvatar v-bind="avatar" :alt="''" aria-hidden="true" size="sm" />
+        <span class="sr-only">{{ name ? t('chrome.userMenu.accountOf', { name }) : t('chrome.userMenu.account') }}</span>
         <span
           v-if="withName"
           aria-hidden="true"

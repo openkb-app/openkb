@@ -12,6 +12,7 @@
  * a colour mark, a name that wraps and a description, which the select menu's
  * item shape has no room for.
  */
+import { useI18n } from 'vue-i18n'
 import { spaceColor, spaceInitials } from '#shared/utils/kb-spaces'
 
 const props = defineProps<{
@@ -31,6 +32,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'select', slug: string | null): void }>()
 
 const open = defineModel<boolean>('open', { default: false })
+
+const { t } = useI18n()
 
 const { spaces } = useSpaces()
 
@@ -100,8 +103,8 @@ function onArrow(event: KeyboardEvent) {
             ref="search"
             v-model="filter"
             data-testid="space-filter"
-            placeholder="Find a space…"
-            aria-label="Find a space"
+            :placeholder="t('spaces.menu.filterPlaceholder')"
+            :aria-label="t('spaces.menu.filterLabel')"
             class="w-full bg-transparent text-sm outline-none placeholder:text-dimmed"
           >
         </div>
@@ -109,7 +112,7 @@ function onArrow(event: KeyboardEvent) {
         <!-- A menu owns only its rows: the section heading is the
              navigator's, where there is no choice to mark. -->
         <div v-if="!allLabel" class="px-2.5 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-dimmed">
-          Your spaces
+          {{ t('spaces.menu.yourSpaces') }}
         </div>
 
         <!-- A session can read more spaces than fit on screen, and a row
@@ -117,7 +120,7 @@ function onArrow(event: KeyboardEvent) {
         <div
           class="flex max-h-72 flex-col gap-px overflow-y-auto"
           :role="allLabel ? 'menu' : undefined"
-          :aria-label="allLabel ? 'Search scope' : undefined"
+          :aria-label="allLabel ? t('spaces.menu.scopeLabel') : undefined"
         >
           <button
             v-if="allMatches"
@@ -169,7 +172,7 @@ function onArrow(event: KeyboardEvent) {
         </div>
 
         <div v-if="!matches.length && !allMatches" class="px-2 py-2 text-xs italic text-dimmed">
-          {{ spaces.length ? 'No space matches.' : 'No spaces yet.' }}
+          {{ spaces.length ? t('spaces.menu.noMatches') : t('spaces.menu.noSpaces') }}
         </div>
       </div>
     </template>

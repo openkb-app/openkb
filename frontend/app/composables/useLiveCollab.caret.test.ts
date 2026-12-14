@@ -11,6 +11,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard'
 import { useLiveCollab } from './useLiveCollab'
+import { createTestI18n } from '~~/test/i18n'
 
 /** How long the idle editor is watched. */
 const IDLE_MS = 200
@@ -70,6 +71,7 @@ function mountSession(ydoc: Y.Doc) {
       return () => h('div')
     },
   }))
+  app.use(createTestI18n())
   app.mount(document.createElement('div'))
   return { session, unmount: () => app.unmount() }
 }

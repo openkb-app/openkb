@@ -10,12 +10,15 @@
  * Choosing puts the file on the page; Escape leaves the page as it was.
  * An embed kind lists and accepts its file types only.
  */
+import { useI18n } from 'vue-i18n'
 import { closeFilePicker, pickEmbedKinds, pickKey, useFilePickerStatus, type FilePickKind, type FilePickerChoice } from '~/editor/page-file-insert'
 import { nameListbox } from '~/editor/name-listbox'
 import { PAGE_FILE_FIELDS, embedKind, fileAccept, type MyFile, type PageFileLimits } from '#shared/utils/files'
 import type { EditorPageFiles } from '~/composables/useEditorPageFiles'
 
 const props = defineProps<{ token: number, kind: FilePickKind, multiple: boolean, files: EditorPageFiles }>()
+
+const { t } = useI18n()
 
 const images = props.kind === 'image'
 const key = pickKey(props.kind)
@@ -37,14 +40,8 @@ const limits = computed<PageFileLimits | undefined>(() => {
   if (!field || !embedKinds) return field
   return { ...field, extensions: field.extensions.filter(extension => (embedKinds as string[]).includes(extension)) }
 })
-const TITLES: Record<FilePickKind, [string, string]> = {
-  image: ['Insert image', 'My images'],
-  file: ['Insert file', 'My files'],
-  html: ['Insert HTML embed', 'My HTML files'],
-  pdf: ['Insert PDF embed', 'My PDFs'],
-  embed: ['Choose an HTML file or PDF', 'My HTML files and PDFs'],
-}
-const [title, mineTitle] = TITLES[props.kind]
+const title = t(`editor.filePicker.title.${props.kind}`)
+const mineTitle = t(`editor.filePicker.mineTitle.${props.kind}`)
 
 const onPage = computed(() => props.files.lists.value[key].flatMap((id) => {
   const file = props.files.resolved.value[id]
@@ -60,12 +57,12 @@ const groups = computed(() => [{
   items: (searchTerm.value ? mine.value : mine.value.slice(0, MINE_SHOWN)).map(file => ({
     label: file.name,
     file,
-    detail: file.usedOn.length ? `On ${file.usedOn.join(', ')}` : null,
+    detail: file.usedOn.length ? t('editor.filePicker.usedOn', { pages: file.usedOn.join(', ') }) : null,
     onSelect: () => close(file),
   })),
 }])
 const mineHidden = computed(() => searchTerm.value ? 0 : Math.max(0, mine.value.length - MINE_SHOWN))
-const nameFilesListbox = nameListbox(images ? 'Your images' : 'Your files')
+const nameFilesListbox = nameListbox(images ? t('editor.filePicker.yourImages') : t('editor.filePicker.yourFiles'))
 
 const announcement = useFilePickerStatus()
 watchEffect(() => {
@@ -73,9 +70,8 @@ watchEffect(() => {
 })
 function listStatus(): string {
   if (error.value) return ''
-  if (status.value === 'pending') return 'Loading your files…'
-  const count = mine.value.length
-  return count === 0 ? 'No files to choose from.' : `${count} ${count === 1 ? 'file' : 'files'} to choose from.`
+  if (status.value === 'pending') return t('editor.filePicker.loading')
+  return t('editor.filePicker.count', mine.value.length)
 }
 onBeforeUnmount(() => { announcement.value = '' })
 
@@ -102,7 +98,7 @@ function close(choice: FilePickerChoice | null): void {
   <UModal
     :open="true"
     :title="title"
-    description="Upload a new one, or choose one this page or you already have."
+    :description="t('editor.filePicker.description')"
     :content="{ onOpenAutoFocus: focusUpload }"
     @update:open="open => { if (!open) close(null) }"
   >
@@ -112,22 +108,22 @@ function close(choice: FilePickerChoice | null): void {
           :accept="fileAccept(limits)"
           :multiple="multiple"
           :icon="images ? 'i-lucide-image-up' : 'i-lucide-upload'"
-          :label="images ? 'Upload a new image' : 'Upload a new file'"
-          description="Click or drop files here"
+          :label="images ? t('editor.filePicker.uploadImage') : t('editor.filePicker.uploadFile')"
+          :description="t('editor.filePicker.dropzone')"
           class="w-full min-h-32"
           @update:model-value="picked"
         />
 
         <section v-if="onPage.length" aria-labelledby="file-picker-page-heading">
           <h3 id="file-picker-page-heading" class="mb-2 text-sm font-semibold text-highlighted">
-            On this page
+            {{ t('editor.filePicker.onThisPage') }}
           </h3>
           <ul class="max-h-48 overflow-y-auto rounded-md border border-default p-1" data-test="file-picker-page">
             <li v-for="file in onPage" :key="file.id">
               <button
                 type="button"
                 class="group flex w-full rounded-md p-1.5 hover:bg-elevated/50 focus-visible:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
-                :aria-label="`Select ${file.name}`"
+                :aria-label="t('editor.filePicker.selectFile', { name: file.name })"
                 @click="close(file)"
               >
                 <EditorFilePickerItem :name="file.name" :url="file.url" :mime="file.mime" :size="file.size" :detail="file.detail" />
@@ -146,9 +142,9 @@ function close(choice: FilePickerChoice | null): void {
             :groups="groups"
             :loading="status === 'pending'"
             :fuse="{ fuseOptions: { keys: ['label'] }, resultLimit: Number.POSITIVE_INFINITY }"
-            :input="{ 'aria-label': 'Filter your files by name' }"
+            :input="{ 'aria-label': t('editor.filePicker.filterLabel') }"
             :autofocus="false"
-            placeholder="Filter by name"
+            :placeholder="t('editor.filePicker.filterPlaceholder')"
             class="rounded-md border border-default"
             data-test="my-files"
           >
@@ -157,15 +153,15 @@ function close(choice: FilePickerChoice | null): void {
             </template>
             <template #empty>
               <p v-if="error" class="p-2 text-sm text-error" role="alert">
-                Your files could not be loaded. Close this dialog and try again.
+                {{ t('editor.filePicker.loadFailed') }}
               </p>
               <p v-else class="p-2 text-sm text-muted" aria-hidden="true">
-                {{ status === 'pending' ? 'Loading your files…' : 'No files to choose from.' }}
+                {{ status === 'pending' ? t('editor.filePicker.loading') : t('editor.filePicker.empty') }}
               </p>
             </template>
           </UCommandPalette>
           <p v-if="mineHidden" class="mt-1 text-xs text-muted">
-            {{ mineHidden }} more — filter by name to find them.
+            {{ t('editor.filePicker.more', { count: mineHidden }) }}
           </p>
         </section>
       </div>

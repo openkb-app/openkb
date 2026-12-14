@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import ReviewPanel from './ReviewPanel.vue'
 import type { ReviewQueueRow, UnidentifiedRow } from '../review-model'
 
@@ -52,6 +53,7 @@ function mount(props: {
     setup: p => () => h('div', { 'data-icon': p.icon }, [h('strong', p.title), ' ', p.description]),
   })
   app.component('EditorCommentThreads', { render: () => h('div') })
+  app.use(createTestI18n())
   app.mount(root)
   return root
 }

@@ -1,0 +1,72 @@
+{
+  "search": {
+    "title": "Search",
+    "intro": "Pages are matched by meaning and by the words they hold: a row is a page, opened on the section that matched best.",
+    "input": {
+      "placeholder": "Search the knowledge base…",
+      "placeholderSpace": "Search this space…",
+      "label": "Search the knowledge base"
+    },
+    "suggest": {
+      "label": "Pages whose title starts with what you typed",
+      "run": "Search for “{query}”"
+    },
+    "filter": {
+      "active": "{label}: {value}",
+      "space": {
+        "label": "Space",
+        "any": "all",
+        "clear": "All spaces"
+      },
+      "author": {
+        "label": "Author",
+        "any": "anyone",
+        "clear": "Anyone",
+        "placeholder": "Find an author…",
+        "find": "Find an author"
+      },
+      "updated": {
+        "label": "Updated",
+        "any": "any time",
+        "clear": "Any time"
+      },
+      "type": {
+        "label": "Type",
+        "any": "all types",
+        "clear": "All types"
+      }
+    },
+    "results": {
+      "label": "Search results",
+      "searching": "Searching…",
+      "total": "{count} page | {count} pages",
+      "matching": "Pages matching \"{query}\""
+    },
+    "row": {
+      "relevance": "relevance {score}",
+      "inFile": "In",
+      "download": "Download {name}"
+    },
+    "empty": {
+      "noMatch": "No page matches \"{query}\"",
+      "noMatchFiltered": "No page matches \"{query}\" with these filters",
+      "noPages": "No pages",
+      "clearFilters": "Clear the filters",
+      "tryOther": "Try fewer or different words — a page answers when it is about the question, or when it holds every word of it.",
+      "nothingPublished": "Nothing published in the spaces you may read.",
+      "askAssistant": "Ask the assistant instead"
+    },
+    "pager": {
+      "label": "Result pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page}"
+    },
+    "answer": {
+      "searchedFor": "Searched for:",
+      "openInChat": "Open in chat",
+      "regenerate": "Re-generate",
+      "synthesizing": "Synthesizing answer…"
+    }
+  }
+}

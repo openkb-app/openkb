@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createTestI18n } from '~~/test/i18n'
 import type { Component } from 'vue'
 
 // Test-only components: a widget with a prop of every kind, its title edited
@@ -159,6 +160,7 @@ function mount(component: Component, props: Record<string, unknown>): HTMLElemen
   const root = document.createElement('div')
   document.body.append(root)
   createApp({ render: () => h(component, props) })
+    .use(createTestI18n())
     .component('USelect', USelect)
     .component('USwitch', USwitch)
     .component('UInput', UInput)

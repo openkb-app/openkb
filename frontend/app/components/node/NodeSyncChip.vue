@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { EditorSession } from '~/components/PageInlineEditor.vue'
 import { syncChipView } from '~/utils/node-chrome'
 
 const props = defineProps<{ session: EditorSession }>()
 
+const { t } = useI18n()
+
 const chip = computed(() => syncChipView(
+  t,
   props.session.liveStatus.value,
   props.session.savedAgo.value,
   props.session.commitStatus.value,

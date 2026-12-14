@@ -1,3 +1,4 @@
+import { useI18n } from 'vue-i18n'
 import { serverMessage } from '~/utils/api-error'
 import type { ModerationStatus } from '#shared/utils/moderation'
 import type { ReviewStep } from '#shared/page-blocks'
@@ -70,6 +71,7 @@ export function useModerationStatus(nid: Ref<number | undefined>, enabled: Ref<b
    */
   const publishBlockers = ref<PublishBlocker[]>([])
   const requestFetch = useRequestFetch()
+  const { t } = useI18n()
   const toast = useToast()
 
   /** Read counter. A slow earlier read must not overwrite a later answer. */
@@ -127,7 +129,7 @@ export function useModerationStatus(nid: Ref<number | undefined>, enabled: Ref<b
       return true
     }
     catch (err) {
-      const message = serverMessage(err) ?? 'Please try again.'
+      const message = serverMessage(err) ?? t('session.moderation.tryAgain')
       // A 422 is the page not being ready, not the person being refused:
       // it reads as a state, and the blocks it names are kept for the drawer
       // the caller opens on them.
@@ -138,18 +140,16 @@ export function useModerationStatus(nid: Ref<number | undefined>, enabled: Ref<b
       // A hold Drupal named no item for is structural — its sentence is the
       // whole answer, and it is the one the reader can act on.
       const hold = blockers.length === 0
-        ? { title: 'Publishing is on hold', description: message, icon: 'i-lucide-clock' }
+        ? { title: t('session.moderation.onHold'), description: message, icon: 'i-lucide-clock' }
         : {
-            title: blockers.length === 1
-              ? 'One change is still waiting for review'
-              : `${blockers.length} changes are still waiting for review`,
-            description: 'The page publishes once every change has been signed off.',
+            title: t('session.moderation.waitingForReview', { count: blockers.length }, blockers.length),
+            description: t('session.moderation.waitingForReviewDescription'),
             icon: 'i-lucide-eye',
           }
       toast.add(held
         ? { ...hold, color: 'warning' as const }
         : {
-            title: action === 'publish' ? 'Publish failed' : 'Revert failed',
+            title: action === 'publish' ? t('session.moderation.publishFailed') : t('session.moderation.revertFailed'),
             description: message,
             icon: 'i-lucide-triangle-alert',
             color: 'error' as const,
@@ -170,12 +170,12 @@ export function useModerationStatus(nid: Ref<number | undefined>, enabled: Ref<b
     publishBlockers,
     refresh,
     publish: () => run('publish', {
-      title: 'Published',
-      description: 'The live page now shows these changes.',
+      title: t('session.moderation.published'),
+      description: t('session.moderation.publishedDescription'),
     }),
     revertToPublished: () => run('revert', {
-      title: 'Reverted to published',
-      description: 'The draft was discarded; earlier revisions are kept in history.',
+      title: t('session.moderation.reverted'),
+      description: t('session.moderation.revertedDescription'),
     }),
   }
 }

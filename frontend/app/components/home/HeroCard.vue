@@ -7,20 +7,22 @@
 // space, its members, its visibility) belongs to the space's page, which reads
 // a real space; the home page is the whole KB and does not pretend to be one
 // space.
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
   spaceCount: number
   pageCount: number
 }>()
 
+const { t } = useI18n()
 const { toggleChat } = useSidePane()
 
 // No space in context here, so any space the session may write is enough.
 const canCreatePage = useCanCreatePage(null)
 
 const counts = computed(() => [
-  `${props.pageCount} ${props.pageCount === 1 ? 'page' : 'pages'}`,
-  `${props.spaceCount} ${props.spaceCount === 1 ? 'space' : 'spaces'}`,
+  t('home.hero.pageCount', props.pageCount),
+  t('home.hero.spaceCount', props.spaceCount),
 ].join(' · '))
 </script>
 
@@ -32,15 +34,14 @@ const counts = computed(() => [
       <div class="min-w-0 flex-1">
         <div class="mb-2.5 min-w-0">
           <div class="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-highlighted">
-            <span class="font-normal">Open</span>Knowledgebase
+            <span class="font-normal">{{ t('home.hero.brandOpen') }}</span>{{ t('home.hero.brandKnowledgebase') }}
           </div>
           <div class="mt-0.5 font-mono text-[12.5px] text-muted">
             {{ counts }}
           </div>
         </div>
         <p class="m-0 max-w-[70ch] text-[14.5px] leading-[1.6] text-toned">
-          Markdown pages, collaboratively edited, readable by people and by
-          agents through the same store.
+          {{ t('home.hero.tagline') }}
         </p>
       </div>
     </div>
@@ -56,7 +57,7 @@ const counts = computed(() => [
         icon="i-lucide-sparkles"
         @click="toggleChat()"
       >
-        Ask AI
+        {{ t('home.hero.askAi') }}
       </UButton>
       <UButton
         color="neutral"
@@ -65,7 +66,7 @@ const counts = computed(() => [
         icon="i-lucide-search"
         to="/search"
       >
-        Search
+        {{ t('home.hero.search') }}
       </UButton>
     </div>
   </section>

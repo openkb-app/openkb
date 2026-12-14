@@ -1,0 +1,131 @@
+{
+  "editor": {
+    "filePicker": {
+      "select": "Select",
+      "title": {
+        "image": "Insert image",
+        "file": "Insert file",
+        "html": "Insert HTML embed",
+        "pdf": "Insert PDF embed",
+        "embed": "Choose an HTML file or PDF"
+      },
+      "mineTitle": {
+        "image": "My images",
+        "file": "My files",
+        "html": "My HTML files",
+        "pdf": "My PDFs",
+        "embed": "My HTML files and PDFs"
+      },
+      "usedOn": "On {pages}",
+      "yourImages": "Your images",
+      "yourFiles": "Your files",
+      "loading": "Loading your files…",
+      "count": "No files to choose from. | {count} file to choose from. | {count} files to choose from.",
+      "description": "Upload a new one, or choose one this page or you already have.",
+      "uploadImage": "Upload a new image",
+      "uploadFile": "Upload a new file",
+      "dropzone": "Click or drop files here",
+      "onThisPage": "On this page",
+      "selectFile": "Select {name}",
+      "filterLabel": "Filter your files by name",
+      "filterPlaceholder": "Filter by name",
+      "loadFailed": "Your files could not be loaded. Close this dialog and try again.",
+      "empty": "No files to choose from.",
+      "more": "{count} more — filter by name to find them."
+    },
+    "blockMenu": {
+      "trigger": "Block actions"
+    },
+    "fileRename": {
+      "fallbackName": "file",
+      "nameField": "Name of {name} on this page",
+      "rename": "Rename"
+    },
+    "externalChange": {
+      "title": "This page was changed elsewhere",
+      "description": "Someone else (or an agent) committed a new version to history while you were editing. Reloading will fetch the latest revision; live edits not yet in history will be lost.",
+      "reload": "Reload"
+    },
+    "presence": {
+      "connected": "{count} connected"
+    },
+    "keptCopy": {
+      "changed": "Differs from the page",
+      "missing": "Not on the page",
+      "copyAllLabel": "Unsaved edits",
+      "discardConfirm": "Delete these unsaved edits from this browser? This cannot be undone.",
+      "bannerTitle": "This browser has unsaved edits from {since}",
+      "bannerDescription": "They were made on an earlier copy of this page and never reached the server. They are not part of the page. Show them to copy what you need, then discard them.",
+      "show": "Show",
+      "discard": "Discard",
+      "dialogTitle": "Unsaved edits in this browser",
+      "dialogDescription": "Made from {since} on. Read-only: copy what you need into the page. Marked blocks differ from the page.",
+      "listLabel": "Unsaved edits as Markdown",
+      "copyBlock": "Copy block {number}",
+      "copyBlockLabel": "Block",
+      "close": "Close",
+      "copyAll": "Copy all"
+    },
+    "pageFiles": {
+      "fallbackName": "file",
+      "heading": "Attachments",
+      "nameField": "Name of {name} on this page",
+      "descriptionPlaceholder": "Add a description",
+      "descriptionField": "Description of {name}",
+      "doneEditing": "Done editing {name}",
+      "edit": "Edit name and description of {name}",
+      "showInAttachments": "Show in attachments",
+      "showInAttachmentsFor": "Show in attachments {name}",
+      "remove": "Remove {name} from the page"
+    },
+    "reference": {
+      "noMatches": "No matches.",
+      "typeToSearch": "Type to search…"
+    },
+    "frontmatter": {
+      "title": "Frontmatter",
+      "subtitle": "Fields exposed for this page",
+      "titleField": "Title",
+      "empty": "No additional frontmatter fields are exposed for this content type.",
+      "peerEditing": "{name} is editing"
+    },
+    "title": {
+      "label": "Page title"
+    },
+    "docLink": {
+      "citeUrl": "Cite {url}",
+      "citeUrlDescription": "A source outside the knowledge base"
+    },
+    "linkBubble": {
+      "kind": {
+        "link": "Link",
+        "docLink": "Page link",
+        "citation": "Citation",
+        "attachment": "File link"
+      },
+      "change": {
+        "link": "Change link",
+        "docLink": "Change page link",
+        "citation": "Change citation",
+        "attachment": "Change file link"
+      },
+      "remove": {
+        "link": "Remove link",
+        "docLink": "Remove page link",
+        "citation": "Remove citation",
+        "attachment": "Remove file link"
+      },
+      "fileMissing": "File not available",
+      "pageMissing": "Page not found or not accessible",
+      "loading": "Loading…",
+      "urlPlaceholder": "https://…",
+      "linkUrl": "Link URL",
+      "citationUrl": "Citation URL",
+      "apply": "Apply",
+      "linkToFile": "Link to a file",
+      "open": "Open in a new tab",
+      "copyLink": "Copy link",
+      "copied": "Link"
+    }
+  }
+}

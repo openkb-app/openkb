@@ -10,6 +10,7 @@
  * not readable for this reader (yet — a peer's fresh upload, until the next
  * checkpoint).
  */
+import { useI18n } from 'vue-i18n'
 import { fileDownloadUrl, fileIcon, fileNameLinkUrl, formatFileSize, type ResolvedFile } from '#shared/utils/files'
 
 const props = defineProps<{
@@ -28,6 +29,7 @@ const props = defineProps<{
   pending?: boolean
 }>()
 
+const { t } = useI18n()
 const size = computed(() => formatFileSize(props.file?.size))
 </script>
 
@@ -43,15 +45,15 @@ const size = computed(() => formatFileSize(props.file?.size))
     <UIcon :name="fileIcon(file.mime)" class="size-4 self-center" aria-hidden="true" /><slot name="label">{{ label || file.name }}</slot>
   </a>
   <span v-else-if="inline && !pending" data-test="attachment-placeholder">
-    <slot name="label">{{ label || 'File' }}</slot>
-    <span class="text-sm text-muted"> (file not available)</span>
+    <slot name="label">{{ label || t('attachments.card.file') }}</slot>
+    <span class="text-sm text-muted"> {{ t('attachments.card.notAvailableInline') }}</span>
   </span>
   <div
     v-else-if="file"
     class="not-prose flex items-center gap-3 rounded-lg border border-default bg-elevated/40 px-4 py-3 print:break-inside-avoid"
     data-test="attachment-card"
   >
-    <img v-if="file.mime.startsWith('image/')" :src="file.url" alt="" loading="lazy" class="size-10 shrink-0 rounded object-cover">
+    <img v-if="file.mime.startsWith('image/')" :src="file.url" :alt="''" loading="lazy" class="size-10 shrink-0 rounded object-cover">
     <UIcon v-else :name="fileIcon(file.mime)" class="size-6 shrink-0 text-muted" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <slot name="name">
@@ -72,7 +74,7 @@ const size = computed(() => formatFileSize(props.file?.size))
       download
       target="_blank"
       rel="noopener"
-      :aria-label="`Download ${file.name}`"
+      :aria-label="t('attachments.card.download', { name: file.name })"
       class="shrink-0 rounded-md p-1.5 text-muted hover:bg-elevated hover:text-default print:hidden"
       data-test="attachment-download"
     >
@@ -89,10 +91,10 @@ const size = computed(() => formatFileSize(props.file?.size))
     data-test="attachment-placeholder"
   >
     <template v-if="pending">
-      <UIcon name="i-lucide-loader-circle" class="mr-2 size-4 animate-spin" aria-hidden="true" /> Loading file…
+      <UIcon name="i-lucide-loader-circle" class="mr-2 size-4 animate-spin" aria-hidden="true" /> {{ t('attachments.card.loading') }}
     </template>
     <template v-else>
-      <UIcon name="i-lucide-file-x" class="mr-2 size-4" aria-hidden="true" /> File not available
+      <UIcon name="i-lucide-file-x" class="mr-2 size-4" aria-hidden="true" /> {{ t('attachments.card.notAvailable') }}
     </template>
     <span v-if="!inline && $slots.actions" class="ml-auto"><slot name="actions" /></span>
   </component>

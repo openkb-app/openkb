@@ -10,6 +10,7 @@
 // The Vue imports are explicit, not auto-imported: the component is rendered
 // by its own vitest suite outside a Nuxt app.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { absoluteDate, changedToMs, lastUpdatedLabel } from '#shared/utils/kb-meta'
 import { okfMarkdownHref } from '#shared/utils/export-name'
 
@@ -37,6 +38,7 @@ const emit = defineEmits<{
   editField: [key: string]
 }>()
 
+const { t } = useI18n()
 const changedMs = computed(() => changedToMs(props.changed))
 
 const now = useKbNow()
@@ -51,12 +53,12 @@ const { copy: copyPublished, copying } = useCopyMarkdown(() => okfHref.value)
 const { copy: copyPlain } = useCopyText()
 
 const copyLabel = computed(() =>
-  props.workingCopy ? 'Copy the working copy as Markdown' : 'Copy as Markdown',
+  props.workingCopy ? t('page.metaStrip.copyWorkingCopy') : t('page.metaStrip.copy'),
 )
 
 /** Copies the working copy as markdown when there is one, else the published page. */
 async function copyMarkdown() {
-  if (props.workingCopy) return copyPlain(await props.workingCopy(), 'Working copy')
+  if (props.workingCopy) return copyPlain(await props.workingCopy(), t('page.metaStrip.workingCopy'))
   return copyPublished()
 }
 </script>
@@ -71,7 +73,7 @@ async function copyMarkdown() {
       variant="subtle"
       size="sm"
       :class="editable ? 'cursor-pointer hover:bg-accented focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : undefined"
-      :aria-label="editable ? `Edit the page type: ${typeLabel}` : undefined"
+      :aria-label="editable ? t('page.metaStrip.editType', { type: typeLabel }) : undefined"
       data-testid="page-type-pill"
       @click="editable && emit('editField', 'type')"
     >
@@ -85,22 +87,25 @@ async function copyMarkdown() {
       icon="i-lucide-bot"
       data-testid="skill-badge"
     >
-      Agent skill
+      {{ t('page.metaStrip.skill') }}
     </UBadge>
     <span v-if="typeLabel && updatedLabel" class="text-dimmed">·</span>
     <span v-if="updatedLabel" :title="updatedTitle">
-      Last updated
-      <strong class="text-toned">{{ updatedLabel }}</strong>
+      <i18n-t keypath="page.metaStrip.lastUpdated" scope="global">
+        <template #when>
+          <strong class="text-toned">{{ updatedLabel }}</strong>
+        </template>
+      </i18n-t>
     </span>
     <span v-if="rawHref || workingCopy" class="ml-auto inline-flex items-center gap-1">
       <a
         v-if="rawHref && !workingCopy"
         :href="okfHref"
         class="inline-flex items-center gap-1 rounded border border-default px-1.5 py-1 font-mono text-[12px] text-muted hover:bg-elevated hover:text-highlighted"
-        title="The page as Markdown"
+        :title="t('page.metaStrip.markdownLink')"
       >
         <UIcon name="i-lucide-file-down" class="size-3.5" />
-        .md
+        {{ t('page.metaStrip.md') }}
       </a>
       <button
         type="button"
@@ -115,7 +120,7 @@ async function copyMarkdown() {
           :name="copying ? 'i-lucide-loader-circle' : 'i-lucide-clipboard-copy'"
           :class="['size-3.5', copying && 'animate-spin']"
         />
-        copy
+        {{ t('page.metaStrip.copyButton') }}
       </button>
     </span>
     <!-- Trailing extras (e.g. the edit mode's frontmatter Details toggle). -->

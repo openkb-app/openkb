@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatUserRefs, parseUserRefs, UNKNOWN_USER_NAME } from '#shared/utils/comark-prop-types'
 import { accountName, accountUnknown, requestAccountName } from '~/composables/useAccountNames'
 import { useMentionSearch } from '~/composables/useMentionSearch'
@@ -28,6 +29,8 @@ const emit = defineEmits<{
   change: [value: string | null]
 }>()
 
+const { t } = useI18n()
+const placeholder = computed(() => t('comark.field.userRefsPlaceholder', { label: props.label }))
 const { mentionQuery, mentionItems } = useMentionSearch()
 const selected = computed<PickedUser[]>(() => parseUserRefs(props.value).map(uid => ({ uid, name: nameOf(uid) })))
 const suggestions = computed<PickedUser[]>(() => {
@@ -68,7 +71,7 @@ function storePickedUsers(users: PickedUser[]) {
     by="uid"
     label-key="name"
     :aria-label="label"
-    :placeholder="selected.length === 0 ? `${label}…` : undefined"
+    :placeholder="selected.length === 0 ? placeholder : undefined"
     variant="none"
     size="xs"
     :trailing="false"

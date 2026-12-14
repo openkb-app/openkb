@@ -5,6 +5,7 @@
 // nothing that needs an events table to be true.
 import { absoluteDate, lastUpdatedLabel } from '#shared/utils/kb-meta'
 import type { KbPageListItem } from '#shared/utils/kb-spaces'
+import { useI18n } from 'vue-i18n'
 
 withDefaults(defineProps<{
   pages: KbPageListItem[]
@@ -12,6 +13,7 @@ withDefaults(defineProps<{
   showSpace?: boolean
 }>(), { showSpace: true })
 
+const { t } = useI18n()
 const now = useKbNow()
 </script>
 
@@ -20,7 +22,7 @@ const now = useKbNow()
     <header class="flex items-center gap-1.5 pb-3">
       <UIcon name="i-lucide-history" class="size-[14px] text-muted" />
       <span class="text-[14px] font-semibold tracking-[-0.005em] text-highlighted">
-        Recently updated
+        {{ t('home.recent.title') }}
       </span>
     </header>
     <ul class="m-0 flex list-none flex-col gap-1 p-0">
@@ -41,7 +43,7 @@ const now = useKbNow()
                It yields below `sm` — three of these on one row leaves the title
                truncated to a syllable, and the title is the row. -->
           <span v-if="page.space && showSpace" class="hidden shrink-0 text-[11.5px] text-muted sm:inline">
-            in {{ page.space.name }}
+            {{ t('home.recent.inSpace', { space: page.space.name }) }}
           </span>
           <span
             v-if="lastUpdatedLabel(page.changed || null, now)"

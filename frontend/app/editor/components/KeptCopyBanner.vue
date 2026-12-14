@@ -6,6 +6,7 @@
  * Show opens the copy block by block as Markdown, marking the blocks that
  * differ from the page, with Copy for one block or all; Discard deletes it.
  */
+import { useI18n } from 'vue-i18n'
 import type { KeptBlockChange, KeptCopyBlock } from '~/editor/kept-copy-blocks'
 
 const props = defineProps<{
@@ -19,11 +20,12 @@ const emit = defineEmits<{ discard: [] }>()
 const open = ref(false)
 const blocks = ref<KeptCopyBlock[]>([])
 const { copy } = useCopyText()
+const { t } = useI18n()
 
-const CHANGE_LABELS: Record<NonNullable<KeptBlockChange>, string> = {
-  changed: 'Differs from the page',
-  missing: 'Not on the page',
-}
+const changeLabels = computed<Record<NonNullable<KeptBlockChange>, string>>(() => ({
+  changed: t('editor.keptCopy.changed'),
+  missing: t('editor.keptCopy.missing'),
+}))
 
 const sinceLabel = computed(() =>
   new Date(props.since).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }))
@@ -36,12 +38,12 @@ async function showCopy() {
 
 /** Puts every block of the copy on the clipboard, as Markdown. */
 function copyAllBlocks() {
-  void copy(blocks.value.map(block => block.markdown).join('\n\n'), 'Unsaved edits')
+  void copy(blocks.value.map(block => block.markdown).join('\n\n'), t('editor.keptCopy.copyAllLabel'))
 }
 
 /** Closes the dialog and deletes the copy, once the user confirms. */
 function discardCopy() {
-  if (!window.confirm('Delete these unsaved edits from this browser? This cannot be undone.')) {
+  if (!window.confirm(t('editor.keptCopy.discardConfirm'))) {
     return
   }
   open.value = false
@@ -58,23 +60,23 @@ function discardCopy() {
     variant="subtle"
     icon="i-lucide-triangle-alert"
     orientation="horizontal"
-    :title="`This browser has unsaved edits from ${sinceLabel}`"
-    description="They were made on an earlier copy of this page and never reached the server. They are not part of the page. Show them to copy what you need, then discard them."
+    :title="t('editor.keptCopy.bannerTitle', { since: sinceLabel })"
+    :description="t('editor.keptCopy.bannerDescription')"
     :actions="[
-      { label: 'Show', color: 'warning', size: 'sm', onClick: showCopy },
-      { label: 'Discard', color: 'neutral', variant: 'outline', size: 'sm', onClick: discardCopy },
+      { label: t('editor.keptCopy.show'), color: 'warning', size: 'sm', onClick: showCopy },
+      { label: t('editor.keptCopy.discard'), color: 'neutral', variant: 'outline', size: 'sm', onClick: discardCopy },
     ]"
   />
 
   <UModal
     v-model:open="open"
-    title="Unsaved edits in this browser"
-    :description="`Made from ${sinceLabel} on. Read-only: copy what you need into the page. Marked blocks differ from the page.`"
+    :title="t('editor.keptCopy.dialogTitle')"
+    :description="t('editor.keptCopy.dialogDescription', { since: sinceLabel })"
     :ui="{ content: 'sm:max-w-3xl' }"
   >
     <template #body>
       <ol
-        aria-label="Unsaved edits as Markdown"
+        :aria-label="t('editor.keptCopy.listLabel')"
         tabindex="0"
         data-testid="kept-copy-text"
         class="max-h-[60vh] space-y-2 overflow-y-auto rounded-md border border-default bg-elevated p-3 font-mono text-sm"
@@ -91,7 +93,7 @@ function discardCopy() {
             <span
               v-if="block.change"
               class="mb-1 block select-none font-sans text-xs font-semibold text-warning"
-            >{{ CHANGE_LABELS[block.change] }}</span>
+            >{{ changeLabels[block.change] }}</span>
             <pre class="whitespace-pre-wrap break-words font-mono">{{ block.markdown }}</pre>
           </div>
           <UButton
@@ -99,8 +101,8 @@ function discardCopy() {
             variant="ghost"
             size="xs"
             icon="i-lucide-copy"
-            :aria-label="`Copy block ${index + 1}`"
-            @click="copy(block.markdown, 'Block')"
+            :aria-label="t('editor.keptCopy.copyBlock', { number: index + 1 })"
+            @click="copy(block.markdown, t('editor.keptCopy.copyBlockLabel'))"
           />
         </li>
       </ol>
@@ -108,13 +110,13 @@ function discardCopy() {
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="ghost" @click="open = false">
-          Close
+          {{ t('editor.keptCopy.close') }}
         </UButton>
         <UButton color="neutral" variant="outline" icon="i-lucide-copy" @click="copyAllBlocks">
-          Copy all
+          {{ t('editor.keptCopy.copyAll') }}
         </UButton>
         <UButton color="error" icon="i-lucide-trash-2" data-testid="kept-copy-discard-dialog" @click="discardCopy">
-          Discard
+          {{ t('editor.keptCopy.discard') }}
         </UButton>
       </div>
     </template>

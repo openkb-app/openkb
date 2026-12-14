@@ -1,0 +1,35 @@
+{
+  "kb": {
+    "outline": {
+      "expand": "Expand {title}",
+      "collapse": "Collapse {title}"
+    },
+    "breadcrumbs": {
+      "label": "Breadcrumb",
+      "spaces": "Spaces",
+      "showHidden": "Show {count} hidden breadcrumb levels"
+    },
+    "searchFilter": {
+      "chipLabel": "{label}: {value}"
+    },
+    "newPage": {
+      "button": "New page",
+      "title": "New page",
+      "description": "A new draft in one of your spaces.",
+      "descriptionIn": "A new draft in {space}.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "What is this page about?",
+      "titleInvalid": "This title cannot be used.",
+      "type": "Type",
+      "space": "Space",
+      "spaceHelp": "Pages inherit the space they are created in. Move them later from the page menu.",
+      "asChild": "Child of current page",
+      "spacesLoadFailed": "The list of spaces could not be loaded.",
+      "submit": "Create page",
+      "errorSession": "Your session has expired — log in again to create pages.",
+      "errorForbidden": "You are not allowed to create pages in this space.",
+      "errorUnavailable": "OpenKnowledgebase is temporarily unavailable — the page was not created.",
+      "errorFailed": "Creating the page failed. Please try again."
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { useI18n } from 'vue-i18n'
+
 /**
  * Puts a short string — an endpoint URL, a one-line command — on the clipboard.
  *
@@ -7,14 +9,15 @@
  * the button is a convenience, never the only way to get it.
  */
 export function useCopyText() {
+  const { t } = useI18n()
   const toast = useToast()
 
   async function copy(text: string, label: string): Promise<void> {
     const clipboard = globalThis.navigator?.clipboard
     if (!clipboard?.writeText) {
       toast.add({
-        title: 'Copy failed',
-        description: 'Copying needs a secure (https) connection — select the text and copy it by hand.',
+        title: t('notify.copy.failed'),
+        description: t('notify.copy.insecureSelectByHand'),
         icon: 'i-lucide-triangle-alert',
         color: 'error',
       })
@@ -22,12 +25,12 @@ export function useCopyText() {
     }
     try {
       await clipboard.writeText(text)
-      toast.add({ title: `${label} copied`, icon: 'i-lucide-clipboard-check' })
+      toast.add({ title: t('notify.copy.copied', { label }), icon: 'i-lucide-clipboard-check' })
     }
     catch {
       toast.add({
-        title: 'Copy failed',
-        description: 'The text could not be copied. Please select it and copy it by hand.',
+        title: t('notify.copy.failed'),
+        description: t('notify.copy.textFailed'),
         icon: 'i-lucide-triangle-alert',
         color: 'error',
       })

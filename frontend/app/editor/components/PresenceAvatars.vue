@@ -2,6 +2,7 @@
 // Explicit, not auto-imported: the component is rendered by its own vitest
 // suite outside a Nuxt app.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { NuxtLink } from '#components'
 import EditorPeerAvatar from './PeerAvatar.vue'
 import { peerLabel, peerProfilePath, type PresencePeer } from '#shared/utils/presence'
@@ -24,6 +25,8 @@ import { peerLabel, peerProfilePath, type PresencePeer } from '#shared/utils/pre
  * reach. The avatar inside is decoration either way.
  */
 const props = defineProps<{ peers: PresencePeer[] }>()
+
+const { t } = useI18n()
 
 /** Slots the strip draws. Past it the last one becomes the `+N` overflow. */
 const SLOTS = 5
@@ -48,7 +51,7 @@ const strip = computed(() => props.peers.map(peer => ({
     size="2xs"
     role="group"
     data-testid="presence-avatars"
-    :aria-label="`${strip.length} connected`"
+    :aria-label="t('editor.presence.connected', { count: strip.length })"
     :ui="{ base: 'ring-2 -me-px' }"
   >
     <UTooltip v-for="{ peer, label, href } in strip" :key="peer.clientId" :text="label">

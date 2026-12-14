@@ -10,6 +10,7 @@
 // Per-contributor attribution is not shown here: contributions are tracked per
 // block by the provenance layer (OKB-82), which is where a reader can see who
 // wrote what.
+import { useI18n } from 'vue-i18n'
 import { ownerInitials } from '#shared/utils/kb-meta'
 
 const props = defineProps<{
@@ -27,6 +28,7 @@ const emit = defineEmits<{
   editField: [key: string]
 }>()
 
+const { t } = useI18n()
 const tags = computed(() => props.tags ?? [])
 const hasMeta = computed(() => !!props.owner || tags.value.length > 0)
 
@@ -47,7 +49,7 @@ const as = computed(() => (props.editable ? 'button' : 'div'))
       :type="editable ? 'button' : undefined"
       class="flex items-center gap-2 text-start"
       :class="editable ? EDIT_CLASS : undefined"
-      :aria-label="editable ? `Edit the owner: ${owner}` : undefined"
+      :aria-label="editable ? t('page.meta.editOwner', { owner }) : undefined"
       data-testid="page-owner"
       @click="editable && emit('editField', 'owner')"
     >
@@ -57,7 +59,7 @@ const as = computed(() => (props.editable ? 'button' : 'div'))
           {{ owner }}
         </span>
         <span class="block text-[11.5px] text-muted">
-          Owner
+          {{ t('page.meta.owner') }}
         </span>
       </span>
     </component>
@@ -70,7 +72,7 @@ const as = computed(() => (props.editable ? 'button' : 'div'))
       :type="editable ? 'button' : undefined"
       class="flex flex-wrap items-center gap-1"
       :class="editable ? EDIT_CLASS : undefined"
-      :aria-label="editable ? `Edit the tags: ${tags.join(', ')}` : undefined"
+      :aria-label="editable ? t('page.meta.editTags', { tags: tags.join(', ') }) : undefined"
       data-testid="page-tags"
       @click="editable && emit('editField', 'tags')"
     >

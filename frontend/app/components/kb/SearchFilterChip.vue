@@ -5,6 +5,8 @@
  * Only the button: what opens under it is the caller's — a menu for a closed
  * set of options, a type-to-search field for the authors.
  */
+import { useI18n } from 'vue-i18n'
+
 defineProps<{
   /** The route parameter the filter writes, which names the test id. */
   filterKey: string
@@ -15,13 +17,15 @@ defineProps<{
   /** Whether something is picked, which the chip carries as its own state. */
   picked: boolean
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
   <button
     type="button"
     :data-testid="`search-${filterKey}-chip`"
-    :aria-label="`${label}: ${value}`"
+    :aria-label="t('kb.searchFilter.chipLabel', { label, value })"
     class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition hover:bg-elevated"
     :class="picked ? 'border-primary bg-elevated text-highlighted' : 'border-default bg-default text-toned'"
   >

@@ -1,3 +1,4 @@
+import type { ComposerTranslation } from 'vue-i18n'
 import { REVIEW_STEPS, UNKNOWN_USER, type BlockByline, type NamedContributor, type ReviewStep } from '#shared/page-blocks'
 import { ownedLabel } from '#shared/utils/attribution'
 
@@ -53,10 +54,10 @@ export function signedOn(at: number): string {
   return new Date(at * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-/** What each step asks for, in the words a reader needs. */
+/** What each step asks for, in the words a reader needs: a message key. */
 const AWAITING: Record<ReviewStep, string> = {
-  peer: 'Awaiting review',
-  agent: 'Agent edit awaiting a human',
+  peer: 'session.byline.awaitingPeer',
+  agent: 'session.byline.awaitingAgent',
 }
 
 /**
@@ -90,6 +91,7 @@ export function stepStateOf(
  * be waiting for rather than quietly saying nothing.
  */
 export function bylineView(
+  t: ComposerTranslation,
   byline: BlockByline,
   enforced: readonly ReviewStep[] = REVIEW_STEPS,
   viewerUid: number | null = null,
@@ -100,11 +102,11 @@ export function bylineView(
     const state = stepStateOf(byline, step, enforced)
     if (state === null) continue
     if (state === 'awaiting') {
-      steps.push({ step, state, label: AWAITING[step] })
+      steps.push({ step, state, label: t(AWAITING[step]) })
       continue
     }
     const signed = byline.review[step]!
-    steps.push({ step, state, label: `Reviewed by ${signed.name?.trim() || UNKNOWN_USER} on ${signedOn(signed.at)}` })
+    steps.push({ step, state, label: t('session.byline.reviewedBy', { name: signed.name?.trim() || UNKNOWN_USER, date: signedOn(signed.at) }) })
   }
   return { contributors, steps, agentAuthored: byline.contributors.some(c => !!c.agent) }
 }
@@ -116,10 +118,10 @@ export function bylineView(
  * names the contributors, otherwise a page of these reads as a list of
  * identical controls, and says "Review" only where the card shows a review row.
  */
-export function bylineTriggerLabel(view: BylineView): string {
-  const who = view.contributors.join(', ')
+export function bylineTriggerLabel(t: ComposerTranslation, view: BylineView): string {
+  const who = view.contributors.join(t('session.byline.contributorSeparator'))
   if (view.steps.length > 0) {
-    return who ? `Review and authorship of the block by ${who}` : 'Review and authorship of this block'
+    return who ? t('session.byline.reviewTriggerBy', { who }) : t('session.byline.reviewTrigger')
   }
-  return who ? `About this block — edited by ${who}` : 'About this block'
+  return who ? t('session.byline.aboutTriggerBy', { who }) : t('session.byline.aboutTrigger')
 }

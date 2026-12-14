@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import {
   canPublishNow,
   canRevertNow,
@@ -49,6 +50,17 @@ const props = defineProps<{
 
 const emit = defineEmits<{ publish: [], revert: [] }>()
 
+// Resolved once: edit mode's navbar re-renders while the user types.
+const { t } = useI18n()
+const labels = {
+  revert: t('page.moderation.revert'),
+  publish: t('page.moderation.publish'),
+  revertTitle: t('page.moderation.revertTitle'),
+  revertDescription: t('page.moderation.revertDescription'),
+  cancel: t('common.cancel'),
+  discardDraft: t('page.moderation.discardDraft'),
+}
+
 const badges = computed(() => moderationBadges(props.status, props.canEdit))
 
 // The edit surface is a query on the page's own route, so the badge links to
@@ -91,7 +103,7 @@ function confirmRevert() {
         :as="badge.linkToEdit ? NuxtLink : 'span'"
         :to="badge.linkToEdit ? editTo : undefined"
         :data-testid="`moderation-badge-${badge.label.toLowerCase().replace(/[^a-z]+/g, '-')}`"
-        :title="badge.linkToEdit ? `${badge.label} — open the editor` : badge.label"
+        :title="badge.linkToEdit ? t('page.moderation.badgeOpenEditor', { label: badge.label }) : badge.label"
         :class="compact ? 'hidden lg:inline-flex' : 'hidden sm:inline-flex'"
       >
         <UIcon :name="badge.icon" class="size-3" aria-hidden="true" />
@@ -108,18 +120,18 @@ function confirmRevert() {
       variant="soft"
       size="sm"
       icon="i-lucide-history"
-      aria-label="Revert to published"
+      :aria-label="labels.revert"
       data-testid="moderation-revert"
       :loading="busy === 'revert'"
       :disabled="!!busy"
       @click="confirmOpen = true"
     >
-      <span class="hidden sm:inline">Revert to published</span>
+      <span class="hidden sm:inline">{{ labels.revert }}</span>
     </UButton>
 
     <UTooltip
       v-if="showPublish"
-      :text="refusal ?? 'Publish'"
+      :text="refusal ?? labels.publish"
       :content="{ side: 'bottom' }"
     >
       <UButton
@@ -127,7 +139,7 @@ function confirmRevert() {
         variant="solid"
         size="sm"
         icon="i-lucide-globe"
-        aria-label="Publish"
+        :aria-label="labels.publish"
         data-testid="moderation-publish"
         :loading="busy === 'publish'"
         :disabled="!!busy"
@@ -135,14 +147,14 @@ function confirmRevert() {
         :class="refusal ? 'opacity-50' : undefined"
         @click="refusal || emit('publish')"
       >
-        <span class="hidden sm:inline">Publish</span>
+        <span class="hidden sm:inline">{{ labels.publish }}</span>
       </UButton>
     </UTooltip>
 
     <UModal
       v-model:open="confirmOpen"
-      title="Revert to published?"
-      description="The unpublished draft is discarded and this page goes back to what the live page shows. Nothing is deleted — the discarded revision stays in the page's history."
+      :title="labels.revertTitle"
+      :description="labels.revertDescription"
     >
       <template #footer>
         <div class="flex w-full justify-end gap-2">
@@ -152,7 +164,7 @@ function confirmRevert() {
             data-testid="moderation-revert-cancel"
             @click="confirmOpen = false"
           >
-            Cancel
+            {{ labels.cancel }}
           </UButton>
           <UButton
             color="error"
@@ -160,7 +172,7 @@ function confirmRevert() {
             data-testid="moderation-revert-confirm"
             @click="confirmRevert"
           >
-            Discard draft
+            {{ labels.discardDraft }}
           </UButton>
         </div>
       </template>

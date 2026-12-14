@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { labelOfComarkComponent, labelOfComarkProp, listEnumItemsOfComarkProp } from '#shared/utils/comark-components'
 import type { ComarkComponentDeclaration, ComarkPropDeclaration } from '#shared/utils/comark-components'
 
@@ -15,7 +17,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [name: string, value: unknown] }>()
 
-const componentLabel = labelOfComarkComponent(props.declaration)
+const { t } = useI18n()
+const settingsLabel = computed(() => t('comark.field.settings', { component: labelOfComarkComponent(props.declaration) }))
 
 /** Emits a text or number field's value; an empty number field is unset. */
 function emitFieldValue(name: string, prop: ComarkPropDeclaration, value: string | number) {
@@ -31,7 +34,7 @@ function emitFieldValue(name: string, prop: ComarkPropDeclaration, value: string
         size="xs"
         color="neutral"
         variant="ghost"
-        :aria-label="`${componentLabel} settings`"
+        :aria-label="settingsLabel"
       />
       <template #content>
         <div class="w-64 space-y-3 p-3" data-test="component-settings-form">

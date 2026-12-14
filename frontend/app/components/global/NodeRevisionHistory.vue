@@ -3,6 +3,7 @@
 // /node/{node}/revisions. Global and named after the element: that is how the
 // CE renderer finds a component for a payload it knows nothing about. This one
 // owns the frame, `NodeRevision` owns a row.
+import { useI18n } from 'vue-i18n'
 import { historyScope } from '~/utils/revision-history'
 
 const props = defineProps<{
@@ -17,7 +18,8 @@ const props = defineProps<{
   shown?: number
 }>()
 
-const scope = computed(() => historyScope(props.shown ?? 0, props.total ?? 0))
+const { t } = useI18n()
+const scope = computed(() => historyScope(t, props.shown ?? 0, props.total ?? 0))
 </script>
 
 <template>
@@ -31,7 +33,7 @@ const scope = computed(() => historyScope(props.shown ?? 0, props.total ?? 0))
       <section class="mx-auto w-full max-w-3xl px-4 py-6">
       <header class="mb-4 border-b border-default pb-4">
         <h1 class="text-xl font-semibold text-highlighted">
-          Version history
+          {{ t('revisions.history.title') }}
         </h1>
         <p v-if="title" class="mt-1 text-sm text-muted">
           {{ title }}
@@ -46,7 +48,7 @@ const scope = computed(() => historyScope(props.shown ?? 0, props.total ?? 0))
           data-testid="revision-history-back"
         >
           <UIcon name="i-lucide-arrow-left" class="size-3.5" aria-hidden="true" />
-          Back to the page
+          {{ t('revisions.history.back') }}
         </NuxtLink>
       </header>
 

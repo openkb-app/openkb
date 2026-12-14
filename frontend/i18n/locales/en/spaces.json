@@ -1,0 +1,92 @@
+{
+  "spaces": {
+    "newSpace": "New space",
+    "picker": {
+      "placeholder": "Choose a space…"
+    },
+    "menu": {
+      "filterPlaceholder": "Find a space…",
+      "filterLabel": "Find a space",
+      "yourSpaces": "Your spaces",
+      "scopeLabel": "Search scope",
+      "noMatches": "No space matches.",
+      "noSpaces": "No spaces yet."
+    },
+    "move": {
+      "title": "Move to space",
+      "description": "Pick the space this page should live in.",
+      "descriptionCurrent": "This page is in {space}. Pick where it should live instead.",
+      "spaceLabel": "Space",
+      "spaceHelp": "The page keeps its URL, its history and its content — only where it is listed changes.",
+      "placeholder": "Move to…",
+      "loadFailed": "The list of spaces could not be loaded.",
+      "submit": "Move page",
+      "moved": "Moved to {space}",
+      "errorSession": "Your session has expired — log in again to move this page.",
+      "errorForbidden": "You are not allowed to move this page.",
+      "errorNotFound": "That space no longer exists.",
+      "errorUnavailable": "OpenKnowledgebase is temporarily unavailable — the page was not moved.",
+      "errorFailed": "Moving the page failed. Please try again."
+    },
+    "dialog": {
+      "settingsTitle": "Space settings",
+      "createTitle": "New space",
+      "settingsDescription": "Who may read this space, how edits are published, and who is on its roster. The name is the space's URL and is changed in Drupal.",
+      "createDescription": "A space you administer. Set who can read it and how edits are published — invite people later from its settings.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Engineering",
+      "nameInvalid": "This name cannot be used.",
+      "description": "Description",
+      "descriptionHelp": "What is this space for? Shown on its card and in the switcher.",
+      "readAccess": "Read access",
+      "publishing": "Publishing",
+      "skillTrust": "Whether your agents use this space's agent skills is your own choice, under {link}.",
+      "skillTrustLink": "Agent skill trust",
+      "save": "Save changes",
+      "create": "Create space",
+      "createdOpenFailed": "The space was created, but opening it failed. Reload to see it.",
+      "savedRefreshFailed": "The settings were saved, but the page did not refresh. Reload to see them.",
+      "errorSession": "Your session has expired — log in again.",
+      "errorForbiddenManage": "You are not allowed to manage this space.",
+      "errorForbiddenCreate": "You are not allowed to create spaces.",
+      "errorUnavailableSave": "OpenKnowledgebase is temporarily unavailable — the settings were not saved.",
+      "errorUnavailableCreate": "OpenKnowledgebase is temporarily unavailable — the space was not created.",
+      "errorSaveFailed": "Saving the settings failed. Please try again.",
+      "errorCreateFailed": "Creating the space failed. Please try again."
+    },
+    "members": {
+      "title": "Members",
+      "role": {
+        "manager": "Manager",
+        "member": "Member",
+        "viewer": "Viewer"
+      },
+      "roleFor": "Role for {name}",
+      "remove": "Remove {name}",
+      "empty": "No members yet.",
+      "addPlaceholder": "Add a person…",
+      "noMatches": "No matches.",
+      "typeToSearch": "Type to search…",
+      "addRole": "Role for the person being added",
+      "add": "Add",
+      "pending": "Pending invitations",
+      "invitedByOther": "Invited by another manager",
+      "invitedByOtherPerson": "a person invited by another manager",
+      "cancelInvite": "Cancel the invitation of {invitee}",
+      "invitePlaceholder": "Invite by email…",
+      "inviteEmail": "Email address to invite",
+      "inviteRole": "Role for the person being invited",
+      "invite": "Invite",
+      "errorForbidden": "You are not allowed to manage this space.",
+      "errorUnavailable": "OpenKnowledgebase is temporarily unavailable — the roster was not changed.",
+      "errorFailed": "Saving the roster failed. Please try again.",
+      "inviteNoLongerPending": "That invitation was no longer pending: it was accepted or has expired.",
+      "cancelInviteForbidden": "You may not cancel this invitation. Please sign in again.",
+      "cancelInviteFailed": "Cancelling the invitation failed. Please try again.",
+      "inviteForbidden": "You are not allowed to invite people.",
+      "inviteFailed": "Sending the invitation failed. Please try again.",
+      "inviteInvalidEmail": "Enter a valid email address, such as name{'@'}example.com.",
+      "inviteSent": "Invitation sent to {email}."
+    }
+  }
+}

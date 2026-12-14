@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Every KB space the session may see, with its own description and its real
 // page count — and, for a session that may create one, the CTA that does.
+import { useI18n } from 'vue-i18n'
 
 interface SpaceCard {
   id: string
@@ -9,6 +10,8 @@ interface SpaceCard {
   description: string
   pages: number
 }
+
+const { t } = useI18n()
 
 defineProps<{
   spaces: SpaceCard[]
@@ -22,7 +25,7 @@ defineProps<{
     <header class="flex items-center gap-1.5 pb-2.5">
       <UIcon name="i-lucide-folders" class="size-[14px] text-muted" />
       <span class="text-[14px] font-semibold tracking-[-0.005em] text-highlighted">
-        Spaces
+        {{ t('home.spaces.title') }}
       </span>
       <span class="text-[11.5px] text-muted">{{ spaces.length }}</span>
       <span v-if="canCreate" class="ml-auto">
@@ -44,7 +47,7 @@ defineProps<{
             {{ space.name }}
           </span>
           <span class="shrink-0 text-[11.5px] text-muted">
-            {{ space.pages }} {{ space.pages === 1 ? 'page' : 'pages' }}
+            {{ t('home.spaces.pageCount', space.pages) }}
           </span>
         </div>
         <p v-if="space.description" class="m-0 line-clamp-2 text-[12.5px] leading-[1.5] text-muted">

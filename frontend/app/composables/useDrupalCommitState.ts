@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { useI18n } from 'vue-i18n'
 import { serverMessage } from '~/utils/api-error'
 
 export type CommitStatus = 'never-saved' | 'dirty' | 'saving' | 'saved' | 'error'
@@ -32,6 +33,7 @@ export interface CommitStateOptions {
  *                                    stale (409), i.e. Drupal moved
  */
 export function useDrupalCommitState(opts: CommitStateOptions) {
+  const { t } = useI18n()
   const status = ref<CommitStatus>('never-saved')
   const error = ref<string | null>(null)
   const lastChanged = ref<number>(typeof opts.initialChanged === 'number' ? opts.initialChanged : opts.initialChanged.value)
@@ -120,7 +122,7 @@ export function useDrupalCommitState(opts: CommitStateOptions) {
       const e = err as { statusCode?: number, data?: { expected?: number, actual?: number }, message?: string }
       if (e?.statusCode === 409 && e?.data?.expected !== undefined && e?.data?.actual !== undefined) {
         externalChange.value = { expected: e.data.expected, actual: e.data.actual }
-        error.value = 'External change'
+        error.value = t('sync.externalChange')
       }
       else {
         // The chip carries the server's own sentence — a validation refusal

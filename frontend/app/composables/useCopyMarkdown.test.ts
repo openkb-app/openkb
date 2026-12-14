@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { ref, toValue } from 'vue'
 import { useCopyMarkdown, copyFailureReason, ClipboardUnavailableError } from './useCopyMarkdown'
+import { createTestI18n } from '~~/test/i18n'
+
+// The composable runs outside a component here, so `useI18n` answers the
+// app's English messages directly.
+vi.mock('vue-i18n', async importOriginal => ({
+  ...await importOriginal<typeof import('vue-i18n')>(),
+  useI18n: () => createTestI18n().global,
+}))
 
 const HREF = '/api/kb/general/getting-started.md'
 const MARKDOWN = '---\ntype: guide\n---\n\nThe body, block ids and all. {#b-4f2a}\n'
@@ -58,21 +66,23 @@ describe('useCopyMarkdown', () => {
  * not exist — must not be flattened into "try again"; the rest stays generic.
  */
 describe('copyFailureReason', () => {
+  const { t } = createTestI18n().global
+
   it('names a refusal the reader can act on', () => {
-    expect(copyFailureReason({ statusCode: 403 })).toMatch(/permission/i)
-    expect(copyFailureReason({ statusCode: 404 })).toMatch(/no longer available/i)
+    expect(copyFailureReason(t, { statusCode: 403 })).toMatch(/permission/i)
+    expect(copyFailureReason(t, { statusCode: 404 })).toMatch(/no longer available/i)
   })
 
   it('says an insecure origin has no clipboard, and points at the .md link', () => {
-    const reason = copyFailureReason(new ClipboardUnavailableError())
+    const reason = copyFailureReason(t, new ClipboardUnavailableError())
     expect(reason).toMatch(/https/)
     expect(reason).toMatch(/\.md link/)
   })
 
   it('stays generic for anything else', () => {
     const generic = 'The page could not be copied. Please try again.'
-    expect(copyFailureReason({ statusCode: 500, statusMessage: 'ECONNREFUSED at 10.0.0.4' })).toBe(generic)
-    expect(copyFailureReason(new Error('boom'))).toBe(generic)
-    expect(copyFailureReason(undefined)).toBe(generic)
+    expect(copyFailureReason(t, { statusCode: 500, statusMessage: 'ECONNREFUSED at 10.0.0.4' })).toBe(generic)
+    expect(copyFailureReason(t, new Error('boom'))).toBe(generic)
+    expect(copyFailureReason(t, undefined)).toBe(generic)
   })
 })
