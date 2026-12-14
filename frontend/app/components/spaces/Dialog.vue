@@ -7,8 +7,8 @@
  */
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { KbSpaceDetail, KbSpaceReadAccess } from '#shared/utils/kb-spaces'
-import { readAccessChoices, moderationPolicyFlag, agentReviewPolicyFlag } from '~/utils/space-policy'
+import type { KbSpaceDetail, KbSpaceReadAccess, KbSpaceTrust } from '#shared/utils/kb-spaces'
+import { readAccessChoices, moderationPolicyFlag, agentReviewPolicyFlag, trustChoices } from '~/utils/space-policy'
 
 /** The space being edited; absent is the create mode. */
 const props = defineProps<{ space?: KbSpaceDetail | null, canManage?: boolean }>()
@@ -25,7 +25,7 @@ const idFor = (name: string) => `${editing.value ? 'space-settings' : 'new-space
 
 const { t } = useI18n()
 const toast = useToast()
-const { uid } = useCurrentUser()
+const { uid, canSetSpaceTrust } = useCurrentUser()
 
 const nameInput = useTemplateRef<{ inputRef?: HTMLInputElement | null }>('nameInput')
 const name = ref('')
@@ -33,15 +33,18 @@ const description = ref('')
 const readAccess = ref<KbSpaceReadAccess>('members_only')
 const moderation = ref(true)
 const agentReview = ref(true)
+const trust = ref<KbSpaceTrust>('normal')
 const submitting = ref(false)
 const error = ref<string | null>(null)
 const nameError = ref<string | null>(null)
 /** What the dialog opened on: an edit writes only the fields that moved off it. */
-const opened = ref({ description: '', readAccess: 'members_only' as KbSpaceReadAccess, moderation: true, agentReview: true })
+const opened = ref({ description: '', readAccess: 'members_only' as KbSpaceReadAccess, moderation: true, agentReview: true, trust: 'normal' as KbSpaceTrust })
 
 const readAccessOptions = computed(() => readAccessChoices(t).map(option => ({ ...option, testid: idFor(`read-access-${option.value}`) })))
 const moderationHint = computed(() => moderationPolicyFlag(t).hint[moderation.value ? 'on' : 'off'])
 const agentReviewHint = computed(() => agentReviewPolicyFlag(t).hint[agentReview.value ? 'on' : 'off'])
+const trustOptions = computed(() => trustChoices(t))
+const trustHint = computed(() => canSetSpaceTrust.value ? t('session.spacePolicy.trustHint') : t('session.spacePolicy.trustHintReadOnly'))
 
 const canSubmit = computed(() => (editing.value || !!name.value.trim()) && !submitting.value)
 
@@ -54,6 +57,7 @@ watch(open, (isOpen) => {
   readAccess.value = props.space?.readAccess ?? 'members_only'
   moderation.value = props.space?.moderation ?? true
   agentReview.value = props.space?.agentReview ?? true
+  trust.value = props.space?.trust ?? 'normal'
   error.value = null
   nameError.value = null
   opened.value = {
@@ -61,6 +65,7 @@ watch(open, (isOpen) => {
     readAccess: readAccess.value,
     moderation: moderation.value,
     agentReview: agentReview.value,
+    trust: trust.value,
   }
 })
 
@@ -113,6 +118,7 @@ async function save(space: KbSpaceDetail) {
   if (readAccess.value !== opened.value.readAccess) body.readAccess = readAccess.value
   if (moderation.value !== opened.value.moderation) body.moderation = moderation.value
   if (agentReview.value !== opened.value.agentReview) body.agentReview = agentReview.value
+  if (trust.value !== opened.value.trust) body.trust = trust.value
   if (Object.keys(body).length === 0) {
     open.value = false
     return
@@ -245,6 +251,18 @@ function describeFailure(e: unknown) {
               :data-testid="idFor('agent-review')"
             />
           </fieldset>
+
+          <!-- A site manager sets it; a space manager sees it, read-only. -->
+          <UFormField v-if="editing" :label="t('session.spacePolicy.trust')" :help="trustHint">
+            <USelect
+              v-model="trust"
+              :items="trustOptions"
+              :disabled="submitting || !canSetSpaceTrust"
+              :aria-label="t('session.spacePolicy.trust')"
+              class="w-48"
+              :data-testid="idFor('trust')"
+            />
+          </UFormField>
         </form>
 
         <!-- Its own form, outside this one: the roster saves per change, on the

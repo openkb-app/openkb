@@ -1,5 +1,5 @@
 import type { ComposerTranslation } from 'vue-i18n'
-import type { KbSpaceReadAccess } from '#shared/utils/kb-spaces'
+import { SPACE_TRUST_LEVELS, type KbSpaceReadAccess, type KbSpaceTrust } from '#shared/utils/kb-spaces'
 
 /**
  * The space-policy texts, shared by the create dialog and the settings dialog
@@ -60,4 +60,12 @@ export function agentReviewPolicyFlag(t: ComposerTranslation): PolicyFlag {
       off: t('session.spacePolicy.agentReviewOff'),
     },
   }
+}
+
+/** The trust levels of a space, highest first; Normal is the default. */
+export function trustChoices(t: ComposerTranslation): Array<{ value: KbSpaceTrust, label: string }> {
+  return SPACE_TRUST_LEVELS.map(value => ({
+    value,
+    label: t(`session.spacePolicy.trustLevel.${value}`),
+  }))
 }

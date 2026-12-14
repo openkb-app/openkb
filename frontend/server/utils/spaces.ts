@@ -13,6 +13,7 @@ import {
   type KbSpaceMember,
   type KbSpaceReadAccess,
   type KbSpaceSummary,
+  type KbSpaceTrust,
 } from '#shared/utils/kb-spaces'
 import { sanitiseOutline, type KbNavNode, type KbSpaceListItem, type Outline } from '#shared/utils/kb-outline'
 
@@ -49,6 +50,7 @@ interface NavigationSpace {
   access: 'read' | 'write' | 'manage'
   moderated: boolean
   agent_review: boolean
+  trust: KbSpaceTrust
   read_access: KbSpaceReadAccess
   pageCount: number
   outline?: unknown[]
@@ -69,6 +71,7 @@ function toSummary(space: NavigationSpace): KbSpaceSummary & { pageCount: number
     readAccess: space.read_access,
     moderation: space.moderated,
     agentReview: space.agent_review,
+    trust: space.trust ?? 'normal',
     pageCount: space.pageCount ?? 0,
   }
 }
@@ -184,6 +187,7 @@ export interface SpaceSettings {
   readAccess?: KbSpaceReadAccess
   moderation?: boolean
   agentReview?: boolean
+  trust?: KbSpaceTrust
 }
 
 /**
@@ -260,6 +264,7 @@ export function spacePatchBody(uuid: string, settings: SpaceSettings) {
   // the policy flags and must reach Drupal.
   if (settings.moderation !== undefined) attributes.field_kb_moderation = settings.moderation
   if (settings.agentReview !== undefined) attributes.field_kb_agent_review = settings.agentReview
+  if (settings.trust) attributes.field_kb_trust = settings.trust
 
   const data: Record<string, unknown> = { type: SPACE_TYPE, id: uuid }
   if (Object.keys(attributes).length) data.attributes = attributes

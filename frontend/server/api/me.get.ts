@@ -3,7 +3,7 @@ import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
 import { drupalFetch, publicDrupalBaseUrl, sitePermissions } from '../utils/drupal'
 import { resolveActor } from '../utils/actor'
 import { BACKEND_PERMISSION } from '#shared/utils/user'
-import { PAGE_CREATE_PERMISSION, USER_INVITE_PERMISSION } from '#shared/utils/kb-spaces'
+import { PAGE_CREATE_PERMISSION, SPACE_TRUST_PERMISSION, USER_INVITE_PERMISSION } from '#shared/utils/kb-spaces'
 import { canCreateSpace } from '../utils/spaces'
 
 /**
@@ -15,13 +15,14 @@ import { canCreateSpace } from '../utils/spaces'
  * carrier, or one Drupal does not honor — answers nulls with 200 and never
  * reaches JSON:API, which is closed to it; only a broken backend is an error.
  *
- * `isAdmin`, `canCreateSpace`, `canCreatePage` and `canInvite` ride along because
- * the chrome needs them before it draws, and this payload already loads once per
- * page. All four come off the permissions Drupal reports for the session ({@link
- * sitePermissions}) — one JSON read, no page rendered; Drupal still decides
- * every access behind them. `canCreatePage` is the site-wide half only: which
- * spaces a page may be created in is `canWrite` on `/api/spaces`. `canInvite`
- * likewise: the space must be one the session manages (`canManage`).
+ * `isAdmin`, `canCreateSpace`, `canCreatePage`, `canInvite` and
+ * `canSetSpaceTrust` ride along because the chrome needs them before it
+ * draws, and this payload already loads once per page. All five come off the
+ * permissions Drupal reports for the session ({@link sitePermissions}) — one
+ * JSON read, no page rendered; Drupal still decides every access behind them.
+ * `canCreatePage` is the site-wide half only: which spaces a page may be
+ * created in is `canWrite` on `/api/spaces`. `canInvite` likewise: the space
+ * must be one the session manages (`canManage`).
  *
  * `canChat` is whether the AI assistant can act for the account. Drupal issues
  * an administrator no agent token: user 1, or an account with an administrator
@@ -63,6 +64,7 @@ export default defineEventHandler(async (event) => {
       canCreateSpace: false,
       canCreatePage: false,
       canInvite: false,
+      canSetSpaceTrust: false,
       canChat: false,
       langcode: null,
     }
@@ -91,6 +93,7 @@ export default defineEventHandler(async (event) => {
     canCreateSpace: mayCreateSpace,
     canCreatePage: permissions[PAGE_CREATE_PERMISSION] === true,
     canInvite: permissions[USER_INVITE_PERMISSION] === true,
+    canSetSpaceTrust: permissions[SPACE_TRUST_PERMISSION] === true,
     canChat: !isAdministratorAccount(uid, user),
     langcode: attrs?.preferred_langcode || null,
   }

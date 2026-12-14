@@ -72,7 +72,17 @@
       "moderationOff": "Anyone on the roster publishes, whenever they are ready. Saving is a draft either way.",
       "agentReview": "Agent edits need a human sign-off",
       "agentReviewOn": "A block an agent wrote waits for a person to sign it off before the page can be published.",
-      "agentReviewOff": "Agent-written blocks publish like human edits. Whatever review this space runs still applies to them."
+      "agentReviewOff": "Agent-written blocks publish like human edits. Whatever review this space runs still applies to them.",
+      "trust": "Trust",
+      "trustHint": "Higher trust ranks a space's content higher in search and chat answers, lower trust ranks it lower. Nothing is hidden.",
+      "trustHintReadOnly": "Higher trust ranks a space's content higher in search and chat answers, lower trust ranks it lower. Nothing is hidden. Only a site manager changes it.",
+      "trustLevel": {
+        "highest": "Highest",
+        "high": "High",
+        "normal": "Normal",
+        "low": "Low",
+        "lowest": "Lowest"
+      }
     }
   }
 }

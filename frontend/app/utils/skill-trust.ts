@@ -1,5 +1,5 @@
 /**
- * Saves the Agent skill trust form when one of its choices changed.
+ * Saves the Trust & Agent skills form when one of its choices changed.
  *
  * Submits through the form's Save button, which stores the rows that changed.
  * Returns whether the form was submitted.

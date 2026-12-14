@@ -17,8 +17,8 @@ describe('markdownToIndexable', () => {
   it('answers one section per heading, the page heading in their path', async () => {
     const out = await markdownToIndexable('# Rotation notes {#b-1111}\n\nwho is on call {#b-2222}\n\n## Handover {#b-3333}\n\nwhat the shift hands over {#b-4444}\n')
     expect(out.chunks).toEqual([
-      { block_id: 'b-1111', heading_path: ['Rotation notes'], part: 0, text: 'Rotation notes\n\nwho is on call', cites: [], links: [] },
-      { block_id: 'b-3333', heading_path: ['Rotation notes', 'Handover'], part: 0, text: 'Handover\n\nwhat the shift hands over', cites: [], links: [] },
+      { block_id: 'b-1111', block_ids: ['b-1111', 'b-2222'], heading_path: ['Rotation notes'], part: 0, text: 'Rotation notes\n\nwho is on call', cites: [], links: [] },
+      { block_id: 'b-3333', block_ids: ['b-3333', 'b-4444'], heading_path: ['Rotation notes', 'Handover'], part: 0, text: 'Handover\n\nwhat the shift hands over', cites: [], links: [] },
     ])
   })
 

@@ -37,6 +37,7 @@ const ANONYMOUS = {
   canCreateSpace: false,
   canCreatePage: false,
   canInvite: false,
+  canSetSpaceTrust: false,
   canChat: false,
   langcode: null,
 }
@@ -150,6 +151,15 @@ describe('GET /api/me', () => {
     stubSession(3, { name: 'editor1' })
     sitePermissions.mockResolvedValue({})
     await expect(callMe()).resolves.toMatchObject({ canInvite: false })
+  })
+
+  it('reports whether the session may set a space\'s trust level', async () => {
+    stubSession(3, { name: 'siteadmin' })
+    sitePermissions.mockResolvedValue({ 'manage all spaces': true })
+    await expect(callMe()).resolves.toMatchObject({ canSetSpaceTrust: true })
+    stubSession(3, { name: 'editor1' })
+    sitePermissions.mockResolvedValue({})
+    await expect(callMe()).resolves.toMatchObject({ canSetSpaceTrust: false })
   })
 
   it('lets the assistant act for an account without an administrator role', async () => {

@@ -19,6 +19,8 @@ import { indexedTextOfPropValue, type UserNames } from '#shared/utils/comark-pro
 export interface Chunk {
   /** The block id of the chunk's first block — where a citation lands. */
   block_id: string
+  /** The ids of every block the chunk holds, in document order. */
+  block_ids: string[]
   /** Headings from the page's own down to the section's, outermost first. */
   heading_path: string[]
   /** 0 unless the chunk is one part of a block split inside. */
@@ -238,7 +240,7 @@ function chunkSection(section: Section, options: ChunkOptions, references: Recor
       const text = textOf(open)
       const refs = merged([carried, referencesOf(open, references)])
       carried = text === '' ? refs : NO_REFERENCES
-      if (text !== '') chunks.push(chunk(section, open[0]!.id, 0, text, refs))
+      if (text !== '') chunks.push(chunk(section, open, 0, text, refs))
     }
     open = []
     openTokens = 0
@@ -250,7 +252,7 @@ function chunkSection(section: Section, options: ChunkOptions, references: Recor
       close()
       const refs = merged([carried, referencesOf([block], references)])
       carried = NO_REFERENCES
-      splitToCap(block.text, options).forEach((text, part) => chunks.push(chunk(section, block.id, part, text, refs)))
+      splitToCap(block.text, options).forEach((text, part) => chunks.push(chunk(section, [block], part, text, refs)))
       continue
     }
     if (open.length > 0) {
@@ -274,8 +276,10 @@ function overshoots(open: number, joined: number, target: number): boolean {
   return joined > target && joined - target > target - open
 }
 
-function chunk(section: Section, blockId: string, part: number, text: string, references: BlockReferences): Chunk {
-  return { block_id: blockId, heading_path: section.headingPath, part, text, ...references }
+/** One chunk of a section, made of whole blocks or one part of a block. */
+function chunk(section: Section, blocks: Block[], part: number, text: string, references: BlockReferences): Chunk {
+  const blockIds = blocks.map(block => block.id).filter(id => id !== '')
+  return { block_id: blocks[0]!.id, block_ids: blockIds, heading_path: section.headingPath, part, text, ...references }
 }
 
 /**

@@ -25,6 +25,7 @@ const SPACE: KbSpaceDetail = {
   readAccess: 'all_users',
   moderation: false,
   agentReview: false,
+  trust: 'high',
   managers: [],
   members: [],
   viewers: [],
@@ -103,6 +104,18 @@ function mount(open: Ref<boolean>, space?: KbSpaceDetail) {
         'onClick': () => emit('update:modelValue', !props.modelValue),
       }, [h('span', props.label), h('span', props.description)]),
   })
+  // A native select carries the model both ways, as the real one does.
+  app.component('USelect', {
+    props: ['modelValue', 'items', 'disabled'],
+    emits: ['update:modelValue'],
+    setup: (props: { modelValue?: string, items?: Array<{ value: string, label: string }>, disabled?: boolean }, { emit, attrs }) => () =>
+      h('select', {
+        'value': props.modelValue,
+        'disabled': props.disabled,
+        'data-testid': attrs['data-testid'],
+        'onChange': (event: Event) => emit('update:modelValue', (event.target as HTMLSelectElement).value),
+      }, (props.items ?? []).map(item => h('option', { value: item.value, selected: item.value === props.modelValue }, item.label))),
+  })
   app.component('SpaceMembers', { props: ['space'], setup: () => () => h('div', { 'data-testid': 'space-members-stub' }) })
   app.mount(root)
   return root
@@ -142,7 +155,7 @@ beforeEach(() => {
   vi.stubGlobal('refreshNuxtData', vi.fn())
   toastMock.mockReset()
   vi.stubGlobal('useToast', () => ({ add: toastMock }))
-  vi.stubGlobal('useCurrentUser', () => ({ uid: ref(7) }))
+  vi.stubGlobal('useCurrentUser', () => ({ uid: ref(7), canSetSpaceTrust: ref(false) }))
 })
 
 describe('SpaceDialog — editing a space', () => {
@@ -167,7 +180,27 @@ describe('SpaceDialog — editing a space', () => {
     expect(byTestId('space-settings-form')!.querySelector('[data-testid="space-members-stub"]')).toBeNull()
   })
 
-  it('links to the reader\'s own Agent skill trust screen', async () => {
+  it('shows a space manager the trust level, read-only', async () => {
+    await open(SPACE)
+    const select = byTestId('space-settings-trust') as HTMLSelectElement
+    expect(select.value).toBe('high')
+    expect(select.disabled).toBe(true)
+  })
+
+  it('lets a site manager change the trust level, and PATCHes only it', async () => {
+    vi.stubGlobal('useCurrentUser', () => ({ uid: ref(7), canSetSpaceTrust: ref(true) }))
+    await open(SPACE)
+    const select = byTestId('space-settings-trust') as HTMLSelectElement
+    expect(select.disabled).toBe(false)
+    select.value = 'lowest'
+    select.dispatchEvent(new Event('change'))
+    await nextTick()
+    byTestId('space-settings-submit')?.click()
+    await flush()
+    expect(fetchMock).toHaveBeenCalledWith('/api/spaces/engineering', { method: 'PATCH', body: { trust: 'lowest' } })
+  })
+
+  it('links to the reader\'s own Trust & Agent skills screen', async () => {
     await open(SPACE)
     expect(byTestId('space-settings-trust-skills')?.getAttribute('href')).toBe('/user/7/skills')
   })

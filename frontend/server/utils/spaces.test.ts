@@ -37,6 +37,7 @@ function spaceAnswer(overrides: Record<string, unknown> = {}) {
         access: 'write',
         moderated: false,
         agent_review: true,
+        trust: 'high',
         read_access: 'all_users',
         pageCount: 1,
         outline: [{ id: 'page-a' }],
@@ -62,6 +63,7 @@ describe('readSpace', () => {
       readAccess: 'all_users',
       moderation: false,
       agentReview: true,
+      trust: 'high',
       pageCount: 1,
       outline: [{ id: 'page-a', children: [] }],
       tree: [{ id: 'page-a', title: 'A', path: '/product-design/a', draft: false, children: [] }],
@@ -162,6 +164,18 @@ describe('spacePatchBody', () => {
         type: 'openkb_space--openkb_space',
         id: 'space-uuid',
         attributes: { field_kb_agent_review: false },
+      },
+    })
+  })
+})
+
+describe('the space trust level', () => {
+  it('sends the trust level as the space field', () => {
+    expect(spacePatchBody('space-uuid', { trust: 'lowest' })).toEqual({
+      data: {
+        type: 'openkb_space--openkb_space',
+        id: 'space-uuid',
+        attributes: { field_kb_trust: 'lowest' },
       },
     })
   })

@@ -41,6 +41,13 @@ Where the dashboards are. {#b-8888}
     // A deeper heading closes the section above it, so no two chunks carry the
     // same words.
     expect(chunks.map(chunk => chunk.block_id)).toEqual(['b-1111', 'b-3333', 'b-5555', 'b-7777'])
+    // Review trust is read per chunk from every block it holds.
+    expect(chunks.map(chunk => chunk.block_ids)).toEqual([
+      ['b-1111', 'b-2222'],
+      ['b-3333', 'b-4444'],
+      ['b-5555', 'b-6666'],
+      ['b-7777', 'b-8888'],
+    ])
     expect(chunks[1]!.text).toBe('Handover\n\nWhat the shift hands over.')
     expect(chunks.every(chunk => chunk.part === 0)).toBe(true)
   })
@@ -52,7 +59,7 @@ Where the dashboards are. {#b-8888}
 
 Who is on call. {#b-3333}
 `)
-    expect(chunks[0]).toEqual({ block_id: 'b-1111', heading_path: [], part: 0, text: 'Read this first.', cites: [], links: [] })
+    expect(chunks[0]).toEqual({ block_id: 'b-1111', block_ids: ['b-1111'], heading_path: [], part: 0, text: 'Read this first.', cites: [], links: [] })
     expect(chunks[1]!.heading_path).toEqual(['Rotation notes'])
   })
 

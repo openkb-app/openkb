@@ -45,6 +45,19 @@ export const USER_INVITE_PERMISSION = 'invite users'
  */
 export const PAGE_CREATE_PERMISSION = 'create kb_page content'
 
+/**
+ * Who may set a space's trust level: a site manager.
+ *
+ * Listed under `lupus_decoupled_site_info.settings`, so `/api/site-info`
+ * answers whether the session holds it; Drupal still decides the write.
+ */
+export const SPACE_TRUST_PERMISSION = 'manage all spaces'
+
+/** A space's trust level, as site managers set it; highest first. */
+export const SPACE_TRUST_LEVELS = ['highest', 'high', 'normal', 'low', 'lowest'] as const
+
+export type KbSpaceTrust = typeof SPACE_TRUST_LEVELS[number]
+
 export interface KbSpace {
   id: string
   name: string
@@ -156,6 +169,11 @@ export interface KbSpaceSummary extends KbSpace {
    * be published. On (the default) holds in a wiki space too.
    */
   agentReview: boolean
+  /**
+   * The site's trust level of the space: ranks its content in search and chat
+   * answers. A person may set an own level on the Trust & Agent skills screen.
+   */
+  trust: KbSpaceTrust
 }
 
 /**

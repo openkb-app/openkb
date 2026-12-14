@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { saveFormOfChangedChoice } from './skill-trust'
 
 /**
- * The Agent skill trust table as Drupal renders it: per row the space and the
+ * The Trust & Agent skills table as Drupal renders it: per row the space and the
  * three choices, and one Save button for the form.
  */
 const ROWS = `

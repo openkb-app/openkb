@@ -35,6 +35,11 @@ export interface OkbUser {
    */
   canInvite: boolean
   /**
+   * Whether the session holds `manage all spaces`: the space settings offer
+   * the space's trust level to it.
+   */
+  canSetSpaceTrust: boolean
+  /**
    * Whether the AI assistant can act for the account: Drupal issues an
    * administrator account no agent token. Gates handing a comment to it.
    */
@@ -54,6 +59,7 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   canCreateSpace: false,
   canCreatePage: false,
   canInvite: false,
+  canSetSpaceTrust: false,
   canChat: false,
   langcode: null,
 })

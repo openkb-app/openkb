@@ -2,7 +2,7 @@ import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
 import type { H3Event } from 'h3'
 import { ACCOUNT_LOOKUP_LIMIT, isAccountUid } from '#shared/utils/account-lookup'
 import { readSpace, userUuids, writeSpace, type SpaceSettings } from '../../utils/spaces'
-import type { KbSpaceReadAccess } from '#shared/utils/kb-spaces'
+import { SPACE_TRUST_LEVELS, type KbSpaceReadAccess, type KbSpaceTrust } from '#shared/utils/kb-spaces'
 
 /**
  * Writes a space's roster, description and policy settings.
@@ -10,7 +10,8 @@ import type { KbSpaceReadAccess } from '#shared/utils/kb-spaces'
  *   PATCH /api/spaces/<slug>  { managers?: [user, …], members?: [user, …],
  *                               viewers?: [user, …], description?: string,
  *                               readAccess?: 'members_only' | 'all_users',
- *                               moderation?: boolean, agentReview?: boolean }
+ *                               moderation?: boolean, agentReview?: boolean,
+ *                               trust?: 'highest' | … | 'lowest' }
  *      →  the space as it now stands (same shape as the GET), or null when
  *         the write took the session's own read access
  *
@@ -29,6 +30,7 @@ interface SpaceBody {
   readAccess?: unknown
   moderation?: unknown
   agentReview?: unknown
+  trust?: unknown
 }
 
 const READ_ACCESS: KbSpaceReadAccess[] = ['members_only', 'all_users']
@@ -103,6 +105,15 @@ function readAccess(value: unknown): KbSpaceReadAccess | undefined {
   return value as KbSpaceReadAccess
 }
 
+/** The trust level as sent; 400 for a level that does not exist. */
+function trust(value: unknown): KbSpaceTrust | undefined {
+  if (value === undefined) return undefined
+  if (!SPACE_TRUST_LEVELS.includes(value as KbSpaceTrust)) {
+    throw createError({ statusCode: 400, statusMessage: `trust must be one of ${SPACE_TRUST_LEVELS.join(', ')}` })
+  }
+  return value as KbSpaceTrust
+}
+
 function flag(value: unknown, field: string): boolean | undefined {
   if (value === undefined) return undefined
   if (typeof value !== 'boolean') {
@@ -125,6 +136,7 @@ export default defineEventHandler(async (event) => {
     readAccess: readAccess(body?.readAccess),
     moderation: flag(body?.moderation, 'moderation'),
     agentReview: flag(body?.agentReview, 'agentReview'),
+    trust: trust(body?.trust),
   }
   const sent = [...roster, ...Object.values(fields)]
   if (sent.every(value => value === undefined)) {
