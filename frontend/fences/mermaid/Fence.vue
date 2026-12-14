@@ -14,6 +14,7 @@ const props = defineProps<{
   source: string
   html?: string
   preview?: boolean
+  noLinks?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -27,11 +28,15 @@ let destroyed = false
 /** The latest draw; an older one returns once it is overtaken. */
 let latest = 0
 
-const options = {
-  ...PELE_OPTIONS,
-  zoom: false as const,
-  onRender: () => emit('error', null),
-  onError: (err: unknown) => emit('error', fenceError(err)),
+/** Pele's options for the current props. */
+function options() {
+  return {
+    ...PELE_OPTIONS,
+    links: !props.noLinks,
+    zoom: false as const,
+    onRender: () => emit('error', null),
+    onError: (err: unknown) => emit('error', fenceError(err)),
+  }
 }
 
 /** Loads the diagram type a source names, so a sync update can render it. */
@@ -48,13 +53,13 @@ async function draw(source: string): Promise<void> {
   }
   await pele.load(type).catch(() => false)
   if (seq !== latest || destroyed || !host.value) return
-  if (mounted) mounted.update(source, options)
-  else mounted = pele.mount(host.value, source, options)
+  if (mounted) mounted.update(source, options())
+  else mounted = pele.mount(host.value, source, options())
 }
 
 onMounted(() => void draw(props.source))
 
-watch(() => props.source, source => void draw(source))
+watch(() => [props.source, props.noLinks], () => void draw(props.source))
 
 onBeforeUnmount(() => {
   destroyed = true

@@ -1,10 +1,10 @@
-import type { AllowedHtml } from '#shared/utils/comark-tree'
+import type { AiOutputMode, AllowedHtml } from '#shared/utils/comark-tree'
 import type { PageFileLimitsByField } from '#shared/utils/files'
 import type { FrontmatterSchema } from '~/editor/frontmatter-model'
 
 /** `GET /openkb/schema`: the frontmatter fields, the body format and the file limits. */
 export interface OpenkbSchema extends FrontmatterSchema {
-  body?: { allowedHtml?: AllowedHtml, allowedHosts?: string[] }
+  body?: { allowedHtml?: AllowedHtml, allowedHosts?: string[], aiOutput?: AiOutputMode }
   files?: PageFileLimitsByField
 }
 

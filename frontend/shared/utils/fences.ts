@@ -59,6 +59,8 @@ export interface FenceProps {
   html?: string
   /** The editor: redraws on every change, at the read view's size. */
   preview?: boolean
+  /** AI output outside full trust: draws no links. */
+  noLinks?: boolean
 }
 
 /** The tag a fence component's node renders under (`FenceComponentFrame`). */

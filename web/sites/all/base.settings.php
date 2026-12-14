@@ -69,10 +69,6 @@ if (getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL')) {
   $config['openkb_tools.settings']['session_endpoint'] = getenv('DRUPAL_FRONTEND_BASE_URL_INTERNAL') . '/mcp';
 }
 
-// AI output keeps every URL, so a chat-written comment or page keeps its
-// links. The frontend's tree pass and CSP decide what a browser loads.
-$settings['ai_output']['full_trust_mode'] = TRUE;
-
 // OpenAI and Mistral call their default endpoints only. Site managers can
 // save a host (AI setup wizard, provider forms), and the provider sends the
 // API key to it. A provider added later with a host setting (Ollama,

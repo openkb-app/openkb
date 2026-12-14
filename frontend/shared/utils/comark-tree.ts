@@ -31,7 +31,8 @@
  * - Nothing loads from an untrusted host (`allowedHosts`): an `img` with a
  *   remote source becomes a link to it ({@link remoteImageLink}), and every
  *   other attribute that loads something remote drops ({@link loadsRemote}).
- *   In AI output (`aiOutput`) every absolute URL counts as remote.
+ *   In AI output (`aiOutput`), outside full trust, every absolute URL counts
+ *   as remote, and a fence component draws no links.
  *   A link to an untrusted host is marked external ({@link externalLink}).
  * - A component nobody has built becomes `unknown`, so a fence can never name
  *   an app component into the page.
@@ -73,6 +74,17 @@ export type AttrRule = true | Record<string, true>
  * a whole tag is "any attribute".
  */
 export type AllowedHtml = Record<string, true | Record<string, AttrRule>>
+
+/**
+ * How AI output treats links and images, as drupal/ai's settings say
+ * (`body.aiOutput` of `GET /openkb/schema`):
+ * - `rewrite`: a link to an untrusted host shows its words and its URL.
+ * - `delete`: it shows its words only.
+ * - `full_trust`: AI output renders as page content does.
+ *
+ * Outside full trust no absolute image loads.
+ */
+export type AiOutputMode = 'rewrite' | 'delete' | 'full_trust'
 
 export type ComarkProps = Record<string, unknown>
 export type ComarkNode = string | [tag: string, props: ComarkProps, ...children: ComarkNode[]]
@@ -243,11 +255,11 @@ export interface TreeOptions {
    */
   allowedHosts?: readonly string[]
   /**
-   * AI output: no absolute image loads, trusted host or not, so an injected
-   * answer cannot send data out in an image URL. A link to an untrusted host
-   * shows its words and its URL as text.
+   * AI output, and how it treats links and images. Outside full trust no
+   * absolute image loads, trusted host or not, so an injected answer cannot
+   * send data out in an image URL. See {@link AiOutputMode}.
    */
-  aiOutput?: boolean
+  aiOutput?: AiOutputMode
 }
 
 /** One markdown-it inline rule, as its ruler holds it. */
@@ -472,6 +484,7 @@ export async function cleanTree(
     citedNids.length > 0 && options.resolveCites ? options.resolveCites(citedNids) : {},
     userUids.length > 0 && options.resolveUsers ? options.resolveUsers(userUids) : {},
   ])
+  const aiOutput = options.aiOutput === 'full_trust' ? undefined : options.aiOutput
   const ctx: PassContext = {
     files,
     docs,
@@ -481,12 +494,12 @@ export async function cleanTree(
     allowed: options.allowedHtml,
     keepRemoteImageAlt: options.keepRemoteImageAlt,
     hosts: options.allowedHosts ?? [],
-    loadHosts: options.aiOutput ? [] : options.allowedHosts ?? [],
-    aiOutput: options.aiOutput,
+    loadHosts: aiOutput ? [] : options.allowedHosts ?? [],
+    aiOutput,
   }
   let clean = cleanChildren(nodes, ctx, false)
   if (options.highlightCode) {
-    clean = await withCodeBlocks(clean, options.highlightCode, options.renderFence)
+    clean = await withCodeBlocks(clean, options.highlightCode, options.renderFence, Boolean(aiOutput))
     if (options.streaming) clean = withOpenFence(clean)
   }
   return options.blockLinks ? withBlockLinks(clean) : clean
@@ -506,7 +519,8 @@ interface PassContext {
   hosts: readonly string[]
   /** Hosts images and other loading attributes may load from. */
   loadHosts: readonly string[]
-  aiOutput?: boolean
+  /** AI output not in full trust. */
+  aiOutput?: Exclude<AiOutputMode, 'full_trust'>
   /** Below an `a`, where a link may not nest. */
   insideLink?: boolean
 }
@@ -607,12 +621,15 @@ export function remoteImageLinkParts(src: string, alt: unknown): { href: string 
 const EXTERNAL_REL = 'external noopener noreferrer nofollow'
 
 /**
- * A link to an untrusted host, marked external. In AI output its words and its
- * URL as text instead, so the reader sees where it would go before opening it.
+ * A link to an untrusted host, marked external. In AI output no link:
+ * - `rewrite`: its words and its URL as text, so the reader sees where it
+ *   would go before opening it.
+ * - `delete`: its words only.
  */
 function externalLink(props: ComarkProps, children: ComarkNode[], ctx: PassContext): ComarkNode[] {
   const inner = cleanChildren(children, { ...ctx, insideLink: true }, true)
   if (!ctx.aiOutput) return [['a', { ...props, rel: EXTERNAL_REL }, ...inner]]
+  if (ctx.aiOutput === 'delete') return inner
   const href = String(props.href)
   return collectText(inner).trim() === href ? [href] : [...inner, ` (${href})`]
 }
@@ -836,8 +853,9 @@ function withBlockLinks(nodes: ComarkNode[]): ComarkNode[] {
  *
  * A fence component's fence becomes a `fence` node instead: the source, its
  * token lines for the show-source view, and with a renderer its HTML or error.
+ * `noLinks` (AI output outside full trust) draws it without links.
  */
-async function withCodeBlocks(nodes: ComarkNode[], highlight: CodeHighlighter, render?: FenceRenderer): Promise<ComarkNode[]> {
+async function withCodeBlocks(nodes: ComarkNode[], highlight: CodeHighlighter, render?: FenceRenderer, noLinks = false): Promise<ComarkNode[]> {
   let fences = 0
   const walk = (level: ComarkNode[]): Promise<ComarkNode[]> => Promise.all(level.map(async (node) => {
     if (typeof node === 'string') return node
@@ -857,6 +875,7 @@ async function withCodeBlocks(nodes: ComarkNode[], highlight: CodeHighlighter, r
         fence: fence.language,
         source: text,
         lines: await highlight(text, fence.language),
+        ...(noLinks ? { noLinks: true } : {}),
         ...await render?.(fence, text, prefix),
       }] as ComarkNode
     }

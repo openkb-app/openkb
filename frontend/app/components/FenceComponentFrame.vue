@@ -33,6 +33,8 @@ const props = defineProps<{
   pending?: boolean
   /** The editor: redraws on every change. */
   preview?: boolean
+  /** AI output outside full trust: the drawing has no links. */
+  noLinks?: boolean
   /** The root element; the editor's node view wrapper. */
   wrapper?: Component | string
 }>()
@@ -121,6 +123,7 @@ watch(empty, (now) => {
         :source="source"
         :html="html"
         :preview="preview"
+        :no-links="noLinks"
         @error="report"
       />
       <!-- `role="status"`, no `aria-live`: a Reka popup keeps every `[aria-live]` exposed

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { Suspense, computed, createApp, h, nextTick, ref, shallowRef, watch } from 'vue'
+import type { AiOutputMode } from '#shared/utils/comark-tree'
 import AnswerMarkdown from './AnswerMarkdown.vue'
 
 // Native tags only: the answers here mount no comark component.
@@ -9,6 +10,9 @@ vi.mock('~/comark/components', async () => {
   return { comarkComponents: Object.fromEntries([...HTML_ELEMENTS].map(tag => [tag, tag])) }
 })
 
+/** The mode the site's settings give AI output. */
+const aiOutput = ref<AiOutputMode>('rewrite')
+
 beforeEach(() => {
   // Nuxt auto-imports the component uses.
   vi.stubGlobal('shallowRef', shallowRef)
@@ -16,6 +20,8 @@ beforeEach(() => {
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('useAllowedHtml', () => computed(() => undefined))
   vi.stubGlobal('useTrustedHosts', () => computed(() => ['kb.example.com']))
+  vi.stubGlobal('useAiOutputMode', () => computed(() => aiOutput.value))
+  aiOutput.value = 'rewrite'
   vi.stubGlobal('$fetch', vi.fn())
 })
 
@@ -75,6 +81,22 @@ describe('AnswerMarkdown', () => {
     await rendered(root, 'text.')
     expect([...root.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['https://kb.example.com/docs'])
     expect(root.textContent).toContain('this (https://e.example/?q=secret)')
+  })
+
+  it('shows a link to an untrusted host as its words only when the site deletes links', async () => {
+    aiOutput.value = 'delete'
+    const { root } = mount('See [this](https://e.example/?q=secret) text.', false)
+    await rendered(root, 'text.')
+    expect(root.querySelector('a')).toBeNull()
+    expect(root.textContent).toContain('See this text.')
+  })
+
+  it('renders links as a page does in full trust', async () => {
+    aiOutput.value = 'full_trust'
+    const { root } = mount('See [this](https://e.example/x) and ![logo](https://kb.example.com/l.png) text.', false)
+    await rendered(root, 'text.')
+    expect(root.querySelector('a')?.getAttribute('rel')).toBe('external noopener noreferrer nofollow')
+    expect(root.querySelector('img')?.getAttribute('src')).toBe('https://kb.example.com/l.png')
   })
 
   it('shows no HTML comment', async () => {

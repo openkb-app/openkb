@@ -7,6 +7,7 @@ const props = defineProps<{
   source: string
   html?: string
   preview?: boolean
+  noLinks?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -20,6 +21,7 @@ watch(() => props.source, source => emit('error', check(source)))
 <template>
   <div
     class="stub-canvas"
+    :data-no-links="noLinks || undefined"
     v-html="html"
   />
 </template>

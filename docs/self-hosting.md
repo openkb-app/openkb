@@ -201,11 +201,14 @@ Page files (attachments and images) live in the `drupal-files` volume, under `/a
 
 ### Trusted hosts
 
-Images on a page load only from the frontend, Drupal and the hosts listed as **Trusted Domains** (`ai.settings:allowed_hosts`, one per line, `*.example.com` for every subdomain). The field is at `/admin/config/ai/settings` › Advanced Settings › Generated Content External Link Security › Trusted Domains. The radio below it shows Full Trust Mode, set in `settings.php`: OpenKB's frontend decides what a browser loads, so drupal/ai's own filter options there do nothing.
+Images on a page load only from the frontend, Drupal and the hosts listed as **Trusted Domains** (`ai.settings:allowed_hosts`, one per line, `*.example.com` for every subdomain). The field is at `/admin/config/ai/settings` › Advanced Settings › Generated Content External Link Security › Trusted Domains. The radio below it says how chat answers and search summaries show links to other hosts; OpenKB's frontend applies it. drupal/ai's own filter stays off for OpenKB's assistants (their `bypass_hostname_filter` setting), so a page or comment the chat writes keeps its links as written.
 
 - An image from any other host shows as a link to it, and the frontend's `img-src` CSP allows the same hosts.
 - Links to other hosts are marked external.
-- Chat answers and search summaries load no image from an absolute URL, trusted host or not: an injected answer could put data into the URL. Their links to other hosts show as text with their URL.
+- Chat answers and search summaries load no image from an absolute URL, trusted host or not: an injected answer could put data into the URL. Their links to other hosts follow the radio:
+  - **Replace Links & Delete Images**, the default: the link's words and its URL, as text.
+  - **Delete Images & Links**: the link's words only.
+  - **Full Trust Mode**, set in `settings.php` with `$settings['ai_output']['full_trust_mode'] = TRUE;`: they render as page content does, links marked external and images from trusted hosts loading. Clear the cache after changing it.
 - Page files or user pictures served from another host (a CDN as the file base URL) need that host on the list.
 - List only hosts the site controls. A shared, multi-tenant domain (`*.cloudfront.net`, `*.s3.amazonaws.com`, `*.github.io`) trusts every tenant on it.
 

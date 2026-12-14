@@ -5,6 +5,7 @@ import Fence from './Fence.vue'
 
 const mounts: Array<{ el: HTMLElement, source: string, options: Record<string, any> }> = []
 const updates: string[] = []
+const updateOptions: Array<Record<string, any>> = []
 
 vi.mock('pele/lazy', () => ({
   detectType: () => 'flowchart',
@@ -12,7 +13,13 @@ vi.mock('pele/lazy', () => ({
   mount: (el: HTMLElement, source: string, options: Record<string, any>) => {
     mounts.push({ el, source, options })
     el.innerHTML = '<svg data-client></svg>'
-    return { update: (next: string) => updates.push(next), destroy: () => {} }
+    return {
+      update: (next: string, nextOptions: Record<string, any>) => {
+        updates.push(next)
+        updateOptions.push(nextOptions)
+      },
+      destroy: () => {},
+    }
   },
 }))
 
@@ -34,6 +41,7 @@ afterEach(() => {
   document.body.innerHTML = ''
   mounts.length = 0
   updates.length = 0
+  updateOptions.length = 0
 })
 
 describe('the mermaid Fence', () => {
@@ -43,7 +51,22 @@ describe('the mermaid Fence', () => {
     await vi.waitFor(() => expect(mounts).toHaveLength(1))
     expect(mounts[0]!.source).toBe(SOURCE)
     expect(mounts[0]!.el.classList.contains('okb-diagram-canvas')).toBe(true)
-    expect(mounts[0]!.options).toMatchObject({ linkSchemes: ['http', 'https'], images: false })
+    expect(mounts[0]!.options).toMatchObject({ linkSchemes: ['http', 'https'], links: true, images: false })
+  })
+
+  it('hands pele no links with noLinks', async () => {
+    mount({ source: SOURCE, noLinks: true })
+    await vi.waitFor(() => expect(mounts).toHaveLength(1))
+    expect(mounts[0]!.options.links).toBe(false)
+  })
+
+  it('redraws without links when noLinks turns on', async () => {
+    const { vm } = mount({ source: SOURCE, noLinks: false })
+    await vi.waitFor(() => expect(mounts).toHaveLength(1))
+    expect(mounts[0]!.options.links).toBe(true)
+    vm.noLinks = true
+    await vi.waitFor(() => expect(updates).toEqual([SOURCE]))
+    expect(updateOptions[0]!.links).toBe(false)
   })
 
   it('updates the mounted diagram on a source change', async () => {

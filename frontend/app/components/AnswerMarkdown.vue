@@ -27,6 +27,7 @@ const props = defineProps<{
 const nodes = shallowRef<ComarkNode[]>([])
 const allowedHtml = useAllowedHtml()
 const allowedHosts = useTrustedHosts()
+const aiOutput = useAiOutputMode()
 let latest = 0
 
 /**
@@ -76,6 +77,7 @@ watch([
   () => props.citationChips?.map(c => `${c.n}:${c.title}:${c.path}`).join(),
   allowedHtml,
   allowedHosts,
+  aiOutput,
   () => props.streaming,
 ], async ([text]) => {
   const seq = ++latest
@@ -85,7 +87,7 @@ watch([
     citationChips: props.citationChips,
     allowedHtml: allowedHtml.value,
     allowedHosts: allowedHosts.value,
-    aiOutput: true,
+    aiOutput: aiOutput.value,
     streaming: props.streaming,
   })
   if (seq === latest) nodes.value = next

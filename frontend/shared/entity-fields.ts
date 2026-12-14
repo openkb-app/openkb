@@ -1,4 +1,4 @@
-import type { AllowedHtml } from '#shared/utils/comark-tree'
+import type { AiOutputMode, AllowedHtml } from '#shared/utils/comark-tree'
 import type { PageFileLimitsByField } from '#shared/utils/files'
 
 /**
@@ -78,7 +78,7 @@ export interface FrontmatterSchema {
    * The body text format's allowed list, absent where it restricts nothing,
    * and the hosts trusted as the site's own.
    */
-  body?: { allowedHtml?: AllowedHtml, allowedHosts?: string[] }
+  body?: { allowedHtml?: AllowedHtml, allowedHosts?: string[], aiOutput?: AiOutputMode }
   /** Each file field's upload limits. */
   files?: PageFileLimitsByField
 }

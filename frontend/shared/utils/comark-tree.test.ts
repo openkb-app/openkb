@@ -648,7 +648,7 @@ describe('trusted hosts', () => {
   })
 
   describe('in AI output', () => {
-    const options = { allowedHtml, allowedHosts, aiOutput: true }
+    const options = { allowedHtml, allowedHosts, aiOutput: 'rewrite' as const }
 
     it('shows a link to an untrusted host as its words and URL', async () => {
       const nodes = await markdownToTree('See [the docs](https://evil.example/?q=secret).\n', options)
@@ -661,17 +661,22 @@ describe('trusted hosts', () => {
       expect(collect(nodes)).toBe('https://evil.example/x')
     })
 
-    it('keeps a link to a trusted host and a relative one', async () => {
-      const nodes = await markdownToTree('[a](https://cdn.example.com/x) [b](/page)\n', options)
+    it.each(['rewrite', 'delete'] as const)('in %s mode keeps a link to a trusted host and a relative one', async (aiOutput) => {
+      const nodes = await markdownToTree('[a](https://cdn.example.com/x) [b](/page)\n', { ...options, aiOutput })
       expect(findAll(nodes, 'a').map(link => link[1].href)).toEqual(['https://cdn.example.com/x', '/page'])
     })
 
-    it('loads no image from a trusted host and links none', async () => {
+    it.each(['rewrite', 'delete'] as const)('in %s mode loads no image from a trusted host and links none', async (aiOutput) => {
       const md = '![x](https://cdn.example.com/x.png?d=secret) <img src="https://a.static.example.org/y.png" alt="y">\n'
-      const nodes = await markdownToTree(md, options)
+      const nodes = await markdownToTree(md, { ...options, aiOutput })
       expect(findAll(nodes, 'img')).toEqual([])
       expect(findAll(nodes, 'a')).toEqual([])
       expect(collect(nodes)).toContain('🖼 x — cdn.example.com')
+    })
+
+    it.each(['rewrite', 'delete'] as const)('in %s mode draws a fence component without links', async (aiOutput) => {
+      const nodes = await markdownToTree('```stub\none\n```\n', { ...options, aiOutput, highlightCode: highlightToTokens })
+      expect(find(nodes, FENCE_TAG)?.[1].noLinks).toBe(true)
     })
 
     it('loads a relative image and a data: image', async () => {
@@ -692,6 +697,34 @@ describe('trusted hosts', () => {
       const nodes = await markdownToTree(`${md}\n`, options)
       expect(findAll(nodes, 'img').map(img => img[1].src)).not.toContain(expect.stringContaining('evil.example'))
       expect(findAll(nodes, 'a')).toEqual([])
+    })
+  })
+
+  describe('in AI output that deletes links', () => {
+    const options = { allowedHtml, allowedHosts, aiOutput: 'delete' as const }
+
+    it('shows a link to an untrusted host as its words only', async () => {
+      const nodes = await markdownToTree('See [the docs](https://evil.example/?q=secret).\n', options)
+      expect(find(nodes, 'a')).toBeUndefined()
+      expect(collect(nodes)).toBe('See the docs.')
+    })
+  })
+
+  describe('in AI output in full trust', () => {
+    const options = { allowedHtml, allowedHosts, aiOutput: 'full_trust' as const }
+
+    it('renders as page content does', async () => {
+      const md = '[a](https://evil.example/) ![x](https://cdn.example.com/x.png) ![y](https://evil.example/y.png)\n'
+      const fullTrust = await markdownToTree(md, options)
+      expect(fullTrust).toEqual(await markdownToTree(md, { allowedHtml, allowedHosts }))
+      expect(find(fullTrust, 'a')?.[1].rel).toBe('external noopener noreferrer nofollow')
+      expect(findAll(fullTrust, 'img').map(img => img[1].src)).toEqual(['https://cdn.example.com/x.png'])
+      expect(collect(fullTrust)).toContain('y — evil.example')
+    })
+
+    it('draws a fence component with its links, as a page does', async () => {
+      const nodes = await markdownToTree('```stub\none\n```\n', { ...options, highlightCode: highlightToTokens })
+      expect(find(nodes, FENCE_TAG)?.[1].noLinks).toBeUndefined()
     })
   })
 

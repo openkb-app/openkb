@@ -53,6 +53,12 @@ describe('FenceComponentFrame', () => {
     expect(html).toMatch(/<button type="button" class="okb-fence-toggle" aria-expanded="false"/)
   })
 
+  it('hands noLinks to the drawing', async () => {
+    const { root } = mount({ source: SOURCE, noLinks: true })
+    await nextTick()
+    expect(root.querySelector('.stub-canvas')?.getAttribute('data-no-links')).toBe('true')
+  })
+
   it('shows the source in a print render of a fence without a server drawing', async () => {
     setBrowserPrintRender(true)
     const html = await renderToString(withStubs(createSSRApp({ render: () => h(FenceComponentFrame, { fence: 'stub', source: SOURCE }) })))
