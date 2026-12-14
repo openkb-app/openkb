@@ -102,7 +102,8 @@ The workflow:
 - makes `release/1.2.3` from `v1.2.3`, or continues it for a later revision
 - sets each `image:tag@sha256:…` in `docker/*/Dockerfile` to the tag and
   digest `1.x` pins for the same image and major (Node 22, FrankenPHP 1 on
-  PHP 8.4)
+  PHP 8.4), and each stack image of `quickstart/docker-compose.yml` to the tag
+  `1.x` pins for the same image and major (MariaDB 11, OpenSearch 3, Valkey 9)
 - stops when that changes nothing
 - adds an `Image revision rN` part to the version's `CHANGELOG.md` section
 - commits `release: v1.2.3+rN.`, then tags and pushes `v1.2.3+rN`
@@ -117,6 +118,39 @@ A stable version gets revisions only while it is the newest stable one,
 because its floating tags move; any version with a `-` can get one. The
 revision note lives on `release/1.2.3` and in the release entry, not in the
 `CHANGELOG.md` of `1.x`.
+
+## Security releases and the update feed
+
+`release` and `revision` take a `security` box and an `advisory` text (the
+SA or CVE ids). A security release or revision:
+
+- carries `**Security release.**` and the advisory in its `CHANGELOG.md`
+  section, so in its release notes;
+- carries `Security: yes` and `Advisory: …` in its tag message.
+
+One box for every kind of fix: a fix in the module, frontend or dependencies is
+a release; a fix in a base image (FrankenPHP, Node, Alpine) or in a stack image
+the quickstart pins (MariaDB, OpenSearch, Valkey) is a revision. `revision`
+takes `1.x`'s pins of `quickstart/docker-compose.yml` as it takes the
+Dockerfile pins, for the same image and major, so a stack fix needs no new
+version: bump the pin on `1.x`, sync, run `revision` with `security` ticked.
+
+Every release run of `images` builds `updates.json` from all `v*` tags with
+`.github/scripts/updates-feed.sh` and uploads it to GitHub's "Latest" release.
+One entry per tag, newest first:
+
+```json
+{"builds": [{"build": "1.2.3-r2", "version": "1.2.3", "date": "2026-12-11",
+  "security": true, "advisory": "CVE-2026-1234",
+  "notes": "https://github.com/openkb-app/openkb/releases/tag/v1.2.3",
+  "stack": {"mariadb": "11.4.15", "opensearch": "3.10.1", "valkey": "9.2.1"}}]}
+```
+
+Sites read it from
+`https://github.com/openkb-app/openkb/releases/latest/download/updates.json`.
+The drupal image carries its own build as `OPENKB_BUILD` (`1.2.3-r2`, or
+`1.x@<commit>` for the development image); `openkb_update_status` compares the
+two.
 
 ## Development image
 

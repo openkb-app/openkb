@@ -11,7 +11,9 @@
 # - Tag `vX.Y.Z`, or a manual run naming one: the same, pushed for amd64 and
 #   arm64 under the semver tags, plus a release entry carrying the version's
 #   `CHANGELOG.md` section and the quickstart's compose file as an asset.
-#   `latest` follows the newest release (job `latest`).
+#   `latest` follows the newest release (job `latest`). The update feed
+#   `updates.json`, built from every version tag, goes onto GitHub's "Latest"
+#   release.
 # - Tag `vX.Y.Z+rN`, an image revision (the `revision` workflow): the same as
 #   `vX.Y.Z`, plus the image tag `X.Y.Z-rN`; the version's semver tags and its
 #   release entry move onto it.
@@ -263,13 +265,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # build: what the site reports as installed, `1.2.3-r2` or `1.x@<commit>`.
       - name: Version
         id: version
         env:
           TAG: ${{ inputs.version || (startsWith(github.ref, 'refs/tags/') && github.ref_name || '') }}
+          COMMIT: ${{ steps.checkout.outputs.commit }}
         run: |
           release=${TAG%%+*}
-          echo "release=$release" >> "$GITHUB_OUTPUT"
+          revision=${TAG#"$release"}
+          if [ -n "$TAG" ]; then
+            build=${release#v}${revision:+-${revision#+}}
+          else
+            build=$GITHUB_REF_NAME@${COMMIT:0:7}
+          fi
+          {
+            echo "release=$release"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
 
       # Only the labels and the version: `merge` sets the tags.
       - name: Labels
@@ -297,6 +310,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.meta.outputs.version }}
             REVISION=${{ steps.checkout.outputs.commit }}
+            OPENKB_BUILD=${{ steps.version.outputs.build }}
           provenance: true
           sbom: true
 
@@ -399,7 +413,7 @@ jobs:
   # The release entry for a version tag: the version's CHANGELOG.md section as
   # notes, plus how to run it, and the quickstart's compose file as an asset. A
   # manual run re-publishing a tag, or an image revision, updates the entry the
-  # version already has.
+  # version already has. Then the update feed goes onto the "Latest" release.
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: [merge, latest]
@@ -412,9 +426,11 @@ jobs:
       REF: ${{ inputs.version || github.ref_name }}
       LATEST: ${{ needs.latest.outputs.latest }}
     steps:
+      # Every tag, for the update feed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.version }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Take the version's section out of CHANGELOG.md
@@ -464,3 +480,16 @@ jobs:
           else
             gh release create "$TAG" "${assets[@]}" --verify-tag --title "$TAG" --notes-file notes.md --prerelease="$prerelease" --latest="$LATEST"
           fi
+
+      # Built anew from the tags on every release, so it holds every version
+      # whichever release is "Latest". Sites fetch it from
+      # `releases/latest/download/updates.json`.
+      - name: Publish the update feed
+        run: |
+          set -euo pipefail
+          git fetch -q --force --tags origin
+          # From 1.x: a revision's tree is the older version's.
+          bash <(git show origin/1.x:.github/scripts/updates-feed.sh) "$GITHUB_REPOSITORY" > updates.json
+          jq -c '.builds[:3]' updates.json
+          latest=$(gh release view --json tagName --jq .tagName)
+          gh release upload "$latest" updates.json --clobber

@@ -84,6 +84,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10m --retries=3 \
 # Last, so a new revision rebuilds no layer above.
 ARG VERSION=dev
 ARG REVISION=unknown
+# The build the site reports as installed, e.g. 1.2.3-r2: openkb_update_status.
+ARG OPENKB_BUILD=dev
+ENV OPENKB_BUILD=${OPENKB_BUILD}
 
 LABEL org.opencontainers.image.title="openkb-drupal" \
       org.opencontainers.image.description="OpenKB backend: Drupal 11 on FrankenPHP, with drush." \

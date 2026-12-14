@@ -17,6 +17,13 @@ on:
       version:
         description: The version to release, without the `v`, e.g. 1.0.0-alpha1.
         required: true
+      security:
+        description: A security release. Sites that miss it show a security update.
+        type: boolean
+        default: false
+      advisory:
+        description: For a security release, the advisories it fixes, e.g. SA-CONTRIB-2026-001, CVE-2026-1234.
+        required: false
 
 concurrency: release
 
@@ -25,6 +32,8 @@ permissions:
 
 env:
   VERSION: ${{ inputs.version }}
+  SECURITY: ${{ inputs.security }}
+  ADVISORY: ${{ inputs.advisory }}
   # cliff.toml is written for this release.
   GIT_CLIFF_VERSION: 2.14.2
   GIT_CLIFF_SHA256: 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4
@@ -90,6 +99,13 @@ jobs:
             echo "git-cliff wrote no '## [$VERSION]' section." >&2
             exit 1
           }
+          # The marker in the notes; the feed reads the one in the tag message.
+          if [ "$SECURITY" = true ]; then
+            note="**Security release.**${ADVISORY:+ Fixes $ADVISORY.}"
+            awk -v h="## [$VERSION]" -v note="$note" 'index($0, h) == 1 {print; print ""; print note; next} {print}' \
+              CHANGELOG.md > CHANGELOG.md.new
+            mv CHANGELOG.md.new CHANGELOG.md
+          fi
           awk -v h="## [$VERSION]" 'index($0, h) == 1 {f = 1; print; next} f && /^## / {exit} f' CHANGELOG.md
 
       # The tree carries `1.x-dev`; a release names the module release. The
@@ -117,7 +133,15 @@ jobs:
           git config user.name 'OpenKB'
           git config user.email 'noreply@openkb.app'
           git commit -m "release: v$VERSION." CHANGELOG.md composer.json composer.lock
-          git tag -a "v$VERSION" -m "OpenKB $VERSION"
+          # .github/scripts/updates-feed.sh reads the security marker here.
+          {
+            echo "OpenKB $VERSION"
+            if [ "$SECURITY" = true ]; then
+              printf '\nSecurity: yes\n'
+              [ -z "$ADVISORY" ] || echo "Advisory: $ADVISORY"
+            fi
+          } > "$RUNNER_TEMP/tag-message"
+          git tag -a "v$VERSION" -F "$RUNNER_TEMP/tag-message"
           git push origin 1.x "v$VERSION"
 
       - name: Summary
