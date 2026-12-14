@@ -234,6 +234,8 @@ interface CeResponse {
   content?: { element?: string, props?: Record<string, unknown> }
   /** Drupal's access answer for this account — an `Edit` task is node.update. */
   local_tasks?: { primary?: Array<{ label?: string }> }
+  /** The answer for a path that redirects (lupus_ce_renderer). */
+  redirect?: { url?: unknown, external?: unknown }
 }
 
 /** Prop of a `kb_page` CE page, unwrapped from Drupal's field item shape. */
@@ -297,6 +299,58 @@ export async function fetchCePage(
   event: H3Event,
   path: string,
 ): Promise<CePageRead | null> {
+  const response = await fetchCeResponse(event, path)
+  return response ? cePageRead(response) : null
+}
+
+/** How many redirects {@link fetchCePageFollowingRedirects} follows. */
+const MAX_REDIRECTS = 3
+
+/**
+ * Like {@link fetchCePage}, but follows redirects to paths of this site.
+ *
+ * - Follows at most {@link MAX_REDIRECTS} redirects and never a path twice.
+ * - An external redirect target is not followed.
+ * - `redirected` says the page was found by a redirect.
+ */
+export async function fetchCePageFollowingRedirects(
+  event: H3Event,
+  path: string,
+): Promise<{ read: CePageRead, redirected: boolean } | null> {
+  const seen = new Set<string>()
+  let current = path
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    seen.add(current.replace(/^\/+/, ''))
+    const response = await fetchCeResponse(event, current)
+    if (!response) return null
+    const target = siteRedirectTarget(response)
+    if (target === null) {
+      const read = cePageRead(response)
+      return read ? { read, redirected: hop > 0 } : null
+    }
+    if (seen.has(target.replace(/^\/+/, ''))) return null
+    current = target
+  }
+  return null
+}
+
+/** The site path a CE response redirects to; null for none or an external one. */
+function siteRedirectTarget(response: CeResponse): string | null {
+  const redirect = response.redirect
+  if (!redirect || redirect.external !== false || typeof redirect.url !== 'string') return null
+  // `//host/…` is protocol-relative, so another site.
+  if (!redirect.url.startsWith('/') || redirect.url.startsWith('//')) return null
+  try {
+    // Decoded, as fetchCeResponse() encodes each segment.
+    return decodeURIComponent(redirect.url.replace(/[?#].*$/, ''))
+  }
+  catch {
+    return null
+  }
+}
+
+/** The CE response at a space-scoped path; null where none may be read. @see fetchCePage */
+async function fetchCeResponse(event: H3Event, path: string): Promise<CeResponse | null> {
   // A search hit's path is anchored on the section it cites, so the address an
   // agent carries over from one names a block after it.
   const clean = path.replace(/#.*$/, '').replace(/\.md$/, '').replace(/^\/+/, '')
@@ -304,9 +358,8 @@ export async function fetchCePage(
   // Dot segments would let `fetch` resolve out of `/ce-api/`; empty ones name no page.
   if (segments.some(segment => /^\.{0,2}$/.test(segment))) return null
   const cePath = '/ce-api/' + clean.split('/').map(encodeURIComponent).join('/')
-  let response: CeResponse
   try {
-    response = await drupalFetch<CeResponse>(event, cePath, {
+    return await drupalFetch<CeResponse>(event, cePath, {
       headers: { Accept: 'application/json' },
     })
   }
@@ -314,7 +367,6 @@ export async function fetchCePage(
     if ((err as { statusCode?: number }).statusCode === 404) return null
     throw err
   }
-  return cePageRead(response)
 }
 
 /**

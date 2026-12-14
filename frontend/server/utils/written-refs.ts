@@ -25,12 +25,16 @@ const BLOCK_ID = new RegExp(`^${BLOCK_ID_PREFIX}[\\w-]+$`)
 /** A `[label](target)` link: no image, no unescaped brackets in the label, no link title. */
 const INLINE_LINK = /(?<![!\\])\[((?:\\.|[^[\]\\])*)\]\(([^)\s]+)\)/g
 
-/** What a site path names: a page, a space, or nothing the writer may read. */
-export type SitePathTarget = { nid: number, title: string } | 'space' | null
+/**
+ * What a site path names: a page, a space, or nothing the writer may read.
+ *
+ * `redirectedTo` is the page's path when the site path redirects to it.
+ */
+export type SitePathTarget = { nid: number, title: string, redirectedTo?: string } | 'space' | null
 
 /** How one link is written back. */
 type LinkRewrite =
-  | { kind: 'doc', nid: number, title: string, block: string | null, sitePath: string }
+  | { kind: 'doc', nid: number, title: string, block: string | null, sitePath: string, redirectedTo?: string }
   | { kind: 'path', sitePath: string }
 
 /** A link's path decoded; null when it is not valid percent-encoding. */
@@ -77,6 +81,7 @@ function suggestedLink(rewrite: LinkRewrite): string {
  *   `:doc{nid}`; a `#b-…` fragment becomes its `block`. Another fragment
  *   keeps the link plain, at the site path.
  * - A label that is the page's title is left empty, so the link follows the title.
+ * - A path that redirects to a page names that page; the warnings say so.
  * - A relative link to a space becomes its site path.
  * - Any other relative link is kept as written and named in the returned
  *   warnings, as is every one when the page written to has no path. Any other
@@ -108,7 +113,7 @@ export async function resolvePageLinks(
     const target = await lookup(sitePath)
     const block = fragmentBlock(fragment)
     if (target && target !== 'space' && block !== undefined) {
-      rewrites.set(href, { kind: 'doc', nid: target.nid, title: target.title, block, sitePath })
+      rewrites.set(href, { kind: 'doc', nid: target.nid, title: target.title, block, sitePath, redirectedTo: target.redirectedTo })
     }
     else if (target && relative) {
       rewrites.set(href, { kind: 'path', sitePath: parsedHref(sitePath) + (fragment ?? '') })
@@ -134,6 +139,9 @@ export async function resolvePageLinks(
     ...[...rewrites]
       .filter(([href]) => !applied.has(href))
       .map(([href, rewrite]) => `The link "${asWritten(href)}" names the page ${rewrite.sitePath} but was kept as written. Write it as ${suggestedLink(rewrite)}.`),
+    ...[...rewrites].flatMap(([href, rewrite]) => rewrite.kind === 'doc' && rewrite.redirectedTo && applied.has(href)
+      ? [`The link "${asWritten(href)}" redirects to the page "${rewrite.title}" (${rewrite.redirectedTo}); stored as a link to that page.`]
+      : []),
   ]
   return { markdown: applied.size > 0 ? rewritten : markdown, warnings }
 }

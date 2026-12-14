@@ -35,6 +35,19 @@ describe('resolvePageLinks', () => {
     })
   })
 
+  it('writes a path that redirects to a page as a doc link of that page, and names the redirect', async () => {
+    const redirecting = async (path: string): Promise<SitePathTarget> =>
+      path === '/handbook/old-leave' ? { nid: 7, title: 'Leave', redirectedTo: '/handbook/leave' } : null
+    const result = await resolvePageLinks('See [the rules](/handbook/old-leave) and [Leave](./old-leave.md).', async () => '/handbook/notes', redirecting)
+    expect(result).toEqual({
+      markdown: 'See :doc[the rules]{nid="7"} and :doc{nid="7"}.',
+      warnings: [
+        'The link "/handbook/old-leave" redirects to the page "Leave" (/handbook/leave); stored as a link to that page.',
+        'The link "./old-leave.md" redirects to the page "Leave" (/handbook/leave); stored as a link to that page.',
+      ],
+    })
+  })
+
   it('writes a relative link to a space, or to a heading of a page, as its site path', async () => {
     const result = await resolvePageLinks('[Handbook](../handbook.md), [rules](../handbook/leave.md#rules)', async () => '/team/notes', lookup)
     expect(result).toEqual({ markdown: '[Handbook](/handbook), [rules](/handbook/leave#rules)', warnings: [] })

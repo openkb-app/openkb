@@ -15,7 +15,7 @@ import {
   STALE,
   findKbPageByPath,
   fetchCeNode,
-  fetchCePage,
+  fetchCePageFollowingRedirects,
   readableSpaces,
 } from '../mcp-server.test-harness'
 import { StaleBlockError, UnanchoredBlockError, UnchainedBlockError } from '../agent-peer'
@@ -420,11 +420,11 @@ describe('updateBlocks', () => {
 
   it('looks up every site path: a page under a renamed space or at /node/<nid> becomes a doc link, a path to no page stays', async () => {
     readableSpaces.mockResolvedValue(new Map([['s-1', 'handbook']]))
-    const pages: Record<string, { page: { nid: number, title: string } }> = {
-      '/okb826-old-handbook/leave': { page: { nid: 9, title: 'Leave' } },
-      '/node/5': { page: { nid: 5, title: 'Five' } },
+    const pages: Record<string, { read: { page: { nid: number, title: string } }, redirected: boolean }> = {
+      '/okb826-old-handbook/leave': { read: { page: { nid: 9, title: 'Leave' } }, redirected: false },
+      '/node/5': { read: { page: { nid: 5, title: 'Five' } }, redirected: false },
     }
-    fetchCePage.mockImplementation(async (_event: unknown, path: string) => pages[path] ?? null)
+    fetchCePageFollowingRedirects.mockImplementation(async (_event: unknown, path: string) => pages[path] ?? null)
     const { client } = await connect()
     await client.listTools()
 
@@ -434,15 +434,53 @@ describe('updateBlocks', () => {
     })
 
     expect(res.isError, JSON.stringify(res.content)).toBeFalsy()
-    expect(fetchCePage).toHaveBeenCalledTimes(3)
+    expect(fetchCePageFollowingRedirects).toHaveBeenCalledTimes(3)
     expect(routeAgentEdit).toHaveBeenLastCalledWith(
       expect.anything(), expect.anything(), expect.anything(),
       { blocks: [{ id: 'b-4a5e25ad', markdown: '[admin](/admin/content), :doc[node]{nid="5"} and :doc[leave]{nid="9"}.' }] },
     )
   })
 
+  it('writes a path that redirects to a page as a doc link of that page, and names the redirect', async () => {
+    fetchCePageFollowingRedirects.mockImplementation(async (_event: unknown, path: string) =>
+      path === '/handbook/holidays' ? { read: { page: { nid: 9, title: 'Leave', path: '/handbook/leave' } }, redirected: true } : null)
+    const { client } = await connect()
+    await client.listTools()
+
+    const res = await client.callTool({
+      name: 'updateBlocks',
+      arguments: { path: 'intro', blocks: [{ id: 'b-4a5e25ad', markdown: 'See [holidays](/handbook/holidays).' }] },
+    })
+
+    expect(res.isError, JSON.stringify(res.content)).toBeFalsy()
+    expect(routeAgentEdit).toHaveBeenLastCalledWith(
+      expect.anything(), expect.anything(), expect.anything(),
+      { blocks: [{ id: 'b-4a5e25ad', markdown: 'See :doc[holidays]{nid="9"}.' }] },
+    )
+    expect((res.structuredContent as { warnings: string[] }).warnings).toEqual([
+      'The link "/handbook/holidays" redirects to the page "Leave" (/handbook/leave); stored as a link to that page.',
+    ])
+  })
+
+  it('keeps a path whose redirect ends at a page the writer may not read a plain link', async () => {
+    fetchCePageFollowingRedirects.mockRejectedValue(Object.assign(new Error('forbidden'), { statusCode: 403 }))
+    const { client } = await connect()
+    await client.listTools()
+
+    const res = await client.callTool({
+      name: 'updateBlocks',
+      arguments: { path: 'intro', blocks: [{ id: 'b-4a5e25ad', markdown: 'See [holidays](/handbook/holidays).' }] },
+    })
+
+    expect(res.isError, JSON.stringify(res.content)).toBeFalsy()
+    expect(routeAgentEdit).toHaveBeenLastCalledWith(
+      expect.anything(), expect.anything(), expect.anything(),
+      { blocks: [{ id: 'b-4a5e25ad', markdown: 'See [holidays](/handbook/holidays).' }] },
+    )
+  })
+
   it('refuses the write when a site-path lookup fails', async () => {
-    fetchCePage.mockRejectedValue(Object.assign(new Error('boom'), { statusCode: 500 }))
+    fetchCePageFollowingRedirects.mockRejectedValue(Object.assign(new Error('boom'), { statusCode: 500 }))
     const { client } = await connect()
     await client.listTools()
 

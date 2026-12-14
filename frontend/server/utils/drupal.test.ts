@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { commitKbPageWithAuth, createKbPage, deleteKbPageWithAuth, drupalFetch, fetchCeNode, fetchCsrfToken, fetchCeRevision, fetchCeWorkingCopy, findKbPageByPath, probeDeleteAccess, sitePermissions, type CePageRead } from './drupal'
+import { commitKbPageWithAuth, createKbPage, deleteKbPageWithAuth, drupalFetch, fetchCeNode, fetchCePageFollowingRedirects, fetchCsrfToken, fetchCeRevision, fetchCeWorkingCopy, findKbPageByPath, probeDeleteAccess, sitePermissions, type CePageRead } from './drupal'
 import { makeEvent, stubFetch } from '../test-support/h3'
 
 /**
@@ -96,6 +96,71 @@ describe('drupalFetch auth forwarding', () => {
  * on it drives the existing by-nid read. A path the actor may not view answers
  * 404 there, which becomes `null` here — a private page's nid never leaks.
  */
+/**
+ * The write-back's path lookup follows a CE redirect answer to a path of this
+ * site, a few hops at most and never in a loop.
+ */
+describe('fetchCePageFollowingRedirects', () => {
+  const page = {
+    content: { element: 'node-kb-page', props: { nid: '3', uuid: 'u-3', path: '/team-wiki/leave', title: 'Leave' } },
+  }
+  /** The CE answer for a path that redirects. */
+  const redirect = (url: string, external = false) => ({ body: { redirect: { url, external, statusCode: 301 }, messages: [] } })
+
+  it('reads the page at a path that does not redirect', async () => {
+    const calls = stubFetch({ '/ce-api/team-wiki/leave': { body: page } })
+    const found = await fetchCePageFollowingRedirects(makeEvent({ Cookie: 'SESS=x' }), '/team-wiki/leave')
+    expect(found).toMatchObject({ read: { page: { nid: 3, path: '/team-wiki/leave' } }, redirected: false })
+    expect(calls).toHaveLength(1)
+  })
+
+  it('follows redirects to paths of this site to the page', async () => {
+    const calls = stubFetch({
+      '/ce-api/old/holidays': redirect('/old/leave'),
+      '/ce-api/old/leave': redirect('/team-wiki/leave?x=1'),
+      '/ce-api/team-wiki/leave': { body: page },
+    })
+    const found = await fetchCePageFollowingRedirects(makeEvent({ Cookie: 'SESS=x' }), '/old/holidays')
+    expect(found).toMatchObject({ read: { page: { nid: 3, title: 'Leave' } }, redirected: true })
+    expect(calls.map(call => call.url)).toEqual([
+      'http://drupal.test/ce-api/old/holidays',
+      'http://drupal.test/ce-api/old/leave',
+      'http://drupal.test/ce-api/team-wiki/leave',
+    ])
+  })
+
+  it('stops at a redirect loop', async () => {
+    const calls = stubFetch({ '/ce-api/a': redirect('/b'), '/ce-api/b': redirect('/a') })
+    expect(await fetchCePageFollowingRedirects(makeEvent({ Cookie: 'SESS=x' }), 'a')).toBeNull()
+    expect(calls).toHaveLength(2)
+  })
+
+  it('follows three redirects at most', async () => {
+    const calls = stubFetch({
+      '/ce-api/r1': redirect('/r2'),
+      '/ce-api/r2': redirect('/r3'),
+      '/ce-api/r3': redirect('/r4'),
+      '/ce-api/r4': redirect('/team-wiki/leave'),
+      '/ce-api/team-wiki/leave': { body: page },
+    })
+    expect(await fetchCePageFollowingRedirects(makeEvent({ Cookie: 'SESS=x' }), '/r1')).toBeNull()
+    expect(calls).toHaveLength(4)
+  })
+
+  it('does not follow an external redirect target', async () => {
+    for (const target of [redirect('https://example.com/team-wiki/leave', true), redirect('//example.com/team-wiki/leave'), redirect('https://example.com/x')]) {
+      const calls = stubFetch({ '/ce-api/old/leave': target, '/ce-api/team-wiki/leave': { body: page } })
+      expect(await fetchCePageFollowingRedirects(makeEvent({ Cookie: 'SESS=x' }), '/old/leave')).toBeNull()
+      expect(calls).toHaveLength(1)
+    }
+  })
+
+  it('answers null for a redirect to a page the reader may not see', async () => {
+    stubFetch({ '/ce-api/old/leave': redirect('/private/leave'), '/ce-api/private/leave': { status: 404 } })
+    expect(await fetchCePageFollowingRedirects(makeEvent({ Cookie: 'SESS=x' }), '/old/leave')).toBeNull()
+  })
+})
+
 describe('findKbPageByPath', () => {
   const cePage = {
     content: {

@@ -26,6 +26,7 @@ export const fetchFrontmatterSchema = vi.fn()
 export const findKbPageByPath = vi.fn()
 export const fetchCeNode = vi.fn()
 export const fetchCePage = vi.fn()
+export const fetchCePageFollowingRedirects = vi.fn()
 /** The spaces the caller may read, by UUID; none unless a case says otherwise. */
 export const readableSpaces = vi.fn()
 export const fetchFrontmatterSpecs = vi.fn()
@@ -49,6 +50,7 @@ export const drupalMock = {
   findKbPageByPath: (...a: unknown[]) => findKbPageByPath(...a),
   fetchCeNode: (...a: unknown[]) => fetchCeNode(...a),
   fetchCePage: (...a: unknown[]) => fetchCePage(...a),
+  fetchCePageFollowingRedirects: (...a: unknown[]) => fetchCePageFollowingRedirects(...a),
   fetchFrontmatterSpecs: (...a: unknown[]) => fetchFrontmatterSpecs(...a),
   bearerAuthHeaders: (token: string) => ({ Authorization: `Bearer ${token}` }),
 }
@@ -200,6 +202,7 @@ export function resetMocks(): void {
   findKbPageByPath.mockReset().mockResolvedValue({ id: 'n-1', nid: 7, path: 'intro' })
   fetchCeNode.mockReset()
   fetchCePage.mockReset().mockResolvedValue(null)
+  fetchCePageFollowingRedirects.mockReset().mockResolvedValue(null)
   readableSpaces.mockReset().mockResolvedValue(new Map<string, string>())
   fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
   routeAgentEdit.mockReset().mockResolvedValue(APPLIED)

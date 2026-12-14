@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import { readBlockOpList, type BlockOp } from '../agent-peer'
 import { forwardedAuthHeaders } from '../actor'
 import { resolveDocNids } from '../doc-links'
-import { fetchCePage } from '../drupal'
+import { fetchCePageFollowingRedirects } from '../drupal'
 import { pageReferenceResolvers, readableSpaces } from '../page-export'
 import { danglingReferenceWarnings, resolvePageLinks, type SitePathTarget } from '../written-refs'
 import { TARGET_PROPERTIES, WRITE_OUTPUT_SCHEMA } from './schemas'
@@ -103,11 +103,13 @@ async function withPageLinksResolved(
   return { ops: resolved, warnings }
 }
 
-/** The page the writer may read at the site path, or null. */
+/** The page the writer may read at the site path, or that it redirects to; else null. */
 async function pageAt(event: H3Event, sitePath: string): Promise<SitePathTarget> {
   try {
-    const found = await fetchCePage(event, sitePath)
-    return found ? { nid: found.page.nid, title: found.page.title } : null
+    const found = await fetchCePageFollowingRedirects(event, sitePath)
+    if (!found) return null
+    const { page } = found.read
+    return { nid: page.nid, title: page.title, ...(found.redirected ? { redirectedTo: page.path } : {}) }
   }
   catch (err) {
     if ((err as { statusCode?: number }).statusCode === 403) return null
