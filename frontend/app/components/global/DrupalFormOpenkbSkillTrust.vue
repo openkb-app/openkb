@@ -41,6 +41,16 @@ function saveChangedChoice(event: Event): void {
   text-underline-offset: 2px;
 }
 
+/* Wide screens: equal columns, each select filling its own. */
+@media (min-width: 640px) {
+  :deep(.drupal-form table) {
+    table-layout: fixed;
+  }
+  :deep(.drupal-form tbody td select) {
+    max-width: none;
+  }
+}
+
 /* Phones: one block per space, its name on top, both choices stacked
    under it at full width, each with its label. */
 @media (max-width: 639px) {
