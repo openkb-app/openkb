@@ -27,7 +27,7 @@
         }
     ],
     "require": {
-        "composer/installers": "^2.3",
+        "composer/installers": "^2.4",
         "cweagans/composer-patches": "^2.0",
         "drupal/administerusersbyrole": "^3.6",
         "drupal/ai_provider_amazeeio": "^1.4.6",
