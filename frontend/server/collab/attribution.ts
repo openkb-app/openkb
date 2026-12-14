@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import type { Hocuspocus } from '@hocuspocus/server'
 import { initProseMirrorDoc } from '@tiptap/y-tiptap'
 import type { Node as ProseNode } from '@tiptap/pm/model'
-import { adoptSnapshot, blockPrints, creditWriter, hydrateLedger, isPeerUpdate, ledgerSnapshot, newLedger, recordFieldWriter, recordFileAdders, reviewActionsFrom, sharedIdRenames, snapshotSignature, snapshotVerifies, socketOfOrigin, writerKey, writerOfOrigin, type Ledger, type LedgerSnapshot } from '../utils/collab-attribution'
+import { adoptSnapshot, blockPrints, creditWriter, hydrateLedger, isPeerUpdate, ledgerSnapshot, newLedger, recordFieldWriter, recordFileAdders, reviewActionsFrom, sharedIdRenames, snapshotSignature, snapshotVerifies, socketOfOrigin, writerKey, writerOfOrigin, type Ledger, type LedgerSnapshot, type WriterRef } from '../utils/collab-attribution'
 import { isAgentOrigin } from '../utils/agent-peer'
 import { editorSchema } from '#shared/editor/schema'
 import { releaseTakes, stampCommentAuthors } from '../utils/collab-comments'
@@ -12,11 +12,27 @@ import type { SeedOutcome } from '../utils/doc-seed'
 import type { JoinAccount } from '../utils/collab-join'
 import { readBlockMeta } from '#shared/page-blocks'
 import { commentsRoot } from '#shared/block-comments'
-import { fileArray, PAGE_FILE_KEYS } from '#shared/utils/page-files'
+import { fileArray, fileNameMap, hiddenFileMap, PAGE_FILE_KEYS } from '#shared/utils/page-files'
+import type { PageFileKey } from '#shared/utils/files'
 
 /** The document's body as ProseMirror sees it — the unit the ledger measures. */
 export function proseDocOf(document: Y.Doc): ProseNode {
   return initProseMirrorDoc(document.getXmlFragment('default'), editorSchema).doc
+}
+
+/** Books the writer under each of the given file lists that holds one of the changed files. */
+function bookFileListWriters(
+  ledger: Ledger,
+  document: Y.Doc,
+  keys: readonly PageFileKey[],
+  changed: Set<string>,
+  writer: WriterRef | null,
+): void {
+  if (!writer) return
+  for (const key of keys) {
+    const listed = fileArray(document, key).toArray()
+    if ([...changed].some(uuid => listed.includes(uuid))) recordFieldWriter(ledger, key, writer)
+  }
 }
 
 /**
@@ -157,12 +173,22 @@ export class CollabAttribution {
     })
 
     // Who added each page file: Drupal checks that account's rights on it.
+    // A page file field is reviewed like a frontmatter field, so its writers
+    // are booked under its key too: its list, hidden flags and file names.
     for (const key of PAGE_FILE_KEYS) {
       fileArray(document, key).observe((event, transaction) => {
+        const writer = writerOfOrigin(transaction.origin)
         const added = event.changes.delta.flatMap(change => (change.insert ?? []) as string[])
-        recordFileAdders(ledger, added, writerOfOrigin(transaction.origin))
+        recordFileAdders(ledger, added, writer)
+        if (writer) recordFieldWriter(ledger, key, writer)
       })
     }
+    hiddenFileMap(document).observe((event, transaction) => {
+      bookFileListWriters(ledger, document, ['attachments'], event.keysChanged, writerOfOrigin(transaction.origin))
+    })
+    fileNameMap(document).observe((event, transaction) => {
+      bookFileListWriters(ledger, document, PAGE_FILE_KEYS, event.keysChanged, writerOfOrigin(transaction.origin))
+    })
 
     // A message is filed under whoever wrote it, not whoever it names.
     commentsRoot(document).observe((event, transaction) => {

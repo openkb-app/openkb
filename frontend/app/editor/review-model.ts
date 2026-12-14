@@ -61,6 +61,16 @@ export function reviewLabels(t: ComposerTranslation) {
       peer: t('review.stepHeading.peer'),
       agent: t('review.stepHeading.agent'),
     } as Record<ReviewStep, string>,
+    fileChange: {
+      added: (files: string) => t('review.fileChanges.added', { files }),
+      removed: (files: string) => t('review.fileChanges.removed', { files }),
+      renamed: (files: string) => t('review.fileChanges.renamed', { files }),
+      hidden: (files: string) => t('review.fileChanges.hidden', { files }),
+      shown: (files: string) => t('review.fileChanges.shown', { files }),
+    } as Record<keyof NonNullable<PageBlock['files']>, (files: string) => string>,
+    fileName: (name: string) => t('review.fileChanges.fileName', { name }),
+    fileRenamed: (from: string, to: string) => t('review.fileChanges.renamedFile', { from, to }),
+    moreFiles: (files: string, count: number) => t('review.fileChanges.more', { files, count }),
   }
 }
 
@@ -393,7 +403,8 @@ export interface ReviewQueueRow {
   /** Position in the document, or null for an item it holds no block for. */
   pos: number | null
   /** The block's {@link blockLabel}, for an excerpt the editor will
-   *  recognise. Empty where the document holds no block. */
+   *  recognise. A page file field's {@link fileChangesLabel}. Else empty
+   *  where the document holds no block. */
   text: string
   /** The steps this item owes, in blocker-list order. */
   steps: ReviewStep[]
@@ -415,6 +426,35 @@ export function itemName(labels: ReviewLabels, id: string): string {
   if (id === TITLE_REVIEW_KEY) return labels.pageTitle
   const key = fieldKeyOf(id)
   return key === null ? labels.blockItem(id) : labels.fieldItem(key)
+}
+
+/** How many file names a page file field's label lists per kind of change. */
+const FILE_NAMES_SHOWN = 3
+
+/** A file name in quotes, so a name cannot pass for the sentence: quotes inside it become `"`. */
+function quoteFileName(labels: ReviewLabels, name: string): string {
+  return labels.fileName(name.replace(/[“”]/g, '"'))
+}
+
+/**
+ * What a page file field's entry changes, e.g. "added “a.pdf”; renamed “b” → “c”".
+ *
+ * At most three names per kind, then "and N more". Empty for other entries.
+ */
+export function fileChangesLabel(labels: ReviewLabels, block: PageBlock | undefined): string {
+  const files = block?.files ?? {}
+  return (Object.keys(files) as (keyof typeof files)[])
+    .filter(change => files[change]?.length)
+    .map((change) => {
+      const changed = files[change]!
+      const names = changed.slice(0, FILE_NAMES_SHOWN).map(file => typeof file === 'string'
+        ? quoteFileName(labels, file)
+        : labels.fileRenamed(quoteFileName(labels, file.from), quoteFileName(labels, file.to)))
+      const more = changed.length - names.length
+      const list = names.join(', ')
+      return labels.fileChange[change](more > 0 ? labels.moreFiles(list, more) : list)
+    })
+    .join('; ')
 }
 
 /** The sign-offs one item's owed steps offer this reader. */
@@ -469,7 +509,7 @@ export function reviewQueue(
       id,
       kind: fieldKeyOf(id) === null ? 'removed' : 'field',
       pos: null,
-      text: '',
+      text: fileChangesLabel(labels, meta[id]),
       steps,
       state: waitingState(meta[id], steps, reviewer),
       approvals: approvalsFor(labels, meta[id], steps, reviewer, itemName(labels, id)),

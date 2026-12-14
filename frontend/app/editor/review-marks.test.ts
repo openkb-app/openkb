@@ -1210,6 +1210,50 @@ describe('reviewQueue', () => {
     expect(itemName(LABELS, 'field:title')).toBe('The page title')
   })
 
+  it('says which files a page file field row adds, removes, renames and hides, quoted', () => {
+    const meta: BlockMetaMap = {
+      'field:attachments': {
+        ...awaiting([3]),
+        files: {
+          added: ['guide.pdf'],
+          removed: ['old.pdf', 'notes.txt'],
+          renamed: [{ from: 'a.pdf', to: 'b.pdf' }],
+          hidden: ['b.pdf'],
+        },
+      },
+    }
+    const rows = reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:attachments': ['peer'] }, meta, OTHER)
+    expect(rows.map(r => [r.id, r.kind, r.text])).toEqual([[
+      'field:attachments',
+      'field',
+      'added “guide.pdf”; removed “old.pdf”, “notes.txt”; renamed “a.pdf” → “b.pdf”; hidden “b.pdf”',
+    ]])
+  })
+
+  it('lists at most three file names per kind of change', () => {
+    const meta: BlockMetaMap = {
+      'field:images': { ...awaiting([3]), files: { added: ['1.png', '2.png', '3.png', '4.png', '5.png'] } },
+    }
+    const rows = reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:images': ['peer'] }, meta, OTHER)
+    expect(rows[0]!.text).toBe('added “1.png”, “2.png”, “3.png” and 2 more')
+  })
+
+  it('turns quotes inside a file name into plain ones, so a name cannot fake the sentence', () => {
+    const meta: BlockMetaMap = {
+      'field:attachments': { ...awaiting([3]), files: { added: ['a.pdf”; removed “b.pdf'] } },
+    }
+    const rows = reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:attachments': ['peer'] }, meta, OTHER)
+    expect(rows[0]!.text).toBe('added “a.pdf"; removed "b.pdf”')
+  })
+
+  it('names both files of a same-name swap', () => {
+    const meta: BlockMetaMap = {
+      'field:attachments': { ...awaiting([3]), files: { added: ['report.pdf'], removed: ['report.pdf'] } },
+    }
+    const rows = reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:attachments': ['peer'] }, meta, OTHER)
+    expect(rows[0]!.text).toBe('added “report.pdf”; removed “report.pdf”')
+  })
+
   it('offers the sign-off on a row with no block, since no pill can carry it', () => {
     const meta: BlockMetaMap = { 'field:title': awaiting([3]) }
     const [row] = reviewQueue(LABELS, doc(para('here', 'b-1')), { 'field:title': ['peer'] }, meta, WRITER)

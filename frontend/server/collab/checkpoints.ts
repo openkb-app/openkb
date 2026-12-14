@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import type { Hocuspocus } from '@hocuspocus/server'
 import { commitDocument, mergeCommitHooks, type CommitIdentity, type CommitResult, type CommitTrigger } from '../utils/commit'
 import { dirtyFieldKeys, fieldsCommitHooks } from '../utils/commit-fields'
-import { filesCommitHooks } from '../utils/commit-files'
+import { dirtyFileKeys, filesCommitHooks } from '../utils/commit-files'
 import { blockIdCommitHooks } from '../utils/commit-block-ids'
 import { seedBlockMeta } from '../utils/doc-seed'
 import type { FieldSource } from '../utils/drupal-fields'
@@ -86,12 +86,14 @@ export class Checkpoints {
   }
 
   /**
-   * The frontmatter fields that differ from what Drupal holds. Each is
-   * reviewed like a block, so the window has to name its writers.
+   * The frontmatter and page file fields that differ from what Drupal holds.
+   * Each is reviewed like a block, so the window has to name its writers.
    */
   private dirtyFields(documentName: string): string[] {
     const held = this.options.hp.documents.get(documentName)
-    return held === undefined ? [] : dirtyFieldKeys(held as unknown as Y.Doc)
+    if (held === undefined) return []
+    const doc = held as unknown as Y.Doc
+    return [...dirtyFieldKeys(doc), ...dirtyFileKeys(doc)]
   }
 
   /**
@@ -180,7 +182,7 @@ export class Checkpoints {
       dischargeWindow(ledger, window)
       const held = hp.documents.get(documentName)
       if (held) {
-        dischargeFieldWriters(ledger, window, dirtyFieldsAtWindow, dirtyFieldKeys(held as unknown as Y.Doc))
+        dischargeFieldWriters(ledger, window, dirtyFieldsAtWindow, this.dirtyFields(documentName))
         attribution.persist(documentName, held as unknown as Y.Doc, ledger)
       }
     }

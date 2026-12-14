@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as Y from 'yjs'
-import { addPageFile, changePageFiles, embeddedFiles, liveFileLists, liveFileNames, liveHiddenFiles, removePageFile, setFileHidden, setHiddenFiles, setPageFiles } from './page-files'
+import { addPageFile, changePageFiles, cleanFileName, embeddedFiles, liveFileLists, liveFileNames, liveHiddenFiles, removePageFile, setFileHidden, setHiddenFiles, setPageFiles } from './page-files'
 
 const A = '11111111-2222-4333-8444-555555555555'
 const B = '66666666-7777-4888-9999-000000000000'
@@ -148,5 +148,11 @@ describe('hidden attachments', () => {
     card.setAttribute('file', B)
     doc.getXmlFragment('default').insert(0, [embed, card])
     expect([...embeddedFiles(doc)]).toEqual([A])
+  })
+})
+
+describe('file names', () => {
+  it('puts a name on one line: whitespace and control characters become one space', () => {
+    expect(cleanFileName('  a.pdf”;\n\tremoved\u0000 “b.pdf  ')).toBe('a.pdf”; removed “b.pdf')
   })
 })

@@ -280,13 +280,21 @@ function approvalOn(row: ReviewQueueRow, step: ReviewStep) {
               :data-testid="`review-queue-${row.id}`"
               @click="emit('jump', row)"
             >
-              <span class="truncate">
+              <span class="flex min-w-0 flex-col">
+                <span class="truncate">
+                  <span
+                    class="mr-1"
+                    :class="isYours(row) ? 'text-warning' : 'text-muted'"
+                    aria-hidden="true"
+                  >{{ isYours(row) ? '●' : '○' }}</span>
+                  {{ rowLabel(row) }}
+                </span>
+                <!-- A page file field's changes are what the reviewer signs off: in full. -->
                 <span
-                  class="mr-1"
-                  :class="isYours(row) ? 'text-warning' : 'text-muted'"
-                  aria-hidden="true"
-                >{{ isYours(row) ? '●' : '○' }}</span>
-                {{ rowLabel(row) }}
+                  v-if="row.kind === 'field' && row.text"
+                  class="text-xs whitespace-normal break-words text-muted"
+                  :data-testid="`review-queue-files-${row.id}`"
+                >{{ row.text }}</span>
               </span>
               <span
                 class="ml-auto shrink-0 text-xs"

@@ -209,6 +209,14 @@ export interface PageBlock {
   added?: boolean
   /** Set where the draft no longer holds a block the live page shows. */
   deleted?: boolean
+  /** A page file field's entry: the names of the files the draft changes. */
+  files?: {
+    added?: string[]
+    removed?: string[]
+    renamed?: { from: string, to: string }[]
+    hidden?: string[]
+    shown?: string[]
+  }
   /** Present while the step is pending — the flag itself. */
   'pending:peer'?: PendingStep
   'pending:agent'?: PendingStep

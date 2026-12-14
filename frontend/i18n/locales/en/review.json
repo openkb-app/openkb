@@ -58,6 +58,16 @@
       "peer": "Waiting for a second pair of eyes",
       "agent": "Waiting on a human to read what the agent wrote"
     },
+    "fileChanges": {
+      "added": "added {files}",
+      "removed": "removed {files}",
+      "renamed": "renamed {files}",
+      "hidden": "hidden {files}",
+      "shown": "shown {files}",
+      "fileName": "“{name}”",
+      "renamedFile": "{from} → {to}",
+      "more": "{files} and {count} more"
+    },
     "toggle": {
       "label": "Review",
       "withParts": "Review — {parts}",

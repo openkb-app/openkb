@@ -150,9 +150,15 @@ export function liveFileNames(doc: Y.Doc): Record<string, string> {
 /** The longest name a file may have on a page, in characters. */
 export const FILE_NAME_MAX_LENGTH = 255
 
-/** Trims a file's name on a page and cuts it to {@link FILE_NAME_MAX_LENGTH} characters, never inside one. */
+/**
+ * Cleans a file's name on a page.
+ *
+ * - Whitespace and control characters become one space, so a name stays on one line.
+ * - Cut to {@link FILE_NAME_MAX_LENGTH} characters, never inside one.
+ */
 export function cleanFileName(name: string): string {
-  return Array.from(name.trim()).slice(0, FILE_NAME_MAX_LENGTH).join('')
+  const oneLine = name.replace(/[\s\p{Cc}]+/gu, ' ').trim()
+  return Array.from(oneLine).slice(0, FILE_NAME_MAX_LENGTH).join('')
 }
 
 /** Sets a file's name on this page; an empty name drops it, so the file's own shows. */

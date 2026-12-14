@@ -132,6 +132,17 @@ describe('ReviewPanel', () => {
       .toBe('Needs approval — nobody on record wrote it')
     expect(root.querySelector('[data-testid="review-queue-approve-b-1"]')?.getAttribute('aria-disabled')).not.toBe('true')
   })
+
+  it('shows a page file field\'s changes in full, on a line that wraps', () => {
+    const changes = 'added “gamma.txt”; renamed “alpha.txt” → “Alpha report”; hidden “beta.txt”'
+    const root = mount({ queue: [{ ...ROW, id: 'field:attachments', kind: 'field', pos: null, text: changes }] })
+    const files = root.querySelector('[data-testid="review-queue-files-field:attachments"]')
+    expect(files?.textContent).toBe(changes)
+    expect(files?.className).toContain('whitespace-normal')
+    expect(files?.closest('.truncate')).toBeNull()
+    expect(root.querySelector('[data-testid="review-queue-field:attachments"]')?.textContent)
+      .toContain('The attachments field')
+  })
 })
 
 /** Three blocks for this reader, one owing both steps, and one somebody else's. */
