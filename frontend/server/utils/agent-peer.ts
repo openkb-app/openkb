@@ -2,6 +2,7 @@ import { createError } from 'h3'
 import { changePageFiles, embeddedFiles, liveFileLists, PAGE_FILE_KEYS, setFileHidden, type PageFileChange } from '#shared/utils/page-files'
 import type { PageFileKey } from '#shared/utils/files'
 import { filesBaseline } from './commit-files'
+import { fieldsBaseline } from './doc-seed'
 import * as Y from 'yjs'
 import { removeAwarenessStates } from 'y-protocols/awareness'
 import { absolutePositionToRelativePosition, initProseMirrorDoc, updateYFragment } from '@tiptap/y-tiptap'
@@ -791,6 +792,9 @@ export interface AgentOps {
   comment?: CommentOp
 }
 
+/** The written fields, adjusted to the document's current and last saved ones. */
+export type FieldsKeeper = (written: FieldValues, current: FieldValues, baseline: FieldValues) => FieldValues
+
 /** A block as a write stored it. */
 export interface WrittenBlock {
   /** Its markdown, `{#b-…}` id included, as a read serves it. */
@@ -931,8 +935,20 @@ export function validateFieldOps(specs: FieldSpec[], values: FieldValues): Recor
     if (!spec.multiple && Array.isArray(value)) {
       (errors[key] ??= []).push(`"${key}" is a single-value field and takes one value.`)
     }
+    const outside = spec.allowed ? notAllowed(spec.allowed, value) : []
+    if (outside.length > 0) {
+      (errors[key] ??= []).push(`"${key}" takes one of: ${spec.allowed!.join(', ')}. Not allowed: ${outside.join(', ')}.`)
+    }
   }
   return errors
+}
+
+/** The values of a list field outside its allowed values, as strings. */
+function notAllowed(allowed: string[], value: unknown): string[] {
+  const values = Array.isArray(value) ? value : [value]
+  return values
+    .filter(item => item !== null && !allowed.includes(item as string))
+    .map(item => JSON.stringify(item))
 }
 
 /** Hocuspocus surface an agent session needs — narrowed for testability. */
@@ -959,9 +975,10 @@ export interface AgentSession {
   humanPeers: () => number
   /**
    * Apply ops in one tagged transaction; a 409 once the session has left.
-   * `foreignFiles`: added files the writer does not own, see {@link withholdForeignFiles}.
+   * - `foreignFiles`: added files the writer does not own, see {@link withholdForeignFiles}.
+   * - `keepFields`: adjusts the written fields to the document's current ones, in the transaction.
    */
-  apply: (ops: AgentOps, foreignFiles?: string[]) => Promise<AgentOpsResult>
+  apply: (ops: AgentOps, foreignFiles?: string[], keepFields?: FieldsKeeper) => Promise<AgentOpsResult>
   /** Shows the caret at `cursor` for {@link CARET_HOLD_MS}; a 409 once the session has left. */
   placeCaret: (cursor: PeerCursor) => void
   /** Withdraw presence and close the direct connection. */
@@ -1058,7 +1075,7 @@ export async function openAgentSession(
      * @throws {StaleBlockError}
      *   When a block moved since the version an op expects. Nothing is written.
      */
-    async apply(ops: AgentOps, foreignFiles: string[] = []): Promise<AgentOpsResult> {
+    async apply(ops: AgentOps, foreignFiles: string[] = [], keepFields?: FieldsKeeper): Promise<AgentOpsResult> {
       const parsed = await Promise.all((ops.blocks ?? []).map(op => parseMarkdownToJson(op.markdown)))
       const result: AgentOpsResult = { fields: [], blocks: {}, written: {}, unchanged: [], removed: [] }
       const { written, before } = await writeOnUnmoved(document, ops.blocks ?? [], (segments) => {
@@ -1077,7 +1094,11 @@ export async function openAgentSession(
           }
           refuseUnlistedFileNames(document, files.files)
           const embedded = embeddedFiles(document)
-          if (ops.fields) result.fields = applyFieldValues(document, ops.fields)
+          if (ops.fields) {
+            const current = document.getMap('fields').toJSON() as FieldValues
+            const baseline = fieldsBaseline(document) ?? current
+            result.fields = applyFieldValues(document, keepFields ? keepFields(ops.fields, current, baseline) : ops.fields)
+          }
           for (const [key, change] of Object.entries(files.files) as Array<[PageFileKey, PageFileChange]>) {
             if (changePageFiles(document, key, change)) result.fields.push(key)
           }

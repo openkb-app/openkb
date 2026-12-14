@@ -30,6 +30,21 @@ export async function runWrite(
 }
 
 /**
+ * A write's answer with warnings added: things written as asked, but worth a look.
+ *
+ * A refusal gets them too: they say what the write would have skipped.
+ */
+export function withWarnings(result: ToolResult, warnings: string[]): ToolResult {
+  if (warnings.length === 0) return result
+  const listed = (result.data?.warnings as string[] | undefined) ?? []
+  return {
+    ...result,
+    text: `${result.text}\n\nWarnings:\n${warnings.map(warning => `- ${warning}`).join('\n')}`,
+    data: { ...result.data, warnings: [...listed, ...warnings] },
+  }
+}
+
+/**
  * A refused write: readable text plus the same refusal as validated structured
  * content, so an agent can react to the per-field messages without parsing
  * prose. Nothing was written.

@@ -43,7 +43,40 @@ describe('updateFields', () => {
     const updateFields = (await client.listTools()).tools.find(t => t.name === 'updateFields')!
     const fields = (updateFields.inputSchema as Record<string, any>).properties.fields
     // Writable keys track the form display — no field list in the tool.
-    expect(Object.keys(fields.properties).sort()).toEqual(['description', 'owner'])
+    expect(Object.keys(fields.properties).sort()).toEqual(['description', 'owner', 'title'])
+  })
+
+  it('updateFields takes a reference by its label', async () => {
+    const { client } = await connect()
+    const updateFields = (await client.listTools()).tools.find(t => t.name === 'updateFields')!
+    const owner = (updateFields.inputSchema as Record<string, any>).properties.fields.properties.owner
+    expect(owner.anyOf.map((option: { type: string }) => option.type)).toEqual(['object', 'string'])
+  })
+
+  it('updateFields takes an exported frontmatter block and names the read-only keys it skipped', async () => {
+    const { client } = await connect()
+    const res = await client.callTool({
+      name: 'updateFields',
+      arguments: {
+        path: 'intro',
+        fields: {
+          'title': 'Intro',
+          'description': 'A new description.',
+          'status': 'draft',
+          'generated': { by: 'human:1', at: '2026-12-13T10:00:00Z' },
+          'x-openkb-owner': 'marta',
+          'x-openkb-origin': 'https://kb.example.com',
+        },
+      },
+    })
+
+    expect(res.isError).toBeFalsy()
+    expect(routeAgentEdit).toHaveBeenCalledWith(
+      expect.anything(), expect.anything(), expect.anything(),
+      { fields: { title: 'Intro', description: 'A new description.', owner: 'marta' } },
+    )
+    expect(res.structuredContent).toMatchObject({ ok: true, warnings: ['Skipped read-only keys: status, generated, x-openkb-origin.'] })
+    expect(firstText(res)).toContain('Skipped read-only keys: status, generated, x-openkb-origin.')
   })
 
   it('updateFields keeps the shapes Drupal accepts and drops the widget rendering details', async () => {

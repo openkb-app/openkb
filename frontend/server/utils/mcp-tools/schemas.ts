@@ -228,6 +228,15 @@ export const WRITE_OUTPUT_SCHEMA: JsonSchema = {
       additionalProperties: false,
     },
     message: { type: 'string', description: 'Why the write was refused.' },
+    warnings: {
+      type: 'array',
+      items: { type: 'string' },
+      description:
+        'What the write did not take as sent, while the rest was written: '
+        + 'read-only frontmatter keys skipped, references to a page, user or '
+        + 'file that does not exist here, relative links to no page. Fix '
+        + 'what you meant to keep.',
+    },
     unchanged: {
       type: 'array',
       items: { type: 'string' },

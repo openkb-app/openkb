@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { posix } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
 import {
   bundleAssetFile,
@@ -11,6 +12,7 @@ import {
   okfPageFile,
   okfPageHref,
   okfSharedPageFile,
+  okfSitePathOfLink,
   okfSpaceIndexFile,
   publishedPages,
   zipBundle,
@@ -235,5 +237,33 @@ describe('the OKF bundle', () => {
     expect(Object.keys(files).sort()).toEqual(['s/b.md', 's/files/a/b.png', 's/index.md'])
     expect(strFromU8(files['s/index.md']!)).toBe('# A\n')
     expect([...files['s/files/a/b.png']!]).toEqual([1, 2, 3])
+  })
+})
+
+describe('okfSitePathOfLink', () => {
+  it('resolves a page file against the page written to', () => {
+    expect(okfSitePathOfLink('/team/notes', '../handbook/leave.md')).toBe('/handbook/leave')
+    expect(okfSitePathOfLink('/team/notes', './other.md')).toBe('/team/other')
+    expect(okfSitePathOfLink('/team/notes/sub', '../../handbook/leave.md')).toBe('/handbook/leave')
+  })
+
+  it('reads a space index and a reserved page name', () => {
+    expect(okfSitePathOfLink('/team/notes', '../handbook/index.md')).toBe('/handbook')
+    expect(okfSitePathOfLink('/team/notes', './index-page.md')).toBe('/team/index')
+    expect(okfSitePathOfLink('/team/notes', './files-page.md')).toBe('/team/files')
+    expect(okfSitePathOfLink('/team/notes', './files-page/setup.md')).toBe('/team/files/setup')
+    expect(okfSitePathOfLink('/team/files/setup', './log-page.md')).toBe('/team/files/log')
+  })
+
+  it('reads the page written to decoded, and keeps a too-deep ../ at the top', () => {
+    expect(okfSitePathOfLink('/team/%C3%BCber/uns', './a.md')).toBe('/team/über/a')
+    expect(okfSitePathOfLink('/team/notes', `${'../'.repeat(3)}handbook/leave.md`)).toBe('/handbook/leave')
+  })
+
+  it('inverts the file of a page filed at its site path', () => {
+    for (const path of ['/team/notes', '/team/index', '/team/files', '/team/files/setup', '/team/a/log']) {
+      const file = okfPageFile(path)
+      expect(okfSitePathOfLink('/team/x', posix.relative('team', file))).toBe(path)
+    }
   })
 })

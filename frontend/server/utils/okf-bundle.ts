@@ -123,6 +123,30 @@ export function okfPageFile(path: string, space?: string): string {
   return [...segments, `${file}.md`].join('/')
 }
 
+/** `name` without the `-page` a reserved name got ({@link okfPageFile}). */
+function unreserved(name: string, reserved: RegExp): string {
+  const stripped = name.replace(/-page$/i, '')
+  return stripped !== name && reserved.test(stripped) ? stripped : name
+}
+
+/**
+ * The site path of the page file a relative link names, from the page at
+ * `from`: the inverse of {@link okfPageFile} for a page filed at its site path.
+ *
+ * - `space/page.md` is `/space/page`; `index-page.md` is the page `index`,
+ *   `space/files-page/…` the top-level page `files` and below.
+ * - `space/index.md` is the space `/space` ({@link okfSpaceIndexFile}).
+ * - A `../` past the top stays at the top.
+ */
+export function okfSitePathOfLink(from: string, file: string): string {
+  const dir = posix.dirname(`/${decode(from).split('/').filter(Boolean).join('/')}`)
+  const segments = posix.join(dir, file).replace(/\.md$/i, '').split('/').filter(Boolean)
+  if (segments.length === 2 && segments[1] === 'index') return `/${segments[0]}`
+  if (segments[1] !== undefined) segments[1] = unreserved(segments[1], RESERVED_TOP_LEVEL_NAME)
+  const name = unreserved(segments.pop() ?? '', RESERVED_NAME)
+  return `/${[...segments, name].join('/')}`
+}
+
 /** The bundle-root `index.md` of a space: in the folder of its slug. */
 export function okfSpaceIndexFile(slug: string): string {
   return `${pageFileSlug(slug)}/index.md`

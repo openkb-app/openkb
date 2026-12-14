@@ -1,8 +1,9 @@
 import type { FieldValues } from '#shared/entity-fields'
 import { isFileUuid, PAGE_FILE_FIELDS, type PageFileKey } from '#shared/utils/files'
 import { FILE_NAME_MAX_LENGTH, type PageFileChange } from '#shared/utils/page-files'
+import { fieldsOfExportedFrontmatter } from '../frontmatter'
 import { TARGET_PROPERTIES, WRITE_OUTPUT_SCHEMA } from './schemas'
-import { runWrite, writeRefusal } from './write'
+import { runWrite, withWarnings, writeRefusal } from './write'
 import type { JsonSchema, KbTool } from './types'
 
 const UUID_LIST = { type: 'array', items: { type: 'string', format: 'uuid' } }
@@ -13,6 +14,23 @@ const UUID_LIST = { type: 'array', items: { type: 'string', format: 'uuid' } }
  * Each one is looked up in Drupal before the write.
  */
 const MAX_ADDED_FILES = 50
+
+/** A reference property that also takes the referenced entity's label. */
+function referenceTakingLabel(property: unknown): unknown {
+  const schema = property as JsonSchema
+  const label = { type: 'string', description: 'The label of the referenced entity, e.g. a tag\'s name or a user\'s name.' }
+  if (schema?.['x-entity-reference']) return { anyOf: [schema, label] }
+  const items = schema?.items as JsonSchema | undefined
+  if (items?.['x-entity-reference']) return { ...schema, items: { anyOf: [items, label] } }
+  return property
+}
+
+/** The exposure contract as the `fields` input: the title added, references taking labels. */
+function fieldsInputSchema(contract: JsonSchema): JsonSchema {
+  const properties = Object.fromEntries(Object.entries((contract.properties ?? {}) as Record<string, unknown>)
+    .map(([key, property]) => [key, referenceTakingLabel(property)]))
+  return { ...contract, properties: { title: { type: 'string' }, ...properties } }
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -46,7 +64,7 @@ export function updateFieldsTool(frontmatterSchema: JsonSchema): KbTool {
       properties: {
         ...TARGET_PROPERTIES,
         // The shapes Drupal accepts, tracking the `frontmatter` form display.
-        fields: contract,
+        fields: fieldsInputSchema(contract),
         files: {
           type: 'object',
           properties: Object.fromEntries(Object.keys(PAGE_FILE_FIELDS).map(key => [key, {
@@ -65,10 +83,12 @@ export function updateFieldsTool(frontmatterSchema: JsonSchema): KbTool {
     },
     outputSchema: WRITE_OUTPUT_SCHEMA,
     async run(args, { event }) {
-      const fields = args.fields ?? {}
-      if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) {
+      const frontmatter = args.fields ?? {}
+      if (!isObject(frontmatter)) {
         return writeRefusal('updateFields requires a "fields" object.')
       }
+      const { fields, skipped } = fieldsOfExportedFrontmatter(frontmatter)
+      const warnings = skipped.length > 0 ? [`Skipped read-only keys: ${skipped.join(', ')}.`] : []
       const files = (args.files ?? {}) as Partial<Record<PageFileKey, PageFileChange>>
       const bad = Object.entries(files).filter(([key, change]) =>
         !Object.hasOwn(PAGE_FILE_FIELDS, key) || !isFileChange(change))
@@ -88,10 +108,11 @@ export function updateFieldsTool(frontmatterSchema: JsonSchema): KbTool {
         const errors = Object.fromEntries(many.map(([key]) => [key, perList]))
         return writeRefusal(message, errors)
       }
-      return runWrite(event, args, {
+      const result = await runWrite(event, args, {
         fields: fields as FieldValues,
         ...(Object.keys(files).length > 0 ? { files } : {}),
       })
+      return withWarnings(result, warnings)
     },
   }
 }

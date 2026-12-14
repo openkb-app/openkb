@@ -217,6 +217,15 @@ describe('validateFieldOps', () => {
     expect(validateFieldOps(SPECS, { title: 'A title', description: 'x', tags: [] })).toEqual({})
     expect(validateFieldOps(SPECS, { title: 42 })).toEqual({ title: ['The title must be a string.'] })
   })
+
+  it('refuses a value outside a list field\'s allowed values', async () => {
+    const specs: FieldSpec[] = [{ key: 'type', name: 'field_kb_type', multiple: false, reference: false, allowed: ['article', 'guide'] }]
+    expect(validateFieldOps(specs, { type: 'Page' })).toEqual({
+      type: ['"type" takes one of: article, guide. Not allowed: "Page".'],
+    })
+    expect(validateFieldOps(specs, { type: 'guide' })).toEqual({})
+    expect(validateFieldOps(specs, { type: null })).toEqual({})
+  })
 })
 
 describe('applyBodyMarkdown', () => {

@@ -1024,6 +1024,17 @@ export function collectDocNids(nodes: ComarkNode[], out: Set<number> = new Set()
   return [...out]
 }
 
+/** Collects the targets of a body's Markdown links, once each. */
+export function collectLinkHrefs(nodes: ComarkNode[], out: Set<string> = new Set()): string[] {
+  for (const node of nodes) {
+    if (typeof node === 'string') continue
+    const [tag, props, ...children] = node
+    if (tag === 'a' && typeof props?.href === 'string') out.add(props.href)
+    collectLinkHrefs(children, out)
+  }
+  return [...out]
+}
+
 /** Collects the accounts a body mentions with `:mention{uid}`, once each. */
 export function collectMentionUids(nodes: ComarkNode[], out: Set<number> = new Set()): number[] {
   for (const node of nodes) {

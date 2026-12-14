@@ -39,7 +39,7 @@ const SPECS = fieldSpecs(SCHEMA)
 describe('fieldSpecs', () => {
   it('derives key, machine name, cardinality and reference target from the schema', () => {
     expect(SPECS).toEqual<FieldSpec[]>([
-      { key: 'type', name: 'field_kb_type', multiple: false, reference: false },
+      { key: 'type', name: 'field_kb_type', multiple: false, reference: false, allowed: ['article', 'adr'] },
       { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
       { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
       { key: 'contributors', name: 'field_kb_contributors', multiple: true, reference: true, entityType: 'user', bundles: [] },

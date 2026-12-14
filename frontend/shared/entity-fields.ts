@@ -57,6 +57,8 @@ export interface FieldSpec {
   entityType?: string
   /** Allowed target bundles; `[]` when the field accepts any bundle. */
   bundles?: string[]
+  /** The values a list field accepts; list fields only. */
+  allowed?: string[]
 }
 
 export type FieldValues = Record<string, FieldValue>
@@ -105,6 +107,7 @@ export function fieldSpecs(schema: FrontmatterSchema | null | undefined): FieldS
       ...(target !== undefined
         ? { entityType: target.entity_type ?? '', bundles: target.bundles ?? [] }
         : {}),
+      ...(item.enum ? { allowed: item.enum } : {}),
     })
   }
   return specs

@@ -56,7 +56,16 @@ export const hocuspocusMock = {
   }),
 }
 /** The page exports run Nitro's runtime, which these suites do not boot. */
-export const pageExportMock = { exportPageMarkdown: vi.fn() }
+export const pageExportMock = {
+  exportPageMarkdown: vi.fn(),
+  // Every reference known, no space readable: a write answers no warnings.
+  pageReferenceResolvers: () => ({
+    pages: async (nids: number[]) => Object.fromEntries(nids.map(nid => [nid, { title: '', path: '' }])),
+    users: async (uids: number[]) => Object.fromEntries(uids.map(uid => [uid, ''])),
+    files: async (uuids: string[]) => Object.fromEntries(uuids.map(uuid => [uuid, {}])),
+  }),
+  readableSpaces: async () => new Map<string, string>(),
+}
 
 /**
  * The Drupal tools are relayed over MCP (drupal-tools.ts, covered there);
@@ -146,6 +155,7 @@ export const SCHEMA = {
     },
     owner: {
       type: 'object',
+      'x-entity-reference': { entity_type: 'user' },
       'x-field-name': 'field_kb_owner',
       'x-widget': { type: 'entity_reference_autocomplete', settings: { match_limit: 10, size: 60 } },
     },

@@ -138,7 +138,7 @@ export async function exportPageMarkdown(event: H3Event, path: string, blockIds:
 type MarkdownFormat = { blockIds: true } | { blockIds: false, filing: OkfFiling }
 
 /** The slug of every space the caller may read, by space UUID. */
-async function readableSpaces(event: H3Event): Promise<Map<string, string>> {
+export async function readableSpaces(event: H3Event): Promise<Map<string, string>> {
   return new Map((await listSpaceNavigation(event)).map(space => [space.id, space.slug]))
 }
 

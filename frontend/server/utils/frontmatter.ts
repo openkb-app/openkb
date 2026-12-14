@@ -22,9 +22,13 @@ import { REVIEW_STEPS, reviewOf, type ActorNames, type BlockMetaMap, type Contri
 import type { EntityRef, FieldSpec, FieldValues } from '#shared/entity-fields'
 import { changedToMs } from '#shared/utils/kb-meta'
 import type { OkfSource } from './okf'
+import { OKF_ORIGIN_KEY } from './okf-bundle'
 
 /** The prefix of OpenKB's own frontmatter keys. */
 const OKF_EXTENSION_PREFIX = 'x-openkb-'
+
+/** Exported keys no write sets: status, trust, citations, the source site. */
+const READ_ONLY_KEYS = new Set(['status', 'generated', 'verified', 'sources', OKF_ORIGIN_KEY])
 
 /** The actor of a write no account made. */
 const SYSTEM_ACTOR = 'process:openkb'
@@ -79,6 +83,25 @@ export function projectFields(
     projected[spec.key] = value ?? (spec.multiple ? [] : null)
   }
   return projected
+}
+
+/**
+ * The fields of an exported frontmatter block, keyed as `updateFields` takes them.
+ *
+ * - `x-openkb-<key>` is `<key>`.
+ * - The read-only keys are left out and returned as `skipped`.
+ */
+export function fieldsOfExportedFrontmatter(frontmatter: Record<string, unknown>): { fields: Record<string, unknown>, skipped: string[] } {
+  const fields: Record<string, unknown> = Object.create(null)
+  const skipped: string[] = []
+  for (const [key, value] of Object.entries(frontmatter)) {
+    if (READ_ONLY_KEYS.has(key)) {
+      skipped.push(key)
+      continue
+    }
+    fields[key.startsWith(OKF_EXTENSION_PREFIX) ? key.slice(OKF_EXTENSION_PREFIX.length) : key] = value
+  }
+  return { fields, skipped }
 }
 
 /** Builds the frontmatter of one page. */

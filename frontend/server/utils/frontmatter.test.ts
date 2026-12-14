@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 import type { FieldSpec } from '#shared/entity-fields'
 import { NO_ACTOR_NAMES, type ActorNames, type BlockMetaMap } from '#shared/page-blocks'
-import { pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
+import { fieldsOfExportedFrontmatter, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
 
 const AGENT = '7a1d6c1e-2222-4222-8222-222222222222'
 
@@ -204,5 +204,15 @@ describe('pageMarkdown', () => {
     })
 
     expect(pageMarkdown(frontmatter, '')).toBe('---\ntype: Page\ntitle: Empty\nstatus: stable\n---\n')
+  })
+})
+
+describe('fieldsOfExportedFrontmatter', () => {
+  it('takes `x-openkb-<key>` as `<key>`, skips the read-only keys, and keeps `__proto__` a plain key', () => {
+    const { fields, skipped } = fieldsOfExportedFrontmatter(JSON.parse('{"x-openkb-owner": "marta", "status": "draft", "x-openkb-origin": "https://kb.example.com", "__proto__": {"polluted": true}}'))
+    expect(Object.keys(fields)).toEqual(['owner', '__proto__'])
+    expect(fields.owner).toBe('marta')
+    expect((fields as { polluted?: boolean }).polluted).toBeUndefined()
+    expect(skipped).toEqual(['status', 'x-openkb-origin'])
   })
 })
