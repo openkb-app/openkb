@@ -3,6 +3,8 @@
  *
  * - Components stay: OKF §4.2 asks for standard Markdown, which the standard
  *   elements are written as; a component is our own syntax beside it.
+ * - A page link is a Markdown link, so any viewer follows it; `updateBlocks`
+ *   writes it back as a page link (./written-refs.ts).
  * - Each reference keeps its id and gets what it points to beside it, as
  *   resolved for the reader (see {@link resolveNode}).
  * - With {@link ExportOptions.blockIds} off, the block ids and their
@@ -206,7 +208,7 @@ const USER_REFS_NAME_SUFFIX = '-name'
 /**
  * Writes what the references of a node point to beside their ids.
  *
- * - `:doc`: `href`; an empty label becomes the title, also written as `title`.
+ * - `:doc`: a Markdown link to the page; an empty label becomes the title.
  * - `:citation` of a page: `href` and `title`.
  * - A Markdown link: the target `ctx.link` answers.
  * - `:mention`: `name`. A prop typed `UserRefs`, e.g. a decision's `owner`: `<prop>-name`.
@@ -236,15 +238,17 @@ function withoutResolvedAttributes(tag: string, props: ComarkProps): ComarkProps
   return Object.fromEntries(Object.entries(props).filter(([name]) => !dropped.has(name)))
 }
 
-/** Resolves `:doc`: its `href`, and the title where its label is empty. */
+/**
+ * Writes `:doc` as a Markdown link: its label, or the page title where it has
+ * none. A target the reader may not see keeps the `:doc` with its id.
+ */
 function resolveDocLink(props: ComarkProps, children: ComarkNode[], ctx: ResolveContext): ComarkNode {
   const target = docLinkTarget(props)
   const page = target ? ctx.pages[target.nid] : undefined
   if (!target || !page) return [DOC_LINK_TAG, props, ...children]
-  const href = withoutBackslashes(ctx.href({ nid: target.nid, path: page.path, space: page.space }, target.block))
-  if (collectText(children).trim() !== '') return [DOC_LINK_TAG, { ...props, href }, ...children]
-  const title = withoutBackslashes(page.title)
-  return [DOC_LINK_TAG, { ...props, href, title }, title]
+  const href = ctx.href({ nid: target.nid, path: page.path, space: page.space }, target.block)
+  const words = collectText(children).trim() !== '' ? children : [page.title]
+  return ['a', { href }, ...words]
 }
 
 /** The resolved attributes of a component other than `:doc`. */

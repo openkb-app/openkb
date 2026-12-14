@@ -4781,7 +4781,7 @@
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/openkb.git",
-                "reference": "b48f7d26030569582a66d3116908c420cfc2f425"
+                "reference": "97909f8393e152c9db03ad2b110eae865e89e7d6"
             },
             "require": {
                 "drupal/ai": "^1.5.3",

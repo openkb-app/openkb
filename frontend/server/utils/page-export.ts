@@ -17,6 +17,7 @@ import {
   bundleAssetFile,
   bundleIndex,
   encodedBundleHref,
+  encodedSitePath,
   findPage,
   OKF_ORIGIN_KEY,
   okfFiledPageFile,
@@ -512,7 +513,7 @@ async function exportMarkdownOfPage(
   const origin = publicOrigin(event)
   const file = format.blockIds ? okfPageFile(page.path) : okfFileOfRead(found, format.filing)
   const links: Pick<OkfResolvers, 'href' | 'link'> = format.blockIds
-    ? { href: (target, block) => docLinkHref(target.nid, target.path, block) }
+    ? { href: (target, block) => docLinkHref(target.nid, encodedSitePath(target.path), block) }
     : { href: okfPageHref(file, format.filing), link: okfLinkHref(file, origin, format.filing) }
   const resolvers = pageReferenceResolvers(forwardedAuthHeaders(event))
   const { markdown, sources } = await exportOkfBody(decodePageEntities(page.body), {

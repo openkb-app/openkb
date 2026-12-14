@@ -28,7 +28,7 @@ function run(args: Record<string, unknown>) {
 describe('getPageExport', () => {
   beforeEach(() => {
     exportPageMarkdown.mockReset().mockImplementation(async (_event: unknown, _path: string, blockIds: boolean) =>
-      blockIds ? 'Body :doc[Probe]{nid="1" href="/team-wiki/probe" title="Probe"} {#b-1}' : '---\ntitle: Probe\n---\n')
+      blockIds ? 'Body [Probe](/team-wiki/probe) {#b-1}' : '---\ntitle: Probe\n---\n')
     getKbPage.mockReset().mockResolvedValue({ markdown: 'Body {#b-1}', path: '/team-wiki/probe' })
     okfBundleScope.mockReset().mockImplementation((_event: unknown, path: string) => Promise.resolve({ path: `/${path}`, roots: [], meta: { title: 'Probe' } }))
   })
@@ -50,7 +50,7 @@ describe('getPageExport', () => {
     const result = await run({ path: 'team-wiki/probe.md', format: 'openkb' })
 
     expect(exportPageMarkdown).toHaveBeenCalledWith(expect.anything(), 'team-wiki/probe', true)
-    expect(result.text).toBe('Body :doc[Probe]{nid="1" href="/team-wiki/probe" title="Probe"} {#b-1}')
+    expect(result.text).toBe('Body [Probe](/team-wiki/probe) {#b-1}')
     expect(result.data).toMatchObject({ format: 'openkb', fileName: 'probe.openkb.md' })
   })
 

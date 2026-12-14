@@ -336,6 +336,21 @@ export function encodedBundleHref(from: string, to: string): string {
     .join('/')
 }
 
+/**
+ * A link target as the Markdown parser holds it: valid `%XX` escapes kept, a
+ * stray `%` and every other character outside URI syntax percent-encoded.
+ */
+export function parsedHref(written: string): string {
+  return written
+    .replace(/%(?![\da-f]{2})/gi, '%25')
+    .replace(/[^%]+/g, part => encodeURI(part))
+}
+
+/** A site path as a Markdown link target the serializer writes bare: parentheses encoded, too. */
+export function encodedSitePath(path: string): string {
+  return parsedHref(path).replace(/[()]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+
 /** A path segment percent-encoded: every character but unreserved ones (§6). */
 function percentEncodeSegment(segment: string): string {
   return encodeURIComponent(segment).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)

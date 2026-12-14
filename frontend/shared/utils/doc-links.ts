@@ -52,8 +52,8 @@ export function docLinkHref(nid: number, path: string | null, block: string | nu
 }
 
 /**
- * The label a `:doc` is stored with: none where it is the `title` the OpenKB
- * Markdown export wrote, so the link keeps following the target's title.
+ * The label a `:doc` is stored with: none where it is the target's `title`,
+ * so the link keeps following the target's title.
  */
 export function docLinkStoredLabel(props: Record<string, unknown>, label: string): string {
   return typeof props.title === 'string' && label === props.title ? '' : label

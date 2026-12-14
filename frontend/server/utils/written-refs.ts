@@ -7,12 +7,31 @@ import {
   collectUserRefUids,
   parseComark,
 } from '#shared/utils/comark-tree'
+import { DOC_LINK_TAG } from '#shared/utils/doc-links'
+import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
 import { mapOutsideCode } from './comark-entities'
-import { okfSitePathOfLink } from './okf-bundle'
+import { okfSitePathOfLink, parsedHref } from './okf-bundle'
 import type { OkfResolvers } from './okf'
 
 /** A link target written as a relative path to an exported page file. */
 const RELATIVE_PAGE_FILE = /^(?![a-z][a-z\d+.-]*:|\/|#)([^?#]+\.md)(#.*)?$/i
+
+/** A link target written as a site path, as OKF+Blocks writes page links. */
+const SITE_PATH = /^(\/(?!\/)[^?#]*)(#.*)?$/
+
+/** A block id, as a `#fragment` names it. */
+const BLOCK_ID = new RegExp(`^${BLOCK_ID_PREFIX}[\\w-]+$`)
+
+/** A `[label](target)` link: no image, no unescaped brackets in the label, no link title. */
+const INLINE_LINK = /(?<![!\\])\[((?:\\.|[^[\]\\])*)\]\(([^)\s]+)\)/g
+
+/** What a site path names: a page, a space, or nothing the writer may read. */
+export type SitePathTarget = { nid: number, title: string } | 'space' | null
+
+/** How one link is written back. */
+type LinkRewrite =
+  | { kind: 'doc', nid: number, title: string, block: string | null, sitePath: string }
+  | { kind: 'path', sitePath: string }
 
 /** A link's path decoded; null when it is not valid percent-encoding. */
 function decodedLink(path: string): string | null {
@@ -25,68 +44,96 @@ function decodedLink(path: string): string | null {
   }
 }
 
-/**
- * A link target as the parser holds it: valid `%XX` escapes kept, a stray
- * `%` and every other character outside URI syntax percent-encoded.
- */
-function parsedHref(written: string): string {
-  return written
-    .replace(/%(?![\da-f]{2})/gi, '%25')
-    .replace(/[^%]+/g, part => encodeURI(part))
+/** The block id a link's `#fragment` names: null for none, undefined for another anchor. */
+function fragmentBlock(fragment: string | undefined): string | null | undefined {
+  if (!fragment || fragment === '#') return null
+  const id = fragment.slice(1)
+  return BLOCK_ID.test(id) ? id : undefined
+}
+
+/** A label as plain text: Markdown escapes dropped. */
+function labelText(label: string): string {
+  return label.replace(/\\([!-/:-@[-`{-~])/g, '$1')
+}
+
+/** The `:doc` a link to a page is written back as; a label that is the page title is left empty. */
+function docLinkMarkdown(label: string, rewrite: Extract<LinkRewrite, { kind: 'doc' }>): string {
+  const words = labelText(label).trim() === rewrite.title.trim() ? '' : label
+  const block = rewrite.block ? ` block="${rewrite.block}"` : ''
+  return `:${DOC_LINK_TAG}${words ? `[${words}]` : ''}{nid="${rewrite.nid}"${block}}`
+}
+
+/** The link as the warning suggests writing it. */
+function suggestedLink(rewrite: LinkRewrite): string {
+  if (rewrite.kind === 'path') return `[text](${rewrite.sitePath})`
+  return docLinkMarkdown('', rewrite)
 }
 
 /**
- * Rewrites the relative page links of written markdown to site paths.
+ * Writes the page links of written markdown back as links to pages here.
  *
- * - A link to a path a page or space is at becomes a link to that path.
- * - Any other is kept as written and named in the returned warnings, as is
- *   every one when the page written to has no path.
- * - Only `[text](path)` links are rewritten; another form of a link to a
- *   page here is kept and named, with the path to write.
+ * - A relative link to an exported page file (`./nuxt/intro.md`) and a site
+ *   path (`/space/nuxt/intro`) that name a page the writer may read become
+ *   `:doc{nid}`; a `#b-…` fragment becomes its `block`. Another fragment
+ *   keeps the link plain, at the site path.
+ * - A label that is the page's title is left empty, so the link follows the title.
+ * - A relative link to a space becomes its site path.
+ * - Any other relative link is kept as written and named in the returned
+ *   warnings, as is every one when the page written to has no path. Any other
+ *   site path is a plain link and stays.
+ * - Only `[text](target)` links are rewritten; another form of a link to a
+ *   page here is kept and named, with the link to write.
  * - `pagePath` answers the site path of the page written to; asked only when a link needs it.
  */
-export async function resolveRelativePageLinks(
+export async function resolvePageLinks(
   markdown: string,
   pagePath: () => Promise<string | null>,
-  exists: (sitePath: string) => Promise<boolean>,
+  lookup: (sitePath: string) => Promise<SitePathTarget>,
 ): Promise<{ markdown: string, warnings: string[] }> {
   const hrefs = collectLinkHrefs(await parseComark(markdown, { headingIds: false }))
-  const replacements = new Map<string, string>()
+  const rewrites = new Map<string, LinkRewrite>()
   const unplaced = new Map<string, string>()
   for (const href of hrefs) {
-    const match = href.match(RELATIVE_PAGE_FILE)
+    const relative = RELATIVE_PAGE_FILE.test(href)
+    const match = href.match(relative ? RELATIVE_PAGE_FILE : SITE_PATH)
     if (!match) continue
-    const from = await pagePath()
+    const from = relative ? await pagePath() : ''
     const file = decodedLink(match[1]!)
     if (from === null || file === null) {
-      unplaced.set(href, '')
+      if (relative) unplaced.set(href, '')
       continue
     }
-    const sitePath = okfSitePathOfLink(from, file)
-    if (await exists(sitePath)) {
-      replacements.set(href, encodeURI(sitePath) + (match[2] ?? ''))
+    const sitePath = relative ? okfSitePathOfLink(from, file) : file
+    const fragment = match[2]
+    const target = await lookup(sitePath)
+    const block = fragmentBlock(fragment)
+    if (target && target !== 'space' && block !== undefined) {
+      rewrites.set(href, { kind: 'doc', nid: target.nid, title: target.title, block, sitePath })
     }
-    else {
+    else if (target && relative) {
+      rewrites.set(href, { kind: 'path', sitePath: parsedHref(sitePath) + (fragment ?? '') })
+    }
+    else if (relative) {
       unplaced.set(href, ` (${sitePath})`)
     }
   }
   // Each link target as the markdown writes it, by its parsed form.
   const writtenAs = new Map<string, string>()
   const applied = new Set<string>()
-  const rewritten = mapOutsideCode(markdown, text => text.replace(/\]\(([^)\s]+)/g, (whole, written: string) => {
+  const rewritten = mapOutsideCode(markdown, text => text.replace(INLINE_LINK, (whole, label: string, written: string) => {
     const href = parsedHref(written)
     writtenAs.set(href, written)
-    const replacement = replacements.get(href)
-    if (replacement === undefined) return whole
+    const rewrite = rewrites.get(href)
+    if (!rewrite) return whole
     applied.add(href)
-    return `](${replacement}`
+    return rewrite.kind === 'doc' ? docLinkMarkdown(label, rewrite) : `[${label}](${rewrite.sitePath})`
   }))
   const asWritten = (href: string) => writtenAs.get(href) ?? href
   const warnings = [
     ...[...unplaced].map(([href, at]) => `The link "${asWritten(href)}" names no page here${at}; kept as written.`),
-    ...[...replacements]
+    ...[...rewrites]
       .filter(([href]) => !applied.has(href))
-      .map(([href, sitePath]) => `The link "${asWritten(href)}" names the page ${sitePath} but was kept as written. Write it as [text](${sitePath}).`),
+      .map(([href, rewrite]) => `The link "${asWritten(href)}" names the page ${rewrite.sitePath} but was kept as written. Write it as ${suggestedLink(rewrite)}.`),
   ]
   return { markdown: applied.size > 0 ? rewritten : markdown, warnings }
 }

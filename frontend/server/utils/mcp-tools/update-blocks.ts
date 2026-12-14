@@ -4,7 +4,7 @@ import { forwardedAuthHeaders } from '../actor'
 import { resolveDocNids } from '../doc-links'
 import { fetchCePage } from '../drupal'
 import { pageReferenceResolvers, readableSpaces } from '../page-export'
-import { danglingReferenceWarnings, resolveRelativePageLinks } from '../written-refs'
+import { danglingReferenceWarnings, resolvePageLinks, type SitePathTarget } from '../written-refs'
 import { TARGET_PROPERTIES, WRITE_OUTPUT_SCHEMA } from './schemas'
 import { runWrite, withWarnings, writeRefusal } from './write'
 import type { KbTool } from './types'
@@ -16,6 +16,7 @@ import type { KbTool } from './types'
  * version by `expect`, so a write refused for staleness comes back with what
  * the retry needs (`server/utils/agent-peer.ts`).
  *
+ * Links to pages here, relative or by site path, are written as `:doc`.
  * The answer's `warnings` name references to nothing here and relative page
  * links to no page; the write still goes through.
  */
@@ -52,7 +53,7 @@ export function updateBlocksTool(): KbTool {
     async run(args, { event }) {
       const read = readBlockOpList(args.blocks)
       if ('fault' in read) return writeRefusal(read.fault)
-      const linked = await withRelativePageLinksResolved(event, args, read.ops)
+      const linked = await withPageLinksResolved(event, args, read.ops)
       const result = await runWrite(event, args, { blocks: linked.ops })
       if (result.failed) return result
       const dangling = await danglingReferenceWarnings(
@@ -75,8 +76,8 @@ async function targetPagePath(event: H3Event, args: Record<string, unknown>): Pr
   return pages[nid]?.path ?? null
 }
 
-/** The ops with their relative page links resolved against the page written to. */
-async function withRelativePageLinksResolved(
+/** The ops with their page links resolved against the page written to. */
+async function withPageLinksResolved(
   event: H3Event,
   args: Record<string, unknown>,
   ops: BlockOp[],
@@ -84,31 +85,32 @@ async function withRelativePageLinksResolved(
   let from: Promise<string | null> | undefined
   const pagePath = () => from ??= targetPagePath(event, args)
   let spaces: Set<string> | undefined
-  const exists = async (sitePath: string): Promise<boolean> => {
+  const lookup = async (sitePath: string): Promise<SitePathTarget> => {
     const segments = sitePath.split('/').filter(Boolean)
     if (segments.length === 1) {
       spaces ??= new Set((await readableSpaces(event)).values())
-      return spaces.has(segments[0]!)
+      if (spaces.has(segments[0]!)) return 'space'
     }
-    return await pageExistsAt(event, sitePath)
+    return await pageAt(event, sitePath)
   }
   const warnings: string[] = []
   const resolved: BlockOp[] = []
   for (const op of ops) {
-    const linked = await resolveRelativePageLinks(op.markdown, pagePath, exists)
+    const linked = await resolvePageLinks(op.markdown, pagePath, lookup)
     warnings.push(...linked.warnings)
     resolved.push({ ...op, markdown: linked.markdown })
   }
   return { ops: resolved, warnings }
 }
 
-/** Whether a page the writer may read is at the site path. */
-async function pageExistsAt(event: H3Event, sitePath: string): Promise<boolean> {
+/** The page the writer may read at the site path, or null. */
+async function pageAt(event: H3Event, sitePath: string): Promise<SitePathTarget> {
   try {
-    return (await fetchCePage(event, sitePath)) !== null
+    const found = await fetchCePage(event, sitePath)
+    return found ? { nid: found.page.nid, title: found.page.title } : null
   }
   catch (err) {
-    if ((err as { statusCode?: number }).statusCode === 403) return false
+    if ((err as { statusCode?: number }).statusCode === 403) return null
     throw err
   }
 }

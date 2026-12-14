@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { posix } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
+import { resolvePageLinks } from './written-refs'
 import {
   bundleAssetFile,
+  encodedSitePath,
   bundleHref,
   bundleIndex,
   encodedBundleHref,
@@ -101,7 +103,7 @@ describe('the OKF bundle', () => {
     )
 
     expect(from).toBe('docs/guide/setup.md')
-    expect(markdown).toBe(':doc[Guide]{nid="1" href="../guide.md"}, :doc[Other]{nid="2" href="../../o/other.md"}, [Single](../single.md), [Home](../index.md) and [Old](../guide.md)')
+    expect(markdown).toBe('[Guide](../guide.md), [Other](../../o/other.md), [Single](../single.md), [Home](../index.md) and [Old](../guide.md)')
   })
 
   it('links a plain path to a page of another space under another alias prefix absolutely', () => {
@@ -133,7 +135,7 @@ describe('the OKF bundle', () => {
       href: okfPageHref('s/faq.md', FILING),
     }, { blockIds: false })
 
-    expect(markdown).toBe(':doc[Setup]{nid="1" href="./setup.md"} and :doc[Other]{nid="2" block="b-1" href="../o/deep/other.md"}')
+    expect(markdown).toBe('[Setup](./setup.md) and [Other](../o/deep/other.md)')
   })
 
   it('links a site path or the site\'s own URL of a space relatively, any other site path absolutely', async () => {
@@ -265,5 +267,16 @@ describe('okfSitePathOfLink', () => {
       const file = okfPageFile(path)
       expect(okfSitePathOfLink('/team/x', posix.relative('team', file))).toBe(path)
     }
+  })
+})
+
+describe('encodedSitePath', () => {
+  it('encodes what a bare link target cannot hold, keeps valid escapes, and the write-back finds the page', async () => {
+    const path = '/general/a (b) ä%2Fc'
+    const href = encodedSitePath(path)
+
+    expect(href).toBe('/general/a%20%28b%29%20%C3%A4%2Fc')
+    const written = await resolvePageLinks(`[x](${href})`, async () => null, async found => found === path ? { nid: 5, title: 'T' } : null)
+    expect(written.markdown).toBe(':doc[x]{nid="5"}')
   })
 })

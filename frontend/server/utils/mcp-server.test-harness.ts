@@ -25,6 +25,9 @@ export const getKbPage = vi.fn()
 export const fetchFrontmatterSchema = vi.fn()
 export const findKbPageByPath = vi.fn()
 export const fetchCeNode = vi.fn()
+export const fetchCePage = vi.fn()
+/** The spaces the caller may read, by UUID; none unless a case says otherwise. */
+export const readableSpaces = vi.fn()
 export const fetchFrontmatterSpecs = vi.fn()
 export const listDrupalTools = vi.fn()
 export const callDrupalTool = vi.fn()
@@ -45,6 +48,7 @@ export const drupalMock = {
   fetchFrontmatterSchema: (...a: unknown[]) => fetchFrontmatterSchema(...a),
   findKbPageByPath: (...a: unknown[]) => findKbPageByPath(...a),
   fetchCeNode: (...a: unknown[]) => fetchCeNode(...a),
+  fetchCePage: (...a: unknown[]) => fetchCePage(...a),
   fetchFrontmatterSpecs: (...a: unknown[]) => fetchFrontmatterSpecs(...a),
   bearerAuthHeaders: (token: string) => ({ Authorization: `Bearer ${token}` }),
 }
@@ -64,7 +68,7 @@ export const pageExportMock = {
     users: async (uids: number[]) => Object.fromEntries(uids.map(uid => [uid, ''])),
     files: async (uuids: string[]) => Object.fromEntries(uuids.map(uuid => [uuid, {}])),
   }),
-  readableSpaces: async () => new Map<string, string>(),
+  readableSpaces: (...a: unknown[]) => readableSpaces(...a),
 }
 
 /**
@@ -195,6 +199,8 @@ export function resetMocks(): void {
   fetchFrontmatterSchema.mockReset().mockResolvedValue(SCHEMA)
   findKbPageByPath.mockReset().mockResolvedValue({ id: 'n-1', nid: 7, path: 'intro' })
   fetchCeNode.mockReset()
+  fetchCePage.mockReset().mockResolvedValue(null)
+  readableSpaces.mockReset().mockResolvedValue(new Map<string, string>())
   fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
   routeAgentEdit.mockReset().mockResolvedValue(APPLIED)
   joinAgentSession.mockReset()

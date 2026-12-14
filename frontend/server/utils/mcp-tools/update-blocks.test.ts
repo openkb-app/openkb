@@ -15,6 +15,8 @@ import {
   STALE,
   findKbPageByPath,
   fetchCeNode,
+  fetchCePage,
+  readableSpaces,
 } from '../mcp-server.test-harness'
 import { StaleBlockError, UnanchoredBlockError, UnchainedBlockError } from '../agent-peer'
 
@@ -414,6 +416,43 @@ describe('updateBlocks', () => {
     finally {
       fetchSpy.mockRestore()
     }
+  })
+
+  it('looks up every site path: a page under a renamed space or at /node/<nid> becomes a doc link, a path to no page stays', async () => {
+    readableSpaces.mockResolvedValue(new Map([['s-1', 'handbook']]))
+    const pages: Record<string, { page: { nid: number, title: string } }> = {
+      '/okb826-old-handbook/leave': { page: { nid: 9, title: 'Leave' } },
+      '/node/5': { page: { nid: 5, title: 'Five' } },
+    }
+    fetchCePage.mockImplementation(async (_event: unknown, path: string) => pages[path] ?? null)
+    const { client } = await connect()
+    await client.listTools()
+
+    const res = await client.callTool({
+      name: 'updateBlocks',
+      arguments: { path: 'intro', blocks: [{ id: 'b-4a5e25ad', markdown: '[admin](/admin/content), [node](/node/5) and [leave](/okb826-old-handbook/leave).' }] },
+    })
+
+    expect(res.isError, JSON.stringify(res.content)).toBeFalsy()
+    expect(fetchCePage).toHaveBeenCalledTimes(3)
+    expect(routeAgentEdit).toHaveBeenLastCalledWith(
+      expect.anything(), expect.anything(), expect.anything(),
+      { blocks: [{ id: 'b-4a5e25ad', markdown: '[admin](/admin/content), :doc[node]{nid="5"} and :doc[leave]{nid="9"}.' }] },
+    )
+  })
+
+  it('refuses the write when a site-path lookup fails', async () => {
+    fetchCePage.mockRejectedValue(Object.assign(new Error('boom'), { statusCode: 500 }))
+    const { client } = await connect()
+    await client.listTools()
+
+    const res = await client.callTool({
+      name: 'updateBlocks',
+      arguments: { path: 'intro', blocks: [{ id: 'b-4a5e25ad', markdown: '[admin](/admin/content).' }] },
+    })
+
+    expect(res.isError).toBe(true)
+    expect(routeAgentEdit).not.toHaveBeenCalled()
   })
 
   it('answers a changed block as updated', async () => {

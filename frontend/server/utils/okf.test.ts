@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exportOkfBody, pageSources, type OkfFileRef, type OkfResolvers } from './okf'
+import { resolvePageLinks, type SitePathTarget } from './written-refs'
 import { parseMarkdownToComarkTree, parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 const FILE = '0f8c4c2e-1111-4111-8111-111111111111'
@@ -39,15 +40,31 @@ describe('exportOkfBody', () => {
     return (await exportOkfBody(body, resolvers, { blockIds: true })).markdown
   }
 
+  /** Writes the page links of exported markdown back as `updateBlocks` does. */
+  async function writtenBack(markdown: string): Promise<string> {
+    const lookup = async (sitePath: string): Promise<SitePathTarget> => {
+      const pages = await resolvers.pages([42, 43])
+      const found = Object.entries(pages).find(([, page]) => page.path === sitePath)
+      return found ? { nid: Number(found[0]), title: found[1].title } : null
+    }
+    return (await resolvePageLinks(markdown, async () => '/general/here', lookup)).markdown
+  }
+
   /** Imports markdown as the editor does, then writes it as it is stored. */
   async function importAndStore(markdown: string): Promise<string> {
     return serializeDocToMarkdown(await parseMarkdownToDoc(markdown))
   }
 
-  it('writes a page link\'s path beside its id, and the title where its label is empty', async () => {
+  it('writes a page link as a Markdown link: its label, or the title where it has none; a block as the anchor', async () => {
     const markdown = await resolveToMarkdown('See :doc[the guide]{nid="42" block="b-1"} and :doc{nid="43"}. {#b-aaa}')
 
-    expect(markdown).toBe('See :doc[the guide]{nid="42" block="b-1" href="/general/getting-started#b-1"} and :doc[Release notes]{nid="43" href="/general/release-notes" title="Release notes"}. {#b-aaa}')
+    expect(markdown).toBe('See [the guide](/general/getting-started#b-1) and [Release notes](/general/release-notes). {#b-aaa}')
+  })
+
+  it('writes a list of page links as a list of Markdown links', async () => {
+    const markdown = await resolveToMarkdown(':doc{nid="42"} {#b-aaa}\n\n- :doc{nid="42"}\n- :doc[notes]{nid="43"} {#b-bbb}')
+
+    expect(markdown).toBe('[Getting started](/general/getting-started) {#b-aaa}\n\n- [Getting started](/general/getting-started)\n- [notes](/general/release-notes) {#b-bbb}')
   })
 
   it('writes a cited page\'s link and title beside its id; a URL citation and a page the reader may not see stay as they are', async () => {
@@ -116,24 +133,25 @@ describe('exportOkfBody', () => {
     expect(markdown).toContain('![external](https://example.com/x.png)')
   })
 
-  it('strips backslashes from resolved values, so a title cannot break out of its attribute', async () => {
+  it('strips backslashes from resolved values, so a name cannot break out of its attribute; a title stays link text', async () => {
     const hostile = '\'\\" href=javascript:alert(1) nid=5 x=\\'
     const { markdown } = await exportOkfBody('See :doc{nid="42"} and :mention{uid="3"}. {#b-aaa}', {
       ...resolvers,
-      pages: async () => ({ 42: { title: hostile, path: '/general/getting-started' } }),
+      pages: async () => ({ 42: { title: `${hostile}](javascript:alert(1)) [`, path: '/general/getting-started' } }),
       users: async () => ({ 3: hostile }),
     }, { blockIds: true })
-    const parsed = JSON.stringify(await parseMarkdownToComarkTree(markdown))
-    const doc = /\["doc",(\{[^}]*\})/.exec(parsed)
+    const tree = await parseMarkdownToComarkTree(markdown)
+    const parsed = JSON.stringify(tree)
+    const link = /\["a",(\{[^}]*\})/.exec(parsed)
     const mention = /\["mention",(\{[^}]*\})/.exec(parsed)
 
-    expect(Object.keys(JSON.parse(doc![1]!)).sort()).toEqual(['href', 'nid', 'title'])
-    expect(JSON.parse(doc![1]!)).toMatchObject({ nid: '42', href: '/general/getting-started' })
+    expect(JSON.parse(link![1]!)).toEqual({ href: '/general/getting-started' })
+    expect(parsed).not.toContain('"href":"javascript')
     expect(Object.keys(JSON.parse(mention![1]!)).sort()).toEqual(['name', 'uid'])
     expect(JSON.parse(mention![1]!)).toMatchObject({ uid: '3' })
   })
 
-  it('round-trips: export, import, export gives the same body; the import stores the page as it was', async () => {
+  it('round-trips: export, write back, export gives the same body; the write stores the page as it was', async () => {
     const stored = await importAndStore([
       '# Kept {#b-h1}',
       '',
@@ -173,7 +191,7 @@ describe('exportOkfBody', () => {
     ].join('\n'))
 
     const exported = await resolveToMarkdown(stored)
-    const imported = await importAndStore(exported)
+    const imported = await importAndStore(await writtenBack(exported))
 
     expect(exported).not.toBe(stored)
     expect(imported).toBe(stored)
@@ -231,7 +249,7 @@ describe('exportOkfBody', () => {
     expect(markdown).toBe([
       '# Title',
       '',
-      'See :doc[Getting started]{nid="42" href="/general/getting-started" title="Getting started"}.',
+      'See [Getting started](/general/getting-started).',
       '',
       '::callout{type="info"}',
       '- one',
