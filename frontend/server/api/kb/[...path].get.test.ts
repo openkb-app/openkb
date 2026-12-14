@@ -122,6 +122,29 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
     expect(fetchCeWorkingCopy).toHaveBeenCalledWith({}, 7, live)
   })
 
+  it('.md → Drupal\'s frontmatter keys above the body', async () => {
+    fetchCePage.mockResolvedValue({
+      ...cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Body.' }),
+      props: { frontmatter: JSON.stringify({ 'type': 'guide', 'title': 'Getting started', 'status': 'stable', 'x-openkb-owner': 'Ada' }) },
+    })
+
+    expect(await handler(event('team-wiki/getting-started.md'))).toBe(
+      '---\ntype: guide\ntitle: Getting started\nstatus: stable\nx-openkb-owner: Ada\n---\n\nBody.',
+    )
+  })
+
+  it('/draft.md → the stored draft, never the open session', async () => {
+    liveContent.mockReturnValue({ body: 'Unsaved.', fields: {}, blockMeta: {} })
+    fetchCePage.mockResolvedValue(cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Published.' }, true))
+    fetchCeWorkingCopy.mockResolvedValue(cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Draft.' }))
+
+    const md = await handler(event('team-wiki/getting-started/draft.md')) as string
+
+    expect(md).toContain('Draft.')
+    expect(md).not.toContain('Unsaved.')
+    expect(liveContent).not.toHaveBeenCalled()
+  })
+
   it('/draft.md → the working copy when a `draft` subpage is hidden from the account', async () => {
     hiddenDraftSubpages.add('team-wiki/getting-started/draft')
     const live = cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Published.' }, true)

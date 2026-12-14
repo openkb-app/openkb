@@ -186,7 +186,7 @@ describe('exportBundleOkf', () => {
         blockMeta: null,
         blockMetaNames: {},
       },
-      props: {},
+      props: { frontmatter: JSON.stringify({ type: 'Page', title: 'Probe', status: 'stable' }) },
     })
     resolveFileUuids.mockResolvedValue({
       u1: { url: u1Url, name: 'a b.png', size: sizes[0] },
@@ -232,6 +232,7 @@ describe('exportBundleOkf', () => {
     ])
     expect(strFromU8(zip['docs/files/images/2026-12/a-b.png']!)).toBe('png')
     const page = strFromU8(zip['docs/probe.md']!)
+    expect(page).toMatch(/^---\ntype: Page\ntitle: Probe\nstatus: stable\n/)
     expect(page).toContain('src="./files/images/2026-12/a-b.png"')
     expect(page).toContain('::attachment{file="u1" href="./files/images/2026-12/a-b.png"')
     expect(page).toContain('href="./files/attachments/2026-12/notes.md.txt"')

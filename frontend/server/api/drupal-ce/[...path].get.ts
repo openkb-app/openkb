@@ -4,6 +4,7 @@ import { fetchUpstream, relaySetCookie, upstreamError } from '../../utils/upstre
 import { enrichCePage, type CePage } from '../../utils/drupal-ce-enrich'
 import { bodyAllowedHtml, bodyTrustedHosts } from '../../utils/comark-allowed-html'
 import { forwardedAuthHeaders } from '../../utils/actor'
+import { publicOrigin } from '../../utils/public-origin'
 import { drupalPath } from '../../utils/drupal-proxy'
 import { loggablePath } from '#shared/utils/loggable-path'
 
@@ -34,5 +35,5 @@ export default defineEventHandler(async (event) => {
   relaySetCookie(event, res)
   if (!res.ok) throw await upstreamError(res, `CE-API ${loggablePath(path)}`)
   const page = (await res.json()) as CePage
-  return enrichCePage(page, auth, await bodyAllowedHtml(), await bodyTrustedHosts())
+  return enrichCePage(page, auth, await bodyAllowedHtml(), await bodyTrustedHosts(), publicOrigin(event))
 })

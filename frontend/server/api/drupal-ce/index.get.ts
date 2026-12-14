@@ -4,6 +4,7 @@ import { fetchUpstream, relaySetCookie, upstreamError } from '../../utils/upstre
 import { enrichCePage, type CePage } from '../../utils/drupal-ce-enrich'
 import { bodyAllowedHtml, bodyTrustedHosts } from '../../utils/comark-allowed-html'
 import { forwardedAuthHeaders } from '../../utils/actor'
+import { publicOrigin } from '../../utils/public-origin'
 
 /**
  * Sibling of [...path].get.ts that catches the empty-path request to
@@ -19,5 +20,5 @@ export default defineEventHandler(async (event) => {
   const res = await fetchUpstream(url, { headers: { Accept: 'application/json', ...auth } })
   relaySetCookie(event, res)
   if (!res.ok) throw await upstreamError(res, 'CE-API front page')
-  return enrichCePage(await res.json() as CePage, auth, await bodyAllowedHtml(), await bodyTrustedHosts())
+  return enrichCePage(await res.json() as CePage, auth, await bodyAllowedHtml(), await bodyTrustedHosts(), publicOrigin(event))
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exportOkfBody, pageSources, type OkfFileRef, type OkfResolvers } from './okf'
+import { exportOkfBody, type OkfFileRef, type OkfResolvers } from './okf'
 import { resolvePageLinks, type SitePathTarget } from './written-refs'
 import { parseMarkdownToComarkTree, parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
@@ -19,20 +19,6 @@ const resolvers: OkfResolvers = {
   href: (page, block) => `${page.path}${block ? `#${block}` : ''}`,
   origin: 'https://kb.example',
 }
-
-describe('pageSources', () => {
-  it('answers the sources the exported body names, absolute URLs on the origin', async () => {
-    const body = 'A claim.:citation{nid="42" block="b-2"} Gone.:citation{nid="99"} Web.:citation{url="https://example.com/x"} Notes.:citation{nid="43"} {#b-1}'
-
-    expect(await pageSources(body, resolvers)).toEqual((await exportOkfBody(body, resolvers, { blockIds: true })).sources)
-    expect(await pageSources(body, resolvers)).toEqual([
-      { id: 'getting-started-b-2', resource: 'https://kb.example/general/getting-started#b-2', title: 'Getting started' },
-      { id: 'node-99', resource: 'https://kb.example/node/99' },
-      { id: 'example.com', resource: 'https://example.com/x', title: 'example.com' },
-      { id: 'release-notes', resource: 'https://kb.example/general/release-notes', title: 'Release notes' },
-    ])
-  })
-})
 
 describe('exportOkfBody', () => {
   /** Exports a body with its block ids and returns its markdown. */

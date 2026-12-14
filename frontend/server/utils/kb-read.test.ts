@@ -131,14 +131,13 @@ describe('getKbPage', () => {
   it('projects the published page off the CE page it already read', async () => {
     const page = await getKbPage(EVENT, 'team-wiki/getting-started.md')
 
-    // The page comes back once: the frontmatter block above the body, and the
-    // fields structured. No second copy of the body beside it.
+    // The body without a frontmatter block; the fields structured.
     expect(page).toEqual({
       nid: expect.any(Number),
       path: '/team-wiki/getting-started',
       title: 'Getting started',
       frontmatter: { description: 'An abstract.', tags: [{ id: 't-1', label: 'platform' }] },
-      markdown: expect.stringContaining('description: An abstract.'),
+      markdown: expect.not.stringContaining('---'),
       // What an updateBlocks op sends back as `expect` (OKB-164).
       versions: { 'b-1': expect.stringMatching(/^[0-9a-f]{12}$/) },
     })
@@ -157,7 +156,7 @@ describe('getKbPage', () => {
     const page = await getKbPage(EVENT, 'team-wiki/getting-started', { version: 'working-copy' })
 
     expect(page).toMatchObject({
-      markdown: expect.stringContaining('Draft body.'),
+      markdown: 'Draft body.',
       frontmatter: { description: 'Draft abstract.', tags: [] },
     })
     // The path read is handed over, so the live revision is not fetched twice.

@@ -73,6 +73,35 @@ describe('enrichCePage', () => {
   })
 })
 
+describe('enrichCePage frontmatter', () => {
+  it('adds sources for the citations the reader may see, as the last key of Drupal\'s keys', async () => {
+    const page = kbResponse()
+    page.content!.props!.body = { value: 'A.:citation{nid="42" block="b-2"} B.:citation{nid="99"} {#b-1}\n' }
+    page.content!.props!.frontmatter = JSON.stringify({ type: 'guide', title: 'Hello', status: 'stable' })
+    const drupalFetchWithAuth = vi.fn()
+    vi.doMock('./doc-links', async original => ({
+      ...await original<typeof import('./doc-links')>(),
+      resolveCiteNids: async (_auth: unknown, nids: number[]) => Object.fromEntries(nids.filter(nid => nid === 42).map(nid => [nid, { title: 'Guide', path: '/wiki/guide', versions: {} }])),
+    }))
+    vi.doMock('./drupal', async original => ({ ...await original<typeof import('./drupal')>(), drupalFetchWithAuth }))
+    vi.resetModules()
+    const { enrichCePage: enrich } = await import('./drupal-ce-enrich')
+    const out = await enrich(page, { Cookie: 'SESS=reader' }, undefined, [], 'https://kb.example')
+    vi.doUnmock('./doc-links')
+    vi.doUnmock('./drupal')
+
+    expect(out.content?.props?.frontmatter).toEqual({
+      type: 'guide',
+      title: 'Hello',
+      status: 'stable',
+      sources: [
+        { id: 'guide-b-2', resource: 'https://kb.example/wiki/guide#b-2', title: 'Guide' },
+        { id: 'node-99', resource: 'https://kb.example/node/99' },
+      ],
+    })
+  })
+})
+
 const CLAUDE_AGENT = 'c1a0de00-0000-4000-8000-000000000001'
 
 /** The current names Drupal ships beside the sidecar. */

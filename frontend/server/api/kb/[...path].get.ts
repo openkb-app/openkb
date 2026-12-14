@@ -1,6 +1,6 @@
 import { defineEventHandler, getRouterParam, createError, setResponseHeaders, type H3Event } from 'h3'
 import { findKbPageByPath } from '../../utils/drupal'
-import { getKbPage } from '../../utils/kb-read'
+import { getKbPageDocument } from '../../utils/kb-read'
 import { exportBundleOkf, exportPageHtml, exportPageMarkdown } from '../../utils/page-export'
 
 /** The headers of a Markdown export. */
@@ -17,16 +17,15 @@ const MARKDOWN_EXPORT_HEADERS = {
  * path now (`team-wiki/getting-started`) — a single `[slug]` param cannot carry
  * the slash. It serves three shapes off that path:
  *
- *  - `<path>/draft.md` → the working copy (the draft the editing surfaces
- *    write): the same format as the published `.md`, a different revision.
- *    An account that may not write the page is refused with a 403 — the
- *    address is for the surfaces that edit. An editor whose page carries
- *    no forward draft reads the published body here, which is what their
- *    write would start from.
- *  - `<path>.md` → the wire format: the OKF frontmatter
- *    (server/utils/frontmatter.ts) above the *published* comark body
- *    (text/markdown), the same text Drupal's `tool_api__get_page` tool serves.
- *    Draft writes are invisible here by design.
+ *  - `<path>/draft.md` → the stored working copy: the same format as the
+ *    published `.md`, the forward draft's revision. Unsaved session edits
+ *    are not in it. An account that may not write the page is refused with
+ *    a 403 — the address is for the surfaces that edit. An editor whose page
+ *    carries no forward draft reads the published body here, which is what
+ *    their write would start from.
+ *  - `<path>.md` → the wire format: the OKF frontmatter, Drupal's keys plus
+ *    `sources` (server/utils/okf-sources.ts), above the *published* comark
+ *    body (text/markdown). Draft writes are invisible here by design.
  *  - `<path>.okf.md` → the export: the same frontmatter above the body, each
  *    reference with what it points to beside its id (server/utils/okf.ts).
  *  - `<path>.openkb.md` → the same export with the block ids.
@@ -72,20 +71,20 @@ export default defineEventHandler(async (event) => {
 
   const draftStem = await workingCopyStem(event, path, 'md')
   if (draftStem) {
-    const page = await getKbPage(event, draftStem, { version: 'working-copy' })
-    if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
+    const document = await getKbPageDocument(event, draftStem, 'working-copy')
+    if (document === null) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
     event.node.res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
     // Names the revision this body came from, so a caller reading both
     // addresses can tell them apart without comparing content.
     event.node.res.setHeader('X-OpenKB-Revision', 'working-copy')
-    return page.markdown
+    return document
   }
 
   if (path.endsWith('.md')) {
-    const page = await getKbPage(event, path)
-    if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
+    const document = await getKbPageDocument(event, path)
+    if (document === null) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
     event.node.res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
-    return page.markdown
+    return document
   }
 
   const page = await findKbPageByPath(event, path)

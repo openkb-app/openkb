@@ -10,8 +10,8 @@ import {
 import { forwardedAuthHeaders } from './actor'
 import { asCollabServer, collabIdentityConfigured } from './collab-identity'
 import { mapCeFieldValues, type FieldSpec, type FieldValues } from '#shared/entity-fields'
-import { pageChangedSeconds, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
-import { pageSources } from './okf'
+import { pageMarkdown, projectFields } from './frontmatter'
+import { bodySources, okfFrontmatterWithSources } from './okf-sources'
 import { resolveDocNids } from './doc-links'
 import { publicOrigin } from './public-origin'
 import { liveContent, liveThreads, type LiveContent } from './session-read'
@@ -27,8 +27,6 @@ import {
   contributorsSince,
   fieldKeyOf,
   NO_ACTOR_NAMES,
-  parseBlockMeta,
-  type BlockMetaMap,
   TITLE_REVIEW_KEY,
   type ActorNames,
   type PageBlock,
@@ -38,20 +36,19 @@ import type { CommentThread } from '#shared/block-comments'
 import { awaitingReview, canPublishNow, type ModerationStatus } from '#shared/utils/moderation'
 
 /**
- * Read-only knowledge-base access, shared by the `.md` server route and the
- * MCP read tool (server/utils/mcp-tools/get-page-for-editing.ts).
+ * Read-only knowledge-base access, for the `.md` server route and the MCP
+ * read tool (server/utils/mcp-tools/get-page-for-editing.ts).
  *
- * There is one code path per read: the `.md` GET endpoint and the MCP tool
- * route through the functions here, so an agent reading a page over MCP sees
- * exactly what the HTTP endpoint serves — same projection, same upstream, same
- * actor-scoped auth (Drupal enforces everything; the request's Bearer token or
- * cookie is forwarded unchanged). Search is not here: it does not go through
- * Drupal at all (server/utils/kb-search.ts).
+ * - `.md` and `draft.md` read stored revisions ({@link getKbPageDocument}).
+ * - `getPageForEditing` reads the working copy, live while a session is open
+ *   ({@link getKbPage}).
+ * - Both forward the request's Bearer token or cookie unchanged; Drupal
+ *   enforces access. Search does not go through Drupal at all
+ *   (server/utils/kb-search.ts).
  */
 
 /**
- * A knowledge-base page in the shapes the `.md` route and MCP
- * `getPageForEditing` need.
+ * A knowledge-base page in the shape MCP `getPageForEditing` needs.
  */
 export interface KbPage {
   nid: number
@@ -61,9 +58,8 @@ export interface KbPage {
   /** Exposed fields, in form-display order, keyed as `updateFields` takes them. */
   frontmatter: Record<string, unknown>
   /**
-   * The whole page in the `.md` format: the OKF frontmatter block
-   * (./frontmatter.ts) above the canonical comark/MDC body. The one carrier
-   * of the body — a reader that wants the body alone strips the block.
+   * The canonical comark/MDC body, with its `{#b-…}` block ids; no
+   * frontmatter: the fields are {@link frontmatter}.
    *
    * The body is the stored one, canonical but for the exceptions ADR 0024
    * names.
@@ -153,9 +149,8 @@ export interface PendingItem {
 export interface KbPageOptions {
   /**
    * Which revision to project. `'default'` (the default) is the published
-   * resource `GET /api/kb/<space>/<slug>.md` serves; `'working-copy'` is the draft
-   * subresource's, i.e. the forward draft when one exists and the published
-   * content when none does.
+   * revision; `'working-copy'` is the live session when one is open, else the
+   * forward draft when one exists, else the published content.
    */
   version?: PageVersion
   /**
@@ -217,13 +212,9 @@ export async function getKbPage(
       title: page.title,
       storedBody: page.body,
       values: mapCeFieldValues(specs, props),
-      moderationState: props.moderationState,
-      blockMeta: parseBlockMeta(page.blockMeta),
-      names: page.blockMetaNames,
-      changed: props.changed,
     }
     const status = await pageStatus(event, options, found)
-    return project(event, published, status, undefined, parent)
+    return project(published, status, undefined, parent)
   }
 
   if (!canEdit) {
@@ -244,17 +235,40 @@ export async function getKbPage(
     title: draft.page.title,
     storedBody: live?.body ?? draft.page.body,
     values: live ? { ...values, ...live.fields } : values,
-    moderationState: draft.props.moderationState,
-    blockMeta: live?.blockMeta ?? parseBlockMeta(draft.page.blockMeta),
-    names: draft.page.blockMetaNames,
-    changed: draft.props.changed,
   }
   const status = await pageStatus(event, options, found, live, draft.page.blockMetaNames)
   const comments = await pageComments(options, page.nid)
-  const projected = await project(event, workingCopy, status, comments, parent)
+  const projected = project(workingCopy, status, comments, parent)
   if (!options.withFiles) return projected
   const files = await downloadableFiles(forwardedAuthHeaders(event), live?.files ?? ceFileLists(draft.props))
   return { ...projected, files }
+}
+
+/**
+ * The page in the `.md` format: the OKF frontmatter above the stored body.
+ *
+ * - `'default'` reads the published revision, `'working-copy'` the stored
+ *   forward draft; unsaved session edits are not part of either.
+ * - The frontmatter is Drupal's keys plus the `sources` the body's citations
+ *   name for this reader.
+ * - Null when no page lives at the path; a working copy the caller may not
+ *   write is refused with a 403.
+ */
+export async function getKbPageDocument(
+  event: H3Event,
+  path: string,
+  version: PageVersion = 'default',
+): Promise<string | null> {
+  const found = await fetchCePage(event, path.replace(/\.md$/, ''))
+  if (!found) return null
+  if (version === 'working-copy' && !found.canEdit) {
+    throw createError({ statusCode: 403, statusMessage: 'Not allowed to read the working copy' })
+  }
+  const auth = forwardedAuthHeaders(event)
+  const read = version === 'working-copy' ? await fetchCeWorkingCopy(auth, found.page.nid, found) : found
+  const body = decodePageEntities(read.page.body)
+  const sources = await bodySources(body, nids => resolveDocNids(auth, nids), publicOrigin(event))
+  return pageMarkdown(okfFrontmatterWithSources(read.props.frontmatter, sources), body)
 }
 
 /**
@@ -408,45 +422,23 @@ interface RevisionRead {
   title: string
   storedBody: string
   values: FieldValues
-  /** The CE props the frontmatter reads, as Drupal sent them. */
-  moderationState: unknown
-  changed: unknown
-  blockMeta: BlockMetaMap
-  names: ActorNames
 }
 
 /** Builds the {@link KbPage} of one revision. */
-async function project(
-  event: H3Event,
+function project(
   revision: RevisionRead,
   status?: PageStatus,
   comments?: CommentThread[],
   parent?: PageRef,
-): Promise<KbPage> {
-  // Whoever reads here reads source — a model over MCP, a person on the
-  // `.md` address — so the body carries characters, not entities a stored
-  // body may hold (ADR 0014). Frontmatter values are never markdown.
-  const body = decodePageEntities(revision.storedBody)
-  const fields = projectFields(revision.specs, revision.values)
-  const auth = forwardedAuthHeaders(event)
-  const frontmatter = pageFrontmatter({
-    title: revision.title,
-    fields,
-    moderationState: typeof revision.moderationState === 'string' ? revision.moderationState : null,
-    blockMeta: revision.blockMeta,
-    names: revision.names,
-    changed: pageChangedSeconds(revision.changed),
-    sources: await pageSources(body, {
-      pages: nids => resolveDocNids(auth, nids),
-      origin: publicOrigin(event),
-    }),
-  })
+): KbPage {
   return {
     nid: revision.nid,
     path: revision.path,
     title: revision.title,
-    frontmatter: fields,
-    markdown: pageMarkdown(frontmatter, body),
+    frontmatter: projectFields(revision.specs, revision.values),
+    // A model reads source: characters, not the entities a stored body may
+    // hold (ADR 0014).
+    markdown: decodePageEntities(revision.storedBody),
     versions: blockVersions(revision.storedBody),
     ...(status ? { status } : {}),
     ...(comments ? { comments } : {}),

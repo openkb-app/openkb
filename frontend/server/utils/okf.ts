@@ -9,8 +9,8 @@
  *   resolved for the reader (see {@link resolveNode}).
  * - With {@link ExportOptions.blockIds} off, the block ids and their
  *   `::block` wrappers are dropped; nothing else differs.
- * - The frontmatter is ./frontmatter.ts's; the `x-` prefix of its own keys is
- *   our convention, OKF §4.1 allows any keys.
+ * - The frontmatter is Drupal's keys plus the `sources` of ./okf-sources.ts;
+ *   the `x-` prefix of its own keys is our convention, OKF §4.1 allows any keys.
  *
  * Whatever needs Drupal comes in through {@link OkfResolvers}.
  */
@@ -19,7 +19,6 @@ import { BLOCK_WRAPPER_TAG, isRawHtml } from '#shared/comark/pm-mapper'
 import { escapeBareBraces, renderHandlers } from '#shared/comark/render-handlers'
 import { comarkComponentDeclarations } from '#shared/utils/comark-components'
 import {
-  DROPPED_TAGS,
   collectCiteNids,
   collectDocNids,
   collectFileUuids,
@@ -31,9 +30,10 @@ import {
   type ComarkProps,
 } from '#shared/utils/comark-tree'
 import { DOC_LINK_TAG, docLinkTarget } from '#shared/utils/doc-links'
-import { CITATION_TAG, citeKey, citeTarget, citeUrlTitle, type CiteTarget } from '#shared/utils/citations'
+import { CITATION_TAG, citeTarget } from '#shared/utils/citations'
 import { isUserRefsSchema, parseUserRefs } from '#shared/utils/comark-prop-types'
 import { BLOCK_ID_PREFIX } from '#shared/page-blocks'
+import { collectSources, type OkfSource } from './okf-sources'
 
 /** A page as the resolvers answer it. */
 export interface OkfPageRef {
@@ -63,13 +63,6 @@ export interface OkfResolvers {
   link?: (href: string) => string
   /** The origin a `sources` entry's absolute URL starts with. */
   origin: string
-}
-
-/** One `sources` entry (§5.1). */
-export interface OkfSource {
-  id: string
-  resource: string
-  title?: string
 }
 
 /** The exported body, and the sources its citations name. */
@@ -109,7 +102,7 @@ export async function exportOkfBody(body: string, resolvers: OkfResolvers, optio
   const nodes = escapeBareBraces(options.blockIds ? resolved : resolved.flatMap(dropBlockIds))
   return {
     markdown: await renderComarkNodesToMarkdown(nodes, renderHandlers),
-    sources: [...collectSources(tree, pages, resolvers.origin).values()],
+    sources: collectSources(tree, pages, resolvers.origin),
   }
 }
 
@@ -127,69 +120,6 @@ function dropBlockIds(node: ComarkNode): ComarkNode[] {
 /** Returns a prop as a string; empty when it is none. */
 function stringProp(value: unknown): string {
   return typeof value === 'string' ? value : ''
-}
-
-/** Returns the `sources` (§5.1) of a stored body: one entry per citation target, in order of first citation. */
-export async function pageSources(
-  body: string,
-  resolvers: Pick<OkfResolvers, 'pages' | 'origin'>,
-): Promise<OkfSource[]> {
-  // Most bodies cite nothing: those are not parsed.
-  if (!body.includes(`:${CITATION_TAG}`)) return []
-  const tree = await parseComark(body, { headingIds: false })
-  const nids = collectCiteNids(tree)
-  const pages = nids.length > 0 ? await resolvers.pages(nids) : {}
-  return [...collectSources(tree, pages, resolvers.origin).values()]
-}
-
-/** Collects the sources of a tree, keyed by citation target, in order of first citation. */
-function collectSources(tree: ComarkNode[], pages: Record<number, OkfPageRef>, origin: string): Map<string, OkfSource> {
-  const sources = new Map<string, OkfSource>()
-
-  /** Records the citations of one node and its children. */
-  const collectNodeSources = (node: ComarkNode): void => {
-    if (typeof node === 'string') return
-    const [tag, props, ...children] = node
-    if (!tag || DROPPED_TAGS.has(tag)) return
-    if (tag !== CITATION_TAG) {
-      children.forEach(collectNodeSources)
-      return
-    }
-    const target = citeTarget(props)
-    if (target && !sources.has(citeKey(target))) {
-      sources.set(citeKey(target), sourceOf(target, pages, origin, sources))
-    }
-  }
-
-  tree.forEach(collectNodeSources)
-  return sources
-}
-
-/** Builds the `sources` entry of one citation target, its id unique in the page. */
-function sourceOf(target: CiteTarget, pages: Record<number, OkfPageRef>, origin: string, sources: Map<string, OkfSource>): OkfSource {
-  const taken = new Set([...sources.values()].map(source => source.id))
-  if (target.kind === 'url') {
-    const title = citeUrlTitle(target.url)
-    return { id: uniqueId(sourceLabel(title), taken), resource: target.url, title }
-  }
-  const page = pages[target.nid]
-  const base = page ? sourceLabel(page.path.split('/').filter(Boolean).at(-1) ?? '') : `node-${target.nid}`
-  const id = uniqueId(target.block ? `${base}-${target.block}` : base, taken)
-  const anchor = target.block ? `#${target.block}` : ''
-  if (!page) return { id, resource: `${origin}/node/${target.nid}${anchor}` }
-  return { id, resource: `${origin}${page.path}${anchor}`, title: page.title }
-}
-
-/** Turns text into a source id: no whitespace, no brackets. */
-function sourceLabel(text: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '') || 'source'
-}
-
-/** Returns `id`, or `id-2`, `id-3`, … when it is taken. */
-function uniqueId(id: string, taken: Set<string>): string {
-  let candidate = id
-  for (let n = 2; taken.has(candidate); n++) candidate = `${id}-${n}`
-  return candidate
 }
 
 /** The attributes a reference gets written beside its id, by component. */

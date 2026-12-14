@@ -1,4 +1,4 @@
-import { citationsByBlock, markdownToTree, type AllowedHtml, type CitationSource } from '#shared/utils/comark-tree'
+import { citationsByBlock, cleanTree, parseComark, type AllowedHtml, type CitationSource, type ResolvedCite } from '#shared/utils/comark-tree'
 import { highlightToTokens } from '#shared/utils/code-highlight'
 import { renderFence } from './fences'
 import { resolveFileUuids } from './files'
@@ -8,6 +8,7 @@ import { resolveCiteNids, resolveDocNids } from './doc-links'
 import { blockByline, hasRecord, parseBlockMeta, type ActorNames, type BlockByline } from '#shared/page-blocks'
 import { ceActorNames } from './drupal'
 import { fetchAccountNames } from './account-names'
+import { collectSources, okfFrontmatterWithSources } from './okf-sources'
 
 /**
  * The custom_elements `raw` formatter emits a text_long field as the full
@@ -28,6 +29,8 @@ export interface CePage {
       blockProvenance?: Record<string, BlockByline>
       blockCitations?: Record<string, CitationSource[]>
       pageFiles?: PageAttachment[]
+      /** Drupal's OKF frontmatter keys as JSON; leaves as an object with `sources`. */
+      frontmatter?: string | Record<string, unknown>
     } & Record<string, unknown>
     slots?: Record<string, unknown[]>
   } & Record<string, unknown>
@@ -131,6 +134,10 @@ export function blockProvenanceFrom(raw: string | null, names: ActorNames): Reco
  * A uid the lookup does not answer, or a failed lookup, reads as the
  * unknown-user text.
  *
+ * The OKF frontmatter keys Drupal sends as JSON on `content.props.frontmatter`
+ * leave as an object, with the `sources` the resolved citations name for this
+ * reader (./okf-sources.ts); `origin` starts their addresses.
+ *
  * The block-provenance sidecar rides along the same way: `field_kb_block_meta`
  * arrives as raw JSON on `content.props.blockMeta` and leaves as the derived
  * `content.props.blockProvenance`, keyed by the `id="b-…"` the rendered tree
@@ -143,6 +150,7 @@ export async function enrichCePage(
   auth: Record<string, string> = {},
   allowedHtml?: AllowedHtml,
   allowedHosts: readonly string[] = [],
+  origin = '',
 ): Promise<CePage> {
   const content = page?.content
   if (!content || content.element !== 'node-kb-page') return page
@@ -158,10 +166,15 @@ export async function enrichCePage(
     for (const [uuid, file] of Object.entries(found)) files[uuid] = names[uuid] ? { ...file, name: names[uuid] } : file
     return files
   }
-  const bodyTree = await markdownToTree(markdown, {
+  const parsed = await parseComark(markdown)
+  let cited: Record<number, ResolvedCite> = {}
+  const bodyTree = await cleanTree(parsed, {
     resolveFiles: resolve,
     resolveDocs: nids => resolveDocNids(auth, nids),
-    resolveCites: nids => resolveCiteNids(auth, nids),
+    resolveCites: async (nids) => {
+      cited = await resolveCiteNids(auth, nids)
+      return cited
+    },
     resolveUsers: async uids => Object.fromEntries(await fetchAccountNames(uids, run => run(auth))),
     allowedHtml,
     allowedHosts,
@@ -174,6 +187,7 @@ export async function enrichCePage(
   if (rest.length > 0) await resolve(rest)
   const pageFiles = pageAttachments(fieldIds, hidden, bodyTree, files)
   const blockCitations = citationsByBlock(bodyTree)
+  const frontmatter = okfFrontmatterWithSources(content.props?.frontmatter, collectSources(parsed, cited, origin))
   // The raw file lists are consumed into `pageFiles` and `::image{file}`.
   const { body: _drop, blockMeta: _dropMeta, attachments: _files, images: _images, ...restProps } = content.props ?? {}
   const blockProvenance = blockProvenanceFrom(rawValue(content.props?.blockMeta), ceActorNames(content.props?.blockMeta))
@@ -189,6 +203,7 @@ export async function enrichCePage(
         // Likewise omitted where the page cites nothing.
         ...(Object.keys(blockCitations).length > 0 ? { blockCitations } : {}),
         ...(pageFiles.length > 0 ? { pageFiles } : {}),
+        frontmatter,
         bodyTree,
       },
     },

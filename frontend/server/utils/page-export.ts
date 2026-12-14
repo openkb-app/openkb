@@ -2,7 +2,7 @@ import { createError, setResponseHeaders, type H3Event } from 'h3'
 import { useNitroApp } from 'nitropack/runtime'
 import { decode } from 'ufo'
 import { loggablePath } from '#shared/utils/loggable-path'
-import { drupalBaseUrl, fetchCePage, fetchFrontmatterSpecs, publicDrupalBaseUrl } from './drupal'
+import { drupalBaseUrl, fetchCePage, publicDrupalBaseUrl } from './drupal'
 import { forwardedAuthHeaders } from './actor'
 import { exportRenderHeaders } from './export-render'
 import { fetchUpstream } from './upstream'
@@ -11,7 +11,8 @@ import { fetchAccountNames } from './account-names'
 import { resolveDocNidsWithSpace } from './doc-links'
 import { resolveFileUuids } from './files'
 import { decodePageEntities } from './comark-entities'
-import { pageChangedSeconds, pageFrontmatter, pageMarkdown, projectFields } from './frontmatter'
+import { pageMarkdown } from './frontmatter'
+import { okfFrontmatterWithSources } from './okf-sources'
 import { exportOkfBody, type OkfFileRef, type OkfResolvers } from './okf'
 import {
   bundleAssetFile,
@@ -34,9 +35,7 @@ import {
 } from './okf-bundle'
 import { listSpaceNavigation, readSpace } from './spaces'
 import { publicOrigin } from './public-origin'
-import { mapCeFieldValues, type FieldSpec } from '#shared/entity-fields'
 import { descriptionText } from '#shared/utils/kb-spaces'
-import { parseBlockMeta } from '#shared/page-blocks'
 import { docLinkHref } from '#shared/utils/doc-links'
 import { pageExportFileName } from '#shared/utils/export-name'
 import type { CePageRead, PageVersion } from './drupal'
@@ -123,9 +122,8 @@ export async function exportPageMarkdown(event: H3Event, path: string, blockIds:
   if (!found) {
     throw createError({ statusCode: 404, statusMessage: 'Page not found' })
   }
-  const specs = await fetchFrontmatterSpecs(event)
   const format: MarkdownFormat = blockIds ? { blockIds } : { blockIds, filing: await pageFiling(event, found) }
-  const { document } = await exportMarkdownOfPage(event, found, specs, format)
+  const { document } = await exportMarkdownOfPage(event, found, format)
   return document
 }
 
@@ -220,7 +218,6 @@ async function buildBundle(
     }
   })
   const roots = pagesWithRead(scope.roots, reads)
-  const specs = await fetchFrontmatterSpecs(event)
   const filing: OkfFiling = {
     spaces: await readableSpaces(event),
     pages: spacePages(scope.space, scope.tree),
@@ -235,7 +232,7 @@ async function buildBundle(
     const found = reads.get(pagePath)!
     const file = pageFiles.get(pagePath)!
     const fileResolver = bundleFileResolver(event, scope.space, file, assets, takenAssetFiles)
-    const { document, description } = await exportMarkdownOfPage(event, found, specs, format, fileResolver)
+    const { document, description } = await exportMarkdownOfPage(event, found, format, fileResolver)
     files[file] = document
     if (description) {
       descriptions.set(pagePath, description)
@@ -505,7 +502,6 @@ function pagesWithRead(pages: OkfBundlePage[], reads: Map<string, CePageRead>): 
 async function exportMarkdownOfPage(
   event: H3Event,
   found: CePageRead,
-  specs: FieldSpec[],
   format: MarkdownFormat,
   files?: OkfResolvers['files'],
 ): Promise<{ document: string, description: string | null }> {
@@ -522,15 +518,7 @@ async function exportMarkdownOfPage(
     ...links,
     origin,
   }, { blockIds: format.blockIds })
-  const frontmatter = pageFrontmatter({
-    title: page.title,
-    fields: projectFields(specs, mapCeFieldValues(specs, props)),
-    moderationState: typeof props.moderationState === 'string' ? props.moderationState : null,
-    blockMeta: parseBlockMeta(page.blockMeta),
-    names: page.blockMetaNames,
-    changed: pageChangedSeconds(props.changed),
-    sources,
-  })
+  const frontmatter = okfFrontmatterWithSources(props.frontmatter, sources)
   if (!format.blockIds) {
     frontmatter[OKF_ORIGIN_KEY] = origin
   }

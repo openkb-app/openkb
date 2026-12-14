@@ -42,10 +42,10 @@ export function getPageForEditingTool(frontmatterSchema: JsonSchema): KbTool {
         markdown: {
           type: 'string',
           description:
-            'The whole page: the OKF frontmatter block (type, title, description, tags, status, '
-            + 'trust, sources, the other fields as `x-openkb-*`) above the body, carrying the '
-            + '`{#b-…}` block ids updateBlocks writes by. To change a field, use updateFields '
-            + 'with the keys of `frontmatter`.',
+            'The body of the working copy, carrying the `{#b-…}` block ids updateBlocks '
+            + 'writes by; no frontmatter block. The fields are `frontmatter`: to change one, '
+            + 'use updateFields with its keys. The page with its OKF frontmatter is '
+            + 'getPageExport (format `openkb`).',
         },
         versions: {
           type: 'object',

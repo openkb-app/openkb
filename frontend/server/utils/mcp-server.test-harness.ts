@@ -170,13 +170,13 @@ export const SCHEMA = {
   additionalProperties: false,
 }
 
-/** A page as the read layer projects it — one body, in the markdown. */
+/** A page as the read layer projects it: the body in the markdown, the fields beside it. */
 export const PAGE = {
   nid: 7,
   path: 'intro',
   title: 'Intro',
   frontmatter: { description: 'An abstract.', owner: null },
-  markdown: '---\nsummary: An abstract.\nowner: null\n---\n\n# Intro {#b-1}',
+  markdown: '# Intro {#b-1}',
   versions: { 'b-1': '05b561c1ae22' },
 }
 

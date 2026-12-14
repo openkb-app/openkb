@@ -239,7 +239,7 @@ describe('getPageForEditing', () => {
     // tool_api__get_page, so there is no revision to choose here and no input
     // that would choose one. What a reader may ask about is which
     // conversations it wants, not which revision.
-    getKbPage.mockResolvedValue({ ...PAGE, markdown: '---\nsummary: Draft description.\n---\n\nDraft body. {#b-1}' })
+    getKbPage.mockResolvedValue({ ...PAGE, markdown: 'Draft body. {#b-1}' })
     const { client } = await connect()
     const tool = (await client.listTools()).tools.find(t => t.name === 'getPageForEditing')!
     const input = tool.inputSchema as Record<string, any>
@@ -294,7 +294,7 @@ describe('getPageForEditing', () => {
     // The entity boundary is the read path's, not this tool's (ADR 0014) —
     // kb-read.test.ts pins it. Here: the text block and the structured field
     // carry the same bytes.
-    getKbPage.mockResolvedValue({ ...PAGE, markdown: '---\nsummary: null\n---\n\nWiki & AI {#b-1}' })
+    getKbPage.mockResolvedValue({ ...PAGE, markdown: 'Wiki & AI {#b-1}' })
     const { client } = await connect()
     const res = await client.callTool({ name: 'getPageForEditing', arguments: { path: 'intro' } })
 
