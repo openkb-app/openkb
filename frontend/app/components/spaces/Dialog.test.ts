@@ -169,15 +169,12 @@ describe('SpaceDialog — editing a space', () => {
     expect(hintOf('space-settings-agent-review')).toContain('publish like human edits')
   })
 
-  it('leaves the name out and links to the members screen, closing on it', async () => {
-    const isOpen = await open(SPACE)
+  it('leaves the name out and links neither the members nor the skills screen', async () => {
+    await open(SPACE)
 
     expect(byTestId('new-space-name')).toBeNull()
-    const link = byTestId('space-settings-members')!
-    expect(link.getAttribute('href')).toBe(`/${SPACE.slug}/-/members`)
-    link.click()
-    await nextTick()
-    expect(isOpen.value).toBe(false)
+    expect(byTestId('space-settings-members')).toBeNull()
+    expect(byTestId('space-settings-trust-skills')).toBeNull()
   })
 
   it('shows a space manager the trust level, read-only', async () => {
@@ -198,11 +195,6 @@ describe('SpaceDialog — editing a space', () => {
     byTestId('space-settings-submit')?.click()
     await flush()
     expect(fetchMock).toHaveBeenCalledWith('/api/spaces/engineering', { method: 'PATCH', body: { trust: 'lowest' } })
-  })
-
-  it('links to the reader\'s own Trust & Agent skills screen', async () => {
-    await open(SPACE)
-    expect(byTestId('space-settings-trust-skills')?.getAttribute('href')).toBe('/user/7/skills')
   })
 
   it('PATCHes the space with the description and the policies', async () => {
@@ -263,7 +255,6 @@ describe('SpaceDialog — creating a space', () => {
     await open()
 
     expect(byTestId('new-space-name')).not.toBeNull()
-    expect(byTestId('space-settings-members')).toBeNull()
     expect(pressed('new-space-read-access-members_only')).toBe('true')
     expect(checked('new-space-moderation')).toBe('true')
     expect(checked('new-space-agent-review')).toBe('true')

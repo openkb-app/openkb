@@ -60,7 +60,7 @@ function onUpdated(value: KbSpaceDetail) {
     <main
       id="main-content"
       tabindex="-1"
-      class="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-6 focus:outline-none sm:px-7"
+      class="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 focus:outline-none sm:px-7"
     >
       <header class="flex flex-wrap items-center gap-2">
         <UIcon name="i-lucide-users" class="size-5 text-muted" />

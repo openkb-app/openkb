@@ -2,7 +2,7 @@
 /**
  * One form for creating a space and for editing an existing one's settings.
  * Editing leaves the name out — a space's name is its URL, and renaming is the
- * Drupal admin form — and links to the space's Members screen.
+ * Drupal admin form.
  */
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -24,7 +24,7 @@ const idFor = (name: string) => `${editing.value ? 'space-settings' : 'new-space
 
 const { t } = useI18n()
 const toast = useToast()
-const { uid, canSetSpaceTrust } = useCurrentUser()
+const { canSetSpaceTrust } = useCurrentUser()
 
 const nameInput = useTemplateRef<{ inputRef?: HTMLInputElement | null }>('nameInput')
 const name = ref('')
@@ -263,18 +263,6 @@ function describeFailure(e: unknown) {
             />
           </UFormField>
         </form>
-
-        <i18n-t v-if="space" keypath="spaces.dialog.manageMembers" scope="global" tag="p" class="text-sm text-muted">
-          <template #link>
-            <ULink :to="`/${space.slug}/-/members`" class="underline" data-testid="space-settings-members" @click="open = false">{{ t('spaces.dialog.manageMembersLink') }}<span aria-hidden="true"> →</span></ULink>
-          </template>
-        </i18n-t>
-
-        <i18n-t v-if="space && uid" keypath="spaces.dialog.skillTrust" scope="global" tag="p" class="text-sm text-muted">
-          <template #link>
-            <ULink :to="`/user/${uid}/skills`" class="underline" data-testid="space-settings-trust-skills">{{ t('spaces.dialog.skillTrustLink') }}</ULink>
-          </template>
-        </i18n-t>
 
         <UAlert
           v-if="error"
