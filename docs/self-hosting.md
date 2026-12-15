@@ -38,6 +38,8 @@ docker compose pull && docker compose up -d
 
 With `OPENKB_TAG=latest` this brings the newest release; a pinned version stays where it is until `OPENKB_TAG` names another.
 
+Site managers and administrators see whether an update is waiting: under Reports › OpenKB updates in the Drupal backend (the installed build, e.g. `1.2.3-r2`, the newest build, the running MariaDB, OpenSearch and Valkey versions, and what to do), and as a banner in the app when a security fix is missing. The site reads the release feed on GitHub once a day; a site that cannot reach it says so on the report and shows no banner. A security fix in MariaDB, OpenSearch or Valkey comes as new pins in the release's `docker-compose.yml`: take that file, then `docker compose pull && docker compose up -d`. The banner goes away within five minutes of the fixed images running.
+
 MariaDB, OpenSearch and Valkey run at the versions `docker-compose.yml` names, which each release updates. `OPENKB_MARIADB_IMAGE`, `OPENKB_OPENSEARCH_IMAGE` and `OPENKB_VALKEY_IMAGE` run another image, e.g. a newer patch release before OpenKB ships it. A release can add a service, as with `valkey`: take the release's `docker-compose.yml` before `docker compose pull && docker compose up -d`; the new images do not run without it.
 
 A newer OpenSearch upgrades the index in `opensearch-data` in place, and an older OpenSearch refuses to start on it, which keeps the whole site down. To go back to an older release, delete that volume and rebuild the index (see [Volumes and backup](#volumes-and-backup)); rebuilding calls the embeddings provider again.
