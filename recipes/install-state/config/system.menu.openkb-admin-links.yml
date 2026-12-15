@@ -1,0 +1,7 @@
+langcode: en
+status: true
+dependencies: {  }
+id: openkb-admin-links
+label: 'Admin links'
+description: 'The admin screens site managers use most, on the dashboard.'
+locked: true

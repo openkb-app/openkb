@@ -1,0 +1,116 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - openkb_space
+    - user
+id: openkb_dashboard_spaces
+label: 'Dashboard: recent spaces'
+module: views
+description: 'The spaces changed or added last, for the admin dashboard.'
+tag: ''
+base_table: openkb_space
+base_field: id
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Recent spaces'
+      fields:
+        label:
+          id: label
+          table: openkb_space
+          field: label
+          entity_type: openkb_space
+          entity_field: label
+          plugin_id: field
+          label: Name
+          type: string
+          settings:
+            link_to_entity: true
+        uid:
+          id: uid
+          table: openkb_space
+          field: uid
+          entity_type: openkb_space
+          entity_field: uid
+          plugin_id: field
+          label: Owner
+          type: entity_reference_label
+          settings:
+            link: false
+        changed:
+          id: changed
+          table: openkb_space
+          field: changed
+          entity_type: openkb_space
+          entity_field: changed
+          plugin_id: field
+          label: Changed
+          type: timestamp_ago
+      pager:
+        type: some
+        options:
+          offset: 0
+          items_per_page: 5
+      access:
+        type: perm
+        options:
+          perm: 'manage all spaces'
+      cache:
+        type: tag
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          plugin_id: text_custom
+          empty: true
+          content: 'No spaces yet.'
+      sorts:
+        changed:
+          id: changed
+          table: openkb_space
+          field: changed
+          entity_type: openkb_space
+          entity_field: changed
+          plugin_id: date
+          order: DESC
+      style:
+        type: table
+      row:
+        type: fields
+      query:
+        type: views_query
+        options:
+          disable_sql_rewrite: true
+      use_more: true
+      use_more_always: true
+      use_more_text: 'All spaces'
+      link_display: custom_url
+      link_url: admin/content/space
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }
+  block_1:
+    id: block_1
+    display_title: Block
+    display_plugin: block
+    position: 1
+    display_options:
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }

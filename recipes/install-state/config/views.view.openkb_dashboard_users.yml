@@ -1,0 +1,192 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - user
+id: openkb_dashboard_users
+label: 'Dashboard: user activity'
+module: views
+description: 'The last logins and the newest accounts, for the admin dashboard.'
+tag: ''
+base_table: users_field_data
+base_field: uid
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Recent logins'
+      fields:
+        name:
+          id: name
+          table: users_field_data
+          field: name
+          entity_type: user
+          entity_field: name
+          plugin_id: field
+          label: Name
+          type: user_name
+        login:
+          id: login
+          table: users_field_data
+          field: login
+          entity_type: user
+          entity_field: login
+          plugin_id: field
+          label: 'Last login'
+          type: timestamp_ago
+      pager:
+        type: some
+        options:
+          offset: 0
+          items_per_page: 5
+      access:
+        type: perm
+        options:
+          perm: 'access users overview'
+      cache:
+        type: tag
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          plugin_id: text_custom
+          empty: true
+          content: 'No logins yet.'
+      sorts:
+        login:
+          id: login
+          table: users_field_data
+          field: login
+          entity_type: user
+          entity_field: login
+          plugin_id: date
+          order: DESC
+      filters:
+        uid_raw:
+          id: uid_raw
+          table: users_field_data
+          field: uid_raw
+          entity_type: user
+          plugin_id: numeric
+          operator: '!='
+          value:
+            value: '0'
+        login:
+          id: login
+          table: users_field_data
+          field: login
+          entity_type: user
+          entity_field: login
+          plugin_id: date
+          operator: '>'
+          value:
+            value: '1970-01-02'
+            type: date
+      style:
+        type: table
+      row:
+        type: fields
+      query:
+        type: views_query
+        options:
+          query_tags:
+            - administerusersbyrole_edit_access
+      use_more: true
+      use_more_always: true
+      use_more_text: 'All people'
+      link_display: custom_url
+      link_url: admin/people
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }
+  block_logins:
+    id: block_logins
+    display_title: 'Recent logins'
+    display_plugin: block
+    position: 1
+    display_options:
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }
+  block_new:
+    id: block_new
+    display_title: 'New users'
+    display_plugin: block
+    position: 2
+    display_options:
+      title: 'New users'
+      fields:
+        name:
+          id: name
+          table: users_field_data
+          field: name
+          entity_type: user
+          entity_field: name
+          plugin_id: field
+          label: Name
+          type: user_name
+        created:
+          id: created
+          table: users_field_data
+          field: created
+          entity_type: user
+          entity_field: created
+          plugin_id: field
+          label: 'Member for'
+          type: timestamp_ago
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          plugin_id: text_custom
+          empty: true
+          content: 'No users yet.'
+      sorts:
+        created:
+          id: created
+          table: users_field_data
+          field: created
+          entity_type: user
+          entity_field: created
+          plugin_id: date
+          order: DESC
+      filters:
+        uid_raw:
+          id: uid_raw
+          table: users_field_data
+          field: uid_raw
+          entity_type: user
+          plugin_id: numeric
+          operator: '!='
+          value:
+            value: '0'
+      defaults:
+        empty: false
+        title: false
+        fields: false
+        sorts: false
+        filters: false
+        filter_groups: false
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }

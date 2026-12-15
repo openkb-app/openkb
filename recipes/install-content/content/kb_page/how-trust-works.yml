@@ -89,11 +89,11 @@ default:
 
         ::block{#b-4199b6a1}
         1. Open "Trust & Agent skills" in the account menu.
-        2. Next to the space, choose a level under "Trust". "Site default" follows the site manager's level and shows it, as in "Site default (High)".
+        2. Next to the space, choose a level under "Trust". "Default" follows the site manager's level and shows it, as in "Default (High)".
         3. The choice saves right away.
         ::
 
-        Your own level stays when the site manager changes theirs later. Pick "Site default" again to follow the site manager's level. {#b-0eac18b0}
+        Your own level stays when the site manager changes theirs later. Pick "Default" again to follow the site manager's level. {#b-0eac18b0}
 
         ## Related topics {#b-59878eb6}
 

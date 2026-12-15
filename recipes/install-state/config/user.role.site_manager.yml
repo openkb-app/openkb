@@ -1,10 +1,14 @@
 langcode: en
 status: true
 dependencies:
+  config:
+    - dashboard.dashboard.main
+    - taxonomy.vocabulary.kb_tags
   module:
     - administerusersbyrole
     - ai
     - ai_assistant_api
+    - dashboard
     - file
     - key
     - navigation
@@ -12,6 +16,8 @@ dependencies:
     - openkb_schema
     - openkb_space
     - system
+    - taxonomy
+    - update
 id: site_manager
 label: 'Site manager'
 weight: 5
@@ -22,6 +28,7 @@ permissions:
   - 'access files overview'
   - 'access navigation'
   - 'access site reports'
+  - 'access taxonomy overview'
   - 'access users overview'
   - 'administer ai'
   - 'administer ai providers'
@@ -31,10 +38,15 @@ permissions:
   - 'administer kb page types'
   - 'administer keys'
   - 'cancel users by role'
+  - 'create terms in kb_tags'
   - 'create users'
+  - 'delete terms in kb_tags'
+  - 'edit terms in kb_tags'
   - 'edit users by role'
   - 'manage all spaces'
   - 'role-assign users by role'
   - 'select account cancellation method'
+  - 'view main dashboard'
   - 'view the administration theme'
+  - 'view update notifications'
   - 'view users by role'
