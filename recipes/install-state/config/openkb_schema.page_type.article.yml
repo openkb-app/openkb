@@ -1,10 +1,8 @@
 langcode: en
 status: true
 dependencies: {  }
-third_party_settings:
-  openkb_schema:
-    agent_review: true
 id: article
 label: Article
 weight: 0
 skill_default: false
+agent_review: true

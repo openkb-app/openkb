@@ -213,6 +213,7 @@ config:
           - 'access administration pages'
           - 'invite users'
           - 'manage all spaces'
+          - 'access user profiles'
           - 'view update notifications'
     mail_login.settings:
       simpleConfigUpdate:
@@ -326,8 +327,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              5d7e62d1-b2be-475c-816b-e23155fb767f:
-                uuid: 5d7e62d1-b2be-475c-816b-e23155fb767f
+              c21cde76-b7d2-42f6-b882-31219f5580b5:
+                uuid: c21cde76-b7d2-42f6-b882-31219f5580b5
                 region: content
                 configuration:
                   id: navigation_dashboard

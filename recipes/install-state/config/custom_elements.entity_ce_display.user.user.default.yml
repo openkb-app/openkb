@@ -1,6 +1,8 @@
 langcode: en
 status: true
 dependencies:
+  config:
+    - field.field.user.user.user_picture
   module:
     - user
 id: user.user.default
@@ -16,6 +18,14 @@ content:
     field_name: name
     is_slot: false
     weight: -9
+  picture:
+    formatter: image
+    field_name: user_picture
+    is_slot: false
+    weight: -8
+    configuration:
+      image_style: openkb_avatar
+      flatten: true
   uid:
     formatter: flattened
     field_name: uid

@@ -1,0 +1,20 @@
+langcode: en
+status: true
+dependencies: {  }
+name: openkb_avatar
+label: 'OpenKB avatar (64×64)'
+effects:
+  4d1f6a0e-0c3b-4a8e-9a43-2b1b0b6f7a10:
+    uuid: 4d1f6a0e-0c3b-4a8e-9a43-2b1b0b6f7a10
+    id: image_scale_and_crop
+    weight: 0
+    data:
+      width: 64
+      height: 64
+      anchor: center-center
+  8a7c2e31-5f4d-4b6a-8e19-3c2d1f0a9b54:
+    uuid: 8a7c2e31-5f4d-4b6a-8e19-3c2d1f0a9b54
+    id: image_convert_avif
+    weight: 2
+    data:
+      extension: webp
