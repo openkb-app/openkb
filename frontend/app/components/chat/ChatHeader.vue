@@ -59,7 +59,7 @@ const overflowItems = computed(() => [
       <div class="truncate text-sm font-semibold leading-tight text-(--ui-text-highlighted)">
         {{ t('chat.title') }}
       </div>
-      <div class="mt-0.5 hidden text-[11.5px] leading-tight text-(--ui-text-muted) @sm/band:block">
+      <div class="mt-0.5 hidden truncate text-[11.5px] leading-tight text-(--ui-text-muted) @sm/band:block">
         {{ t('chat.subtitle') }}
       </div>
     </div>
