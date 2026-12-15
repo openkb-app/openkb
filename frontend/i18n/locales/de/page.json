@@ -103,12 +103,12 @@
       "link": "Link"
     },
     "agentText": {
-      "label": "Agententext",
-      "mixed": "Enthält Agententext, den kein Mensch geprüft hat",
-      "all": "Von einem Agenten geschriebene Seite, von keinem Menschen geprüft",
+      "label": "KI-Beitrag",
+      "mixed": "Enthält KI-Beiträge, die kein Mensch geprüft hat",
+      "all": "Von KI geschriebene Seite, von keinem Menschen geprüft",
       "block": "Geschrieben von {writers}, nicht geprüft",
       "writer": "{agent} für {owner}",
-      "blockUnknown": "Agententext, nicht geprüft"
+      "blockUnknown": "KI-Beitrag, nicht geprüft"
     }
   }
 }

@@ -103,12 +103,12 @@
       "link": "Link"
     },
     "agentText": {
-      "label": "Agent text",
-      "mixed": "Contains agent text not reviewed by a person",
-      "all": "Agent-written page, not reviewed by a person",
+      "label": "AI edit",
+      "mixed": "Contains AI edits not reviewed by a person",
+      "all": "AI-written page, not reviewed by a person",
       "block": "Written by {writers}, not reviewed",
       "writer": "{agent} for {owner}",
-      "blockUnknown": "Agent text, not reviewed"
+      "blockUnknown": "AI edit, not reviewed"
     }
   }
 }

@@ -132,13 +132,13 @@ describe('the page meta strip', () => {
   })
 
   it.each([
-    ['mixed', 'Contains agent text not reviewed by a person'],
-    ['all', 'Agent-written page, not reviewed by a person'],
+    ['mixed', 'Contains AI edits not reviewed by a person'],
+    ['all', 'AI-written page, not reviewed by a person'],
   ] as const)('says a %s page holds unreviewed agent text', (agentText, title) => {
     const { root } = mount({ typeLabel: 'Guide', agentText })
 
     const badge = root.querySelector<HTMLElement>('[data-testid="agent-text-badge"]')!
-    expect(badge.textContent?.trim()).toBe('Agent text')
+    expect(badge.textContent?.trim()).toBe('AI edit')
     expect(badge.title).toBe(title)
     expect(badge.dataset.color).toBe('warning')
   })
