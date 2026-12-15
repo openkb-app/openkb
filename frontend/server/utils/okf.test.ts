@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exportOkfBody, type OkfFileRef, type OkfResolvers } from './okf'
-import { resolvePageLinks, type SitePathTarget } from './written-refs'
+import { resolvePageLinks, type PageAtPath } from './written-refs'
 import { parseMarkdownToComarkTree, parseMarkdownToDoc, serializeDocToMarkdown } from '#shared/comark/markdown-engine'
 
 const FILE = '0f8c4c2e-1111-4111-8111-111111111111'
@@ -28,12 +28,12 @@ describe('exportOkfBody', () => {
 
   /** Writes the page links of exported markdown back as `updateBlocks` does. */
   async function writtenBack(markdown: string): Promise<string> {
-    const lookup = async (sitePath: string): Promise<SitePathTarget> => {
+    const lookup = async (sitePath: string): Promise<PageAtPath | null> => {
       const pages = await resolvers.pages([42, 43])
       const found = Object.entries(pages).find(([, page]) => page.path === sitePath)
       return found ? { nid: Number(found[0]), title: found[1].title } : null
     }
-    return (await resolvePageLinks(markdown, async () => '/general/here', lookup)).markdown
+    return (await resolvePageLinks(markdown, '/general/here', lookup)).markdown
   }
 
   /** Imports markdown as the editor does, then writes it as it is stored. */

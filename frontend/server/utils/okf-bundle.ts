@@ -340,7 +340,7 @@ export function encodedBundleHref(from: string, to: string): string {
  * A link target as the Markdown parser holds it: valid `%XX` escapes kept, a
  * stray `%` and every other character outside URI syntax percent-encoded.
  */
-export function parsedHref(written: string): string {
+function parsedHref(written: string): string {
   return written
     .replace(/%(?![\da-f]{2})/gi, '%25')
     .replace(/[^%]+/g, part => encodeURI(part))

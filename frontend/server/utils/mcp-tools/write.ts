@@ -1,12 +1,14 @@
 import type { H3Event } from 'h3'
 import { resolveWriteSubject, routeWrite } from '../agent-write'
-import { AgentJoinError, AgentOpsError, type AgentEditResult } from '../session-router'
+import { AgentJoinError, AgentOpsError, type AgentEditResult, type WriteSubject } from '../session-router'
 import { CaretRefusedError, CommentRefusedError, DuplicatedBlockError, StaleBlockError, UnanchoredBlockError, UnchainedBlockError, UnknownBlockError, UnknownThreadError, UnlistedFileError, type AgentOps, type NotAcceptedFile, type WrittenBlock } from '../agent-peer'
 import { answered, refused, type ToolResult } from './types'
 import { describePeople } from './schemas'
 
 /**
  * The write tools' shared body: resolve the target, route the ops, report.
+ *
+ * `ops` may be built from the resolved target.
  *
  * It never throws — every refusal, including an unauthorized one, comes back
  * as a structured result. Nothing is decided here: the gate lives in the
@@ -15,14 +17,15 @@ import { describePeople } from './schemas'
 export async function runWrite(
   event: H3Event,
   args: Record<string, unknown>,
-  ops: AgentOps,
+  ops: AgentOps | ((subject: WriteSubject) => Promise<AgentOps>),
 ): Promise<ToolResult> {
   try {
     const subject = await resolveWriteSubject(event, {
       nid: args.nid as number | undefined,
       path: args.path as string | undefined,
     })
-    return writeResult(await routeWrite(event, subject, ops))
+    const subjectOps = typeof ops === 'function' ? await ops(subject) : ops
+    return writeResult(await routeWrite(event, subject, subjectOps))
   }
   catch (err) {
     return sessionRefusal(err)

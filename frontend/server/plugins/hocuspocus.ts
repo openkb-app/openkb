@@ -9,7 +9,7 @@ import { drupalGateDeps, validateFieldValues, type RouterDeps } from '../utils/s
 import { closeAgentSessions } from '../utils/agent-sessions'
 import { hasNewFile } from '../utils/commit-files'
 import { fetchFileOwnerUids } from '../utils/files'
-import { drupalRefLookup } from '../utils/field-refs'
+import { drupalRefsByLabel } from '../utils/field-refs'
 import { sharedFieldSource } from '../utils/drupal-fields'
 import { settleDocument, unloadMayRelease, type CollabControl, type CollabControlDeps, type SettleableDocument } from '../utils/collab-control'
 import { COLLAB_UPLOAD_COMMIT_MS } from '../utils/collab-timing'
@@ -266,7 +266,7 @@ export default defineNitroPlugin((nitroApp) => {
     fetchBody: nid => seeding.fetchDrupalBody(nid),
     checkpoint: (documentName, trigger, identity) => checkpoints.checkpoint(documentName, trigger, identity),
     fetchFileOwners: fetchFileOwnerUids,
-    refLookup: drupalRefLookup,
+    refsByLabel: drupalRefsByLabel,
   }
 
   // Settle path (OKB-97): the delete route stands this server down for one

@@ -67,7 +67,7 @@ export async function resolveWriteSubject(event: H3Event, target: WriteTarget): 
     const path = target.path.replace(/#.*$/, '').replace(/\.md$/, '')
     const page = await findKbPageByPath(event, path)
     if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
-    return { nid: page.nid, name: path }
+    return { nid: page.nid, name: path, path: page.path }
   }
   throw createError({ statusCode: 400, statusMessage: 'Pass "nid" or "path".' })
 }

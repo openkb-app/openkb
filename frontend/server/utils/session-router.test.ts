@@ -28,10 +28,8 @@ import { presenceCarrier, publishAwareness } from './agent-awareness'
 const SPECS: FieldSpec[] = [
   { key: 'description', name: 'field_kb_description', multiple: false, reference: false },
   { key: 'tags', name: 'field_kb_tags', multiple: true, reference: true, entityType: 'taxonomy_term', bundles: ['topic'] },
-  { key: 'owner', name: 'field_kb_owner', multiple: false, reference: true, entityType: 'user', bundles: [] },
 ]
 
-const HIDDEN_OWNER = { id: '22222222-0000-4000-8000-000000000001', label: 'marta' }
 const HOWTO = { id: '33333333-0000-4000-8000-000000000001', label: 'How-to' }
 
 const AGENT: AgentIdentity = { uid: 7, name: 'fago', via: 'Claude', agent: 'c1a0de00-0000-4000-8000-000000000001', scopes: ['agent_read', AGENT_WRITE_SCOPE] }
@@ -248,11 +246,7 @@ describe('routeAgentEdit', () => {
       fetchBody: vi.fn(async () => 'from drupal'),
       checkpoint,
       fetchFileOwners: vi.fn(async () => ({})),
-      refLookup: () => ({
-        // The writer's own read: the owner left out.
-        readValues: async () => ({ owner: null }),
-        byLabel: async (_spec: FieldSpec, label: string) => label === HOWTO.label ? [HOWTO] : [],
-      }),
+      refsByLabel: () => async (_spec: FieldSpec, label: string) => label === HOWTO.label ? [HOWTO] : [],
     } as unknown as RouterDeps
   })
 
@@ -283,43 +277,6 @@ describe('routeAgentEdit', () => {
     // Nothing was written to Drupal, and the peer is still in the room.
     expect(checkpoint).not.toHaveBeenCalled()
     expect(disconnect).not.toHaveBeenCalled()
-  })
-
-  it('keeps a reference the writer may not see when it writes its read back', async () => {
-    doc.getMap('_meta').set('fields_baseline', { owner: HIDDEN_OWNER })
-    doc.getMap('fields').set('owner', HIDDEN_OWNER)
-
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { owner: null, description: 'd' } })
-
-    expect(doc.getMap('fields').get('owner')).toEqual(HIDDEN_OWNER)
-    expect(doc.getMap('fields').get('description')).toBe('d')
-  })
-
-  it('removes a reference not saved yet', async () => {
-    const A = { id: '33333333-0000-4000-8000-00000000000a', label: 'A' }
-    const B = { id: '33333333-0000-4000-8000-00000000000b', label: 'B' }
-    doc.getMap('_meta').set('fields_baseline', { tags: [] })
-    doc.getMap('fields').set('tags', [A, B])
-
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { tags: [A] } })
-
-    expect(doc.getMap('fields').get('tags')).toEqual([A])
-  })
-
-  it('keeps a person\'s change made while the writer\'s read is under way', async () => {
-    doc.getMap('_meta').set('fields_baseline', { owner: HIDDEN_OWNER })
-    deps.refLookup = () => ({
-      readValues: async () => {
-        // A person sets the hidden owner back while the read is in flight.
-        doc.getMap('fields').set('owner', HIDDEN_OWNER)
-        return { owner: null }
-      },
-      byLabel: async () => [],
-    })
-
-    await routeAgentEdit(deps, { token: 'tok' }, { nid: 1, name: 'node 1' }, { fields: { owner: null } })
-
-    expect(doc.getMap('fields').get('owner')).toEqual(HIDDEN_OWNER)
   })
 
   it('resolves labels before it validates: one match taken, none refused with nothing written', async () => {

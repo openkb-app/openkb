@@ -107,7 +107,7 @@ describe('updateFields', () => {
 
     expect(res.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { fields: { description: 'A new description.' } },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' }, { fields: { description: 'A new description.' } },
     )
     expect(res.structuredContent).toEqual({
       ok: true,
@@ -126,7 +126,7 @@ describe('updateFields', () => {
     const res = await client.callTool({ name: 'updateFields', arguments: { path: 'intro', files } })
     expect(res.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { fields: {}, files },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' }, { fields: {}, files },
     )
 
     routeAgentEdit.mockClear()
@@ -142,7 +142,7 @@ describe('updateFields', () => {
     const res = await client.callTool({ name: 'updateFields', arguments: { path: 'intro', files } })
     expect(res.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { fields: {}, files },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' }, { fields: {}, files },
     )
 
     routeAgentEdit.mockClear()

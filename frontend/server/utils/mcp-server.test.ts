@@ -235,7 +235,7 @@ describe('MCP server', () => {
     })
     expect(write.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' },
       { blocks: [{ id: 'b-1', expect: '05b561c1ae22', markdown: '# Intro, edited' }] },
     )
 

@@ -27,8 +27,6 @@ export const findKbPageByPath = vi.fn()
 export const fetchCeNode = vi.fn()
 export const fetchCePage = vi.fn()
 export const fetchCePageFollowingRedirects = vi.fn()
-/** The spaces the caller may read, by UUID; none unless a case says otherwise. */
-export const readableSpaces = vi.fn()
 export const fetchFrontmatterSpecs = vi.fn()
 export const listDrupalTools = vi.fn()
 export const callDrupalTool = vi.fn()
@@ -64,13 +62,12 @@ export const hocuspocusMock = {
 /** The page exports run Nitro's runtime, which these suites do not boot. */
 export const pageExportMock = {
   exportPageMarkdown: vi.fn(),
-  // Every reference known, no space readable: a write answers no warnings.
+  // Every reference known: a write answers no warnings.
   pageReferenceResolvers: () => ({
     pages: async (nids: number[]) => Object.fromEntries(nids.map(nid => [nid, { title: '', path: '' }])),
     users: async (uids: number[]) => Object.fromEntries(uids.map(uid => [uid, ''])),
     files: async (uuids: string[]) => Object.fromEntries(uuids.map(uuid => [uuid, {}])),
   }),
-  readableSpaces: (...a: unknown[]) => readableSpaces(...a),
 }
 
 /**
@@ -203,7 +200,6 @@ export function resetMocks(): void {
   fetchCeNode.mockReset()
   fetchCePage.mockReset().mockResolvedValue(null)
   fetchCePageFollowingRedirects.mockReset().mockResolvedValue(null)
-  readableSpaces.mockReset().mockResolvedValue(new Map<string, string>())
   fetchFrontmatterSpecs.mockReset().mockResolvedValue(SPECS)
   routeAgentEdit.mockReset().mockResolvedValue(APPLIED)
   joinAgentSession.mockReset()

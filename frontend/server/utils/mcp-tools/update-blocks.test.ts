@@ -16,7 +16,6 @@ import {
   findKbPageByPath,
   fetchCeNode,
   fetchCePageFollowingRedirects,
-  readableSpaces,
 } from '../mcp-server.test-harness'
 import { StaleBlockError, UnanchoredBlockError, UnchainedBlockError } from '../agent-peer'
 
@@ -61,7 +60,7 @@ describe('updateBlocks', () => {
     })
 
     expect(routeAgentEdit).toHaveBeenLastCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' },
       { blocks: [{ id: 'b-0d53e244', expect: '05b561c1ae22', markdown: 'Two.' }] },
     )
     // The whole point: two edits to one block, and no read between them.
@@ -139,7 +138,7 @@ describe('updateBlocks', () => {
 
     expect(res.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { blocks },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' }, { blocks },
     )
   })
 
@@ -158,7 +157,7 @@ describe('updateBlocks', () => {
 
     expect(res.isError).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String) }, { blocks },
+      expect.anything(), expect.anything(), { nid: 7, name: expect.any(String), path: 'intro' }, { blocks },
     )
   })
 
@@ -419,7 +418,6 @@ describe('updateBlocks', () => {
   })
 
   it('looks up every site path: a page under a renamed space or at /node/<nid> becomes a doc link, a path to no page stays', async () => {
-    readableSpaces.mockResolvedValue(new Map([['s-1', 'handbook']]))
     const pages: Record<string, { read: { page: { nid: number, title: string } }, redirected: boolean }> = {
       '/okb826-old-handbook/leave': { read: { page: { nid: 9, title: 'Leave' } }, redirected: false },
       '/node/5': { read: { page: { nid: 5, title: 'Five' } }, redirected: false },
@@ -441,7 +439,7 @@ describe('updateBlocks', () => {
     )
   })
 
-  it('writes a path that redirects to a page as a doc link of that page, and names the redirect', async () => {
+  it('writes a path that redirects to a page as a doc link of that page, and names the redirect once', async () => {
     fetchCePageFollowingRedirects.mockImplementation(async (_event: unknown, path: string) =>
       path === '/handbook/holidays' ? { read: { page: { nid: 9, title: 'Leave', path: '/handbook/leave' } }, redirected: true } : null)
     const { client } = await connect()
@@ -449,20 +447,31 @@ describe('updateBlocks', () => {
 
     const res = await client.callTool({
       name: 'updateBlocks',
-      arguments: { path: 'intro', blocks: [{ id: 'b-4a5e25ad', markdown: 'See [holidays](/handbook/holidays).' }] },
+      arguments: {
+        path: 'intro',
+        blocks: [
+          { id: 'b-4a5e25ad', markdown: 'See [holidays](/handbook/holidays).' },
+          { after: 'b-4a5e25ad', markdown: 'Again [holidays](/handbook/holidays).' },
+        ],
+      },
     })
 
     expect(res.isError, JSON.stringify(res.content)).toBeFalsy()
     expect(routeAgentEdit).toHaveBeenLastCalledWith(
       expect.anything(), expect.anything(), expect.anything(),
-      { blocks: [{ id: 'b-4a5e25ad', markdown: 'See :doc[holidays]{nid="9"}.' }] },
+      {
+        blocks: [
+          { id: 'b-4a5e25ad', markdown: 'See :doc[holidays]{nid="9"}.' },
+          { after: 'b-4a5e25ad', markdown: 'Again :doc[holidays]{nid="9"}.' },
+        ],
+      },
     )
     expect((res.structuredContent as { warnings: string[] }).warnings).toEqual([
       'The link "/handbook/holidays" redirects to the page "Leave" (/handbook/leave); stored as a link to that page.',
     ])
   })
 
-  it('keeps a path whose redirect ends at a page the writer may not read a plain link', async () => {
+  it('keeps a path the lookup answers 403 for a plain link', async () => {
     fetchCePageFollowingRedirects.mockRejectedValue(Object.assign(new Error('forbidden'), { statusCode: 403 }))
     const { client } = await connect()
     await client.listTools()

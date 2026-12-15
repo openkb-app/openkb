@@ -54,7 +54,7 @@ describe('commentOnBlock', () => {
     expect((opened.structuredContent as any).applied.comment)
       .toEqual({ threadId: 'c-1a2b', msgId: 'm-3c4d' })
     expect(routeAgentEdit).toHaveBeenLastCalledWith(
-      expect.anything(), expect.anything(), { nid: 7, name: 'intro' },
+      expect.anything(), expect.anything(), { nid: 7, name: 'intro', path: 'intro' },
       { comment: { blockId: 'b-1', text: 'Rewrote the second sentence.' } },
     )
 

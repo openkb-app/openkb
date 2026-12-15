@@ -4,7 +4,7 @@ import { CommitValidationError } from './commit'
 import { bearerAuthHeaders, drupalBaseUrl } from './drupal'
 import { fetchUpstream, upstreamError } from './upstream'
 import { createRefTypeResolver, fieldsPatchPayload } from './commit-fields'
-import { keepHiddenRefs, resolveRefLabels, type RefLookup } from './field-refs'
+import { resolveRefLabels, type RefsByLabel } from './field-refs'
 import type { FieldSpec, FieldValues } from '#shared/entity-fields'
 import {
   applyBodyMarkdown,
@@ -138,6 +138,8 @@ export interface WriteSubject {
   nid: number
   /** The path the caller named, or `node <nid>` when it addressed by id. */
   name: string
+  /** The page's site path, when the caller addressed it by path. */
+  path?: string
 }
 
 /**
@@ -310,15 +312,6 @@ export function drupalGateDeps(): GateDeps {
   }
 }
 
-/** Joins per-field messages from two checks. */
-function mergeFieldErrors(...lists: Record<string, string[]>[]): Record<string, string[]> {
-  const merged: Record<string, string[]> = {}
-  for (const list of lists) {
-    for (const [key, messages] of Object.entries(list)) (merged[key] ??= []).push(...messages)
-  }
-  return merged
-}
-
 /** Thrown when ops do not fit the exposure contract; nothing was written. */
 export class AgentOpsError extends Error {
   readonly fields: Record<string, string[]>
@@ -362,8 +355,8 @@ export interface RouterDeps extends GateDeps {
   checkpoint: (docName: string, trigger: CommitTrigger, identity: CommitIdentity) => Promise<CommitResult>
   /** File UUIDs → owner uid under the carrier; null where it may not download the file. */
   fetchFileOwners: (auth: Record<string, string>, uuids: string[]) => Promise<Record<string, number | null>>
-  /** Looks up referenced entities under the carrier. */
-  refLookup: (auth: Record<string, string>) => RefLookup
+  /** Looks up referenced entities by label under the carrier. */
+  refsByLabel: (auth: Record<string, string>) => RefsByLabel
 }
 
 export interface AgentEditResult {
@@ -614,19 +607,16 @@ export async function routeAgentEdit(
 
   // Validate before joining: a rejected op must not leave a bot flickering in
   // the presence strip, and must never be half-applied.
-  const lookup = deps.refLookup(carrierAuthHeaders(carrier))
-  let specs: FieldSpec[] = []
   let fields = ops.fields
-  let read: FieldValues = {}
   if (fields) {
-    const fetched = await deps.fetchSpecs()
-    if (fetched === null) {
+    const specs = await deps.fetchSpecs()
+    if (specs === null) {
       throw createError({ statusCode: 503, statusMessage: 'The field schema is unavailable.' })
     }
-    specs = fetched
-    const labelled = await resolveRefLabels(specs, fields, lookup)
+    const labelled = await resolveRefLabels(specs, fields, deps.refsByLabel(carrierAuthHeaders(carrier)))
+    if (Object.keys(labelled.errors).length > 0) throw new AgentOpsError(labelled.errors)
     fields = labelled.values
-    const errors = mergeFieldErrors(labelled.errors, validateFieldOps(specs, fields))
+    const errors = validateFieldOps(specs, fields)
     if (Object.keys(errors).length > 0) throw new AgentOpsError(errors)
     try {
       await deps.validateValues(specs, fields, carrierAuthHeaders(carrier))
@@ -635,10 +625,6 @@ export async function routeAgentEdit(
       if (err instanceof CommitValidationError) throw new AgentOpsError(err.fields)
       throw err
     }
-    const written = fields
-    if (specs.some(spec => spec.reference && spec.key in written)) {
-      read = await lookup.readValues(nid, specs)
-    }
   }
 
   const foreignFiles = await filesNotOwnedBy(deps, carrier, actor, ops)
@@ -646,9 +632,7 @@ export async function routeAgentEdit(
   // One revision, one author: whoever wrote here before checks their work in
   // under their own name before this session's ops join it in the document.
   await claimAgentWrites(key)
-  // Merged in the transaction that writes: a person's change since stays.
-  const keepHidden = (written: FieldValues, current: FieldValues, baseline: FieldValues) => keepHiddenRefs(specs, written, current, baseline, read)
-  const applied = await session.apply(fields ? { ...ops, fields } : ops, foreignFiles, keepHidden)
+  const applied = await session.apply(fields ? { ...ops, fields } : ops, foreignFiles)
   const people = peopleIn(session.doc, { clientId: session.clientId, uid: session.actor.uid, via: session.actor.via })
   return { nid, entry: session.entry, observers: session.humanPeers(), people, applied }
 }
