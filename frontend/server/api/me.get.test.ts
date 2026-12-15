@@ -39,6 +39,7 @@ const ANONYMOUS = {
   canInvite: false,
   canSetSpaceTrust: false,
   canChat: false,
+  canViewUpdates: false,
   langcode: null,
 }
 
@@ -134,6 +135,12 @@ describe('GET /api/me', () => {
     stubSession(3, { name: 'editor1' })
     sitePermissions.mockResolvedValue({ 'create kb_page content': true })
     await expect(callMe()).resolves.toMatchObject({ canCreatePage: true, isAdmin: false })
+  })
+
+  it('reports the update status permission off the same site-info read', async () => {
+    stubSession(5, { name: 'siteadmin' })
+    sitePermissions.mockResolvedValue({ 'view update notifications': true })
+    await expect(callMe()).resolves.toMatchObject({ canViewUpdates: true, isAdmin: false })
   })
 
   it('reports no page creation when the permission read answered nothing', async () => {

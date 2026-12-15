@@ -45,6 +45,11 @@ export interface OkbUser {
    */
   canChat: boolean
   /**
+   * Whether the session holds {@link UPDATE_STATUS_PERMISSION}: the app reads
+   * the OpenKB update status for its security banner.
+   */
+  canViewUpdates: boolean
+  /**
    * The account's preferred language in Drupal, which the UI follows when the
    * app has messages for it. Null for an anonymous session.
    */
@@ -61,6 +66,7 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   canInvite: false,
   canSetSpaceTrust: false,
   canChat: false,
+  canViewUpdates: false,
   langcode: null,
 })
 
@@ -69,6 +75,12 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
  * reaching an admin page. Answered per account by `/api/site-info`.
  */
 export const BACKEND_PERMISSION = 'access administration pages'
+
+/**
+ * What reading the OpenKB update status needs: core's update notification
+ * permission. Answered per account by `/api/site-info`.
+ */
+export const UPDATE_STATUS_PERMISSION = 'view update notifications'
 
 /** UAvatar props for a session: picture, else initials, else a person icon. */
 export function userAvatar(user: OkbUser | null | undefined): {

@@ -37,6 +37,7 @@ export function useCurrentUser() {
     canInvite: computed(() => user.value?.canInvite === true),
     canSetSpaceTrust: computed(() => user.value?.canSetSpaceTrust === true),
     canChat: computed(() => user.value?.canChat === true),
+    canViewUpdates: computed(() => user.value?.canViewUpdates === true),
   }
 }
 

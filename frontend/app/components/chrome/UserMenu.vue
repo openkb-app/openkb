@@ -20,8 +20,9 @@
  * - "Edit profile" at `/user/<uid>/edit`, Drupal's account form (name,
  *   password, picture) rendered in this frontend through the CE API.
  *
- * One entry addresses the Drupal backend directly, for an admin session only:
- * the backend itself, a full navigation to `public.drupalBaseUrl`.
+ * Two entries address the Drupal backend directly, a full navigation to
+ * `public.drupalBaseUrl`: the backend itself, for an admin session only, and
+ * "Update available", the OpenKB update status, while a newer build exists.
  *
  * An anonymous session gets the menu's sign-in link instead of the dropdown:
  * there is no identity to show and nothing to sign out of. That is a real
@@ -42,6 +43,7 @@ import { ConfigProvider } from 'reka-ui'
 import { useI18n } from 'vue-i18n'
 import { accountItemIcon, isLogoutItem, signInItem, type AccountMenuItem } from '#shared/utils/account-menu'
 import { backendUrl } from '#shared/utils/user'
+import { updateHintItem } from '~/composables/useUpdateNotice'
 import { deleteOfflineCopies, offlineCopiesOf } from '~/utils/offline-copies'
 
 withDefaults(defineProps<{
@@ -66,6 +68,7 @@ const nextRekaId = () => `${menuIdPrefix}-${rekaIds++}`
 
 const { name, uid, avatar, isSignedIn, isAdmin } = useCurrentUser()
 const { accountMenu } = await useAccountMenu()
+const updateNotice = useUpdateNotice()
 
 const backendBase = useRuntimeConfig().public.drupalBaseUrl as string | undefined
 
@@ -77,6 +80,10 @@ const accountItems = computed<DropdownMenuItem[]>(() => {
       icon: 'i-lucide-user-pen',
       to: `/user/${uid.value}/edit`,
     })
+  }
+  const updateHint = updateHintItem(t, updateNotice.value, backendBase)
+  if (updateHint) {
+    items.push(updateHint)
   }
   if (isAdmin.value) {
     items.push({

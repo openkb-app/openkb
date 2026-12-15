@@ -39,6 +39,13 @@
       "signIn": "Sign in",
       "logoutUnsaved": "This page has changes that are not saved yet. Logging out leaves them unsaved. Log out?",
       "logoutUnsynced": "This browser holds edits to {count} page that never reached the server. Logging out deletes them. Log out? | This browser holds edits to {count} pages that never reached the server. Logging out deletes them. Log out?"
+    },
+    "updateNotice": {
+      "security": "Security update available: OpenKB {build}. {action}",
+      "securityWithAdvisory": "Security update available: OpenKB {build} ({advisory}). {action}",
+      "releaseNotes": "Release notes",
+      "howToUpdate": "How to update",
+      "updateAvailable": "Update available: {build}"
     }
   }
 }

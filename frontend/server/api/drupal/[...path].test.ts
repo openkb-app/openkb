@@ -123,6 +123,13 @@ describe('/api/drupal/[...path]', () => {
     expect(fetchUpstream).toHaveBeenCalledTimes(2)
   })
 
+  it('forwards the OpenKB update status, not the other reports', async () => {
+    await handler(event(undefined, { path: 'admin/reports/openkb-update' }))
+    expect(fetchUpstream).toHaveBeenCalledWith('http://drupal.test/admin/reports/openkb-update', expect.anything())
+    expect(await statusOf(handler(event(undefined, { path: 'admin/reports/status' })))).toBe(404)
+    expect(fetchUpstream).toHaveBeenCalledTimes(1)
+  })
+
   it('re-encodes the decoded router param, so `fetch` resolves no `..`', async () => {
     await handler(event(undefined, { path: 'openkb/.\t./.\t./user/1' }))
     expect(fetchUpstream).toHaveBeenCalledWith('http://drupal.test/openkb/.%09./.%09./user/1', expect.anything())

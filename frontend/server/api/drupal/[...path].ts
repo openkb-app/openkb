@@ -14,9 +14,11 @@ import { drupalPath } from '../../utils/drupal-proxy'
  * The Drupal API paths this route forwards:
  * - everything under `openkb/`
  * - the invite collection and single invites, not their relationship routes
+ * - the OpenKB update status, as JSON
  */
 const FORWARDED_PATHS = [
   /^openkb\//,
+  /^admin\/reports\/openkb-update$/,
   /^jsonapi\/openkb_invite\/openkb_invite(?:\/[0-9a-f-]+)?$/,
 ]
 

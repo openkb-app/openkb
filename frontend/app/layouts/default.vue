@@ -39,6 +39,7 @@ onMounted(() => { mounted.value = true })
     <!-- The panel's default slot, not `#body`: the page lays its own header and
          row out, and the panel's scroller would scroll the header with them. -->
     <UDashboardPanel id="main">
+      <ChromeUpdateBanner />
       <slot />
     </UDashboardPanel>
     <ChromeChatLauncher />
