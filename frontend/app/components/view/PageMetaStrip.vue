@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Top meta crumb row: document-type pill, skill badge · last-updated · .md
+// Top meta crumb row: document-type pill, skill badge, unreviewed agent text
+// badge · last-updated · .md
 // link + copy.
 //
 // `typeLabel` is the label of the page's type, as the schema names it;
@@ -13,6 +14,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { absoluteDate, changedToMs, lastUpdatedLabel } from '#shared/utils/kb-meta'
 import { okfMarkdownHref } from '#shared/utils/export-name'
+import type { AgentTextState } from '#shared/page-blocks'
 
 const props = defineProps<{
   typeLabel?: string
@@ -31,6 +33,8 @@ const props = defineProps<{
   editable?: boolean
   /** Whether agents get the page as a skill. */
   skill?: boolean
+  /** How much of the page is agent text no person reviewed. */
+  agentText?: AgentTextState
 }>()
 
 const emit = defineEmits<{
@@ -89,6 +93,11 @@ async function copyMarkdown() {
     >
       {{ t('page.metaStrip.skill') }}
     </UBadge>
+    <ViewAgentTextBadge
+      v-if="agentText === 'mixed' || agentText === 'all'"
+      :label="t('page.agentText.label')"
+      :title="t(`page.agentText.${agentText}`)"
+    />
     <span v-if="typeLabel && updatedLabel" class="text-dimmed">·</span>
     <span v-if="updatedLabel" :title="updatedTitle">
       <i18n-t keypath="page.metaStrip.lastUpdated" scope="global">

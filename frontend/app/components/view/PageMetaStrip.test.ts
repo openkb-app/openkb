@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createApp, h, ref } from 'vue'
 import { createTestI18n } from '~~/test/i18n'
+import type { AgentTextState } from '#shared/page-blocks'
+import AgentTextBadge from './AgentTextBadge.vue'
 import PageMetaStrip from './PageMetaStrip.vue'
 
 const RAW_HREF = '/api/kb/general/getting-started.md'
@@ -19,6 +21,7 @@ function mount(props: {
   workingCopy?: () => Promise<string>
   editable?: boolean
   skill?: boolean
+  agentText?: AgentTextState
 }) {
   const copies: Copies = { published: 0, plain: [] }
   const edited: string[] = []
@@ -46,8 +49,9 @@ function mount(props: {
   app.component('UBadge', {
     props: ['as', 'color', 'variant', 'size'],
     setup: (props, { slots, attrs }) => () =>
-      h(props.as ?? 'span', { ...attrs, 'data-size': props.size }, slots.default?.()),
+      h(props.as ?? 'span', { ...attrs, 'data-size': props.size, 'data-color': props.color }, slots.default?.()),
   })
+  app.component('ViewAgentTextBadge', AgentTextBadge)
   app.mount(root)
   return { root, copies, edited }
 }
@@ -125,5 +129,23 @@ describe('the page meta strip', () => {
     const { root } = mount({ typeLabel: 'Guide', skill: false })
 
     expect(root.querySelector('[data-testid="skill-badge"]')).toBeNull()
+  })
+
+  it.each([
+    ['mixed', 'Contains agent text not reviewed by a person'],
+    ['all', 'Agent-written page, not reviewed by a person'],
+  ] as const)('says a %s page holds unreviewed agent text', (agentText, title) => {
+    const { root } = mount({ typeLabel: 'Guide', agentText })
+
+    const badge = root.querySelector<HTMLElement>('[data-testid="agent-text-badge"]')!
+    expect(badge.textContent?.trim()).toBe('Agent text')
+    expect(badge.title).toBe(title)
+    expect(badge.dataset.color).toBe('warning')
+  })
+
+  it.each(['none', undefined] as const)('shows no agent text badge for %s', (agentText) => {
+    const { root } = mount({ typeLabel: 'Guide', agentText })
+
+    expect(root.querySelector('[data-testid="agent-text-badge"]')).toBeNull()
   })
 })

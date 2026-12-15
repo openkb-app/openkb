@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { BlockByline, ReviewStep } from '#shared/page-blocks'
+import { UNKNOWN_USER, type BlockByline, type ReviewStep } from '#shared/page-blocks'
 import type { CitationSource } from '#shared/utils/comark-tree'
 import { clearBoards, markActiveBlock } from '~/utils/block-board'
 import { bylineTriggerLabel, bylineView, type BylineView } from '~/utils/block-byline'
@@ -96,6 +96,8 @@ const props = defineProps<{
   steps?: readonly ReviewStep[]
   /** The reader's account, so their own agent is named as theirs. */
   viewerUid?: number | null
+  /** The blocks holding agent text no person reviewed: they get the dashed warning rule and a robot. */
+  unreviewed?: readonly string[]
 }>()
 
 const { t } = useI18n()
@@ -105,12 +107,20 @@ const emit = defineEmits<{
   open: [blockId: string, trigger: HTMLElement]
 }>()
 
-/** Anchors this component created, so it removes exactly its own DOM. */
-let ownedAnchors: HTMLElement[] = []
+/** Elements this component inserted, so it removes exactly its own DOM. */
+let ownedElements: HTMLElement[] = []
 /** Each block's card trigger, so `openBlockId` can be reflected onto it. */
 let triggers = new Map<string, HTMLElement>()
 /** Every block a margin was placed under, so one of them can wear the board. */
 let boarded = new Map<string, HTMLElement>()
+
+/** Blocks this component marked as unreviewed agent text, so it unmarks exactly those. */
+let unreviewedMarked: HTMLElement[] = []
+/** Each unreviewed block's robot, which opens the same card as its ℹ. */
+let agentMarks = new Map<string, HTMLElement>()
+
+/** Lucide's `bot`, as `i-lucide-bot` draws it elsewhere in the app. */
+const AGENT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2m16 0h2m-7-1v2m-6-2v2"/></g></svg>'
 
 /** The block a touch reader asked about: the style below reveals its ℹ. */
 const ASKED_CLASS = 'okb-block-asked'
@@ -121,10 +131,13 @@ function askAbout(block: Element | null): void {
 }
 
 function detach(): void {
-  for (const anchor of ownedAnchors) anchor.remove()
+  for (const element of ownedElements) element.remove()
+  for (const block of unreviewedMarked) delete block.dataset.agentUnreviewed
+  unreviewedMarked = []
+  agentMarks = new Map()
   askAbout(null)
   clearBoards(boarded.values())
-  ownedAnchors = []
+  ownedElements = []
   triggers = new Map()
   boarded = new Map()
 }
@@ -158,6 +171,66 @@ function triggerLabel(view: BylineView, sources: number): string {
   return sources > 0 ? t('page.margin.citesSources', { label, count: sources }, sources) : label
 }
 
+/** The hover text of an unreviewed block: which agent wrote it, for whom. */
+function unreviewedTitle(byline: BlockByline | undefined): string {
+  const writers = (byline?.contributors ?? [])
+    .filter(contributor => contributor.via)
+    .map(contributor => t('page.agentText.writer', { agent: contributor.via, owner: contributor.name ?? UNKNOWN_USER }))
+  if (writers.length === 0) return t('page.agentText.blockUnknown')
+  return t('page.agentText.block', { writers: writers.join(', ') })
+}
+
+/**
+ * Put the dashed warning rule and the robot on each unreviewed block.
+ *
+ * The robot sits inside the block, so it stays at the block's top; the observer
+ * below re-attaches it after a re-render.
+ */
+function markUnreviewed(root: Element): void {
+  for (const id of props.unreviewed ?? []) {
+    const block = root.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`)
+    if (!block || block.closest('.ProseMirror')) continue
+    block.dataset.agentUnreviewed = ''
+    unreviewedMarked.push(block)
+    const host = agentMarkHost(block)
+    if (!host) continue
+    const mark = buildAgentMark(id)
+    agentMarks.set(id, mark)
+    host.prepend(mark)
+    ownedElements.push(mark)
+  }
+}
+
+/**
+ * The element the robot goes into, or null for a block that holds no children (`hr`, `img`).
+ *
+ * A list or table takes it in its first item or cell, so the markup stays
+ * valid; those are not positioned, so the robot still sits against the block.
+ */
+function agentMarkHost(block: HTMLElement): HTMLElement | null {
+  if (block.matches('ul, ol')) return block.querySelector<HTMLElement>(':scope > li')
+  if (block.matches('dl')) return block.querySelector<HTMLElement>(':scope > :is(dt, dd)')
+  if (block.matches('table')) return block.querySelector<HTMLElement>('td') ?? block.querySelector<HTMLElement>('th')
+  if (block.matches('hr, img')) return null
+  return block
+}
+
+/** The always-visible robot of an unreviewed block; it opens the block's card. */
+function buildAgentMark(id: string): HTMLElement {
+  const label = unreviewedTitle(props.provenance?.[id])
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'okb-block-agent-mark'
+  button.dataset.agentMark = id
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.setAttribute('aria-haspopup', 'dialog')
+  button.setAttribute('aria-expanded', String(props.openBlockId === id))
+  button.innerHTML = AGENT_ICON
+  button.addEventListener('click', () => emit('open', id, button))
+  return button
+}
+
 /** What a block with citations but no sidecar record says about itself. */
 const NO_BYLINE: BylineView = { contributors: [], steps: [], agentAuthored: false }
 
@@ -168,7 +241,7 @@ const NO_BYLINE: BylineView = { contributors: [], steps: [], agentAuthored: fals
  * says it is expanded, and its own block wears the board.
  */
 function syncOpenBlock(): void {
-  for (const [id, button] of triggers) {
+  for (const [id, button] of [...triggers, ...agentMarks]) {
     button.setAttribute('aria-expanded', String(props.openBlockId === id))
   }
   markActiveBlock(boarded, props.openBlockId ?? null)
@@ -178,6 +251,7 @@ function attach(): void {
   detach()
   const root = document.querySelector(props.containerSelector ?? '.page-body')
   if (!root) return
+  markUnreviewed(root)
 
   const provenance = props.provenance ?? {}
   const citations = props.citations ?? {}
@@ -207,7 +281,7 @@ function attach(): void {
     boarded.set(id, block)
     anchor.append(tools)
     block.insertAdjacentElement('afterend', anchor)
-    ownedAnchors.push(anchor)
+    ownedElements.push(anchor)
   }
   markActiveBlock(boarded, props.openBlockId ?? null)
 
@@ -247,7 +321,7 @@ let listening: Element | null = null
  */
 function onContainerClick(event: Event): void {
   const target = event.target
-  if (!(target instanceof Element) || target.closest('.okb-block-margin')) return
+  if (!(target instanceof Element) || target.closest('.okb-block-margin, .okb-block-agent-mark')) return
   askAbout(target.closest('[id^="b-"]'))
 }
 
@@ -286,7 +360,7 @@ onMounted(() => {
 
 // The read view re-fetches its payload after an edit, so the provenance can
 // change under an already-mounted component — re-attach against the new body.
-watch([() => props.provenance, () => props.citations, () => props.steps, () => props.viewerUid], scheduleReattach)
+watch([() => props.provenance, () => props.citations, () => props.steps, () => props.viewerUid, () => props.unreviewed], scheduleReattach)
 
 // Opening and closing a card changes only what the buttons announce and which
 // block wears the board, so it is reflected onto the existing DOM rather than
@@ -325,6 +399,8 @@ onBeforeUnmount(() => {
 .okb-block-margin {
   position: relative;
   height: 0;
+  /* A copy of the read page takes the text, not the controls. */
+  user-select: none;
 
   @variant print {
     display: none !important;
@@ -394,6 +470,87 @@ onBeforeUnmount(() => {
    opening. */
 .okb-block-byline--agent {
   color: var(--okb-agent-text);
+}
+
+/* The robot of a block with agent text no person reviewed: always shown, in
+   the warning color, a 24px target in the gutter left of the dashed rule,
+   a little below its top. */
+.okb-block-agent-mark {
+  position: absolute;
+  top: 3px;
+  right: calc(100% + 0.875rem + 1px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-size: 1rem;
+  font-weight: normal;
+  line-height: 1;
+  color: var(--ui-warning);
+  background-color: var(--color-body-bg);
+  cursor: pointer;
+  user-select: none;
+
+  @variant print {
+    display: none !important;
+  }
+}
+/* The ¶ shares the gutter: it moves below the robot, one robot tall, so it
+   clears the next block's robot. */
+.page-body [data-agent-unreviewed] > .okb-block-link {
+  top: calc(3px + 1.5rem);
+  line-height: 1.5rem;
+}
+/* A narrow screen leaves a smaller gutter. */
+@media (max-width: 767px) {
+  .okb-block-agent-mark {
+    width: 1rem;
+    height: 1rem;
+    font-size: 0.875rem;
+  }
+}
+.okb-block-agent-mark:hover,
+.okb-block-agent-mark[aria-expanded='true'] {
+  background-color: var(--ui-bg-elevated);
+}
+
+/* Agent text no person reviewed: a thin dashed rule in the warning color, no
+   tint, so the text reads and prints as it is. Drawn in the gutter, so the
+   block keeps its own padding and border. */
+.page-body [data-agent-unreviewed]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -0.875rem;
+  border-left: 2px dashed var(--ui-warning);
+  pointer-events: none;
+}
+/* The printed page clips the gutter: the block moves right to make room. */
+.page-body [data-agent-unreviewed] {
+  @variant print {
+    margin-left: 0.875rem;
+  }
+}
+.page-body table[data-agent-unreviewed] {
+  @variant print {
+    width: calc(100% - 0.875rem);
+  }
+}
+/* An image takes no pseudo-element: it draws the rule as its own border. */
+.page-body img[data-agent-unreviewed] {
+  border-left: 2px dashed var(--ui-warning);
+  padding-left: 0.75rem;
+  margin-left: -0.875rem;
+
+  @variant print {
+    margin-left: 0;
+  }
+}
+/* A code block scrolls sideways and would clip the robot; its lines wrap. */
+.page-body pre[data-agent-unreviewed] {
+  overflow: visible;
 }
 
 /* The open card, said on the control as well as on the block: the board names

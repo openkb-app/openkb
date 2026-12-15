@@ -4873,7 +4873,7 @@
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/openkb.git",
-                "reference": "023c70dcb08868c5b1c9ed741c2dca6689e11879"
+                "reference": "a8de3b74eb3ecfa2f0d42e4cba18a67a7b406828"
             },
             "require": {
                 "drupal/ai": "^1.5.3",
@@ -4966,7 +4966,7 @@
             "support": {
                 "source": "https://github.com/openkb-app/openkb"
             },
-            "time": "2026-12-15T14:26:37+00:00"
+            "time": "2026-12-15T16:14:43+00:00"
         },
         {
             "name": "drupal/pathauto",

@@ -115,6 +115,21 @@ export type ReviewStep = 'peer' | 'agent'
  */
 export const REVIEW_STEPS: readonly ReviewStep[] = ['agent', 'peer']
 
+/** How much of a page is agent text no person reviewed: some, every or no body block. */
+export type AgentTextState = 'mixed' | 'all' | 'none'
+
+/** Drupal's verdict on a page's unreviewed agent text (`BlockReview::agentText()`). */
+export interface AgentText {
+  state: AgentTextState
+  /** The unreviewed body block ids, in body order. */
+  blocks: string[]
+}
+
+/** The verdict off the sidecar's CE prop; `none` without one (an empty field ships no prop). */
+export function ceAgentText(raw: unknown): AgentText {
+  return (raw as { agentText?: AgentText } | null | undefined)?.agentText ?? { state: 'none', blocks: [] }
+}
+
 /** A recorded sign-off: who, when, and which revision they were looking at. */
 export interface Approval {
   uid: number | null

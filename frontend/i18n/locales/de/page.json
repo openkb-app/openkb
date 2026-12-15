@@ -101,6 +101,14 @@
       "details": "Details",
       "revisionTitle": "{title} – Version vom {when}",
       "link": "Link"
+    },
+    "agentText": {
+      "label": "Agententext",
+      "mixed": "Enthält Agententext, den kein Mensch geprüft hat",
+      "all": "Von einem Agenten geschriebene Seite, von keinem Menschen geprüft",
+      "block": "Geschrieben von {writers}, nicht geprüft",
+      "writer": "{agent} für {owner}",
+      "blockUnknown": "Agententext, nicht geprüft"
     }
   }
 }

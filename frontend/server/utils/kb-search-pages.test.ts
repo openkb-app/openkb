@@ -36,6 +36,7 @@ const ANSWER = {
         highlights: ['Who carries the \uE000pager\uE001.'],
         score: 0.91,
         path: '/team-wiki/rotation-notes#b-4',
+        unreviewed: true,
       },
       {
         block: 'b-9',
@@ -106,6 +107,7 @@ describe('searchPageSections', () => {
             highlights: ['Who carries the \uE000pager\uE001.'],
             score: 0.91,
             path: '/team-wiki/rotation-notes#b-4',
+            unreviewed: true,
           },
           {
             block: 'b-9',
@@ -114,6 +116,7 @@ describe('searchPageSections', () => {
             highlights: [],
             score: 0.78,
             path: '/team-wiki/rotation-notes#b-9',
+            unreviewed: false,
           },
         ],
       }],

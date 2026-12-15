@@ -10,6 +10,7 @@ function section(overrides: Partial<SearchSection> = {}): SearchSection {
     highlights: [],
     score: 0.91,
     path: '/team-wiki/rotation-notes#b-4',
+    unreviewed: false,
     ...overrides,
   }
 }

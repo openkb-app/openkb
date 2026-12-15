@@ -226,6 +226,7 @@ function toSection(row: Record<string, unknown>, pagePath: string): SearchSectio
       .filter((entry): entry is string => typeof entry === 'string' && entry !== ''),
     score: typeof row.score === 'number' ? row.score : 0,
     path: typeof row.path === 'string' && row.path !== '' ? row.path : pagePath,
+    unreviewed: row.unreviewed === true,
     file: toSectionFile(row.file),
   }
 }

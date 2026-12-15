@@ -5,7 +5,7 @@ import { resolveFileUuids } from './files'
 import { ceFileLists } from './commit-files'
 import type { PageAttachment, ResolvedFile } from '#shared/utils/files'
 import { resolveCiteNids, resolveDocNids } from './doc-links'
-import { blockByline, hasRecord, parseBlockMeta, type ActorNames, type BlockByline } from '#shared/page-blocks'
+import { blockByline, ceAgentText, hasRecord, parseBlockMeta, type ActorNames, type AgentText, type BlockByline } from '#shared/page-blocks'
 import { ceActorNames } from './drupal'
 import { fetchAccountNames } from './account-names'
 import { collectSources, okfFrontmatterWithSources } from './okf-sources'
@@ -27,6 +27,7 @@ export interface CePage {
       body?: RawBodyValue | string
       blockMeta?: (RawBodyValue & { names?: ActorNames }) | string
       blockProvenance?: Record<string, BlockByline>
+      agentText?: AgentText
       blockCitations?: Record<string, CitationSource[]>
       pageFiles?: PageAttachment[]
       /** Drupal's OKF frontmatter keys as JSON; leaves as an object with `sources`. */
@@ -191,6 +192,7 @@ export async function enrichCePage(
   // The raw file lists are consumed into `pageFiles` and `::image{file}`.
   const { body: _drop, blockMeta: _dropMeta, attachments: _files, images: _images, ...restProps } = content.props ?? {}
   const blockProvenance = blockProvenanceFrom(rawValue(content.props?.blockMeta), ceActorNames(content.props?.blockMeta))
+  const agentText = ceAgentText(content.props?.blockMeta)
   return {
     ...page,
     content: {
@@ -200,6 +202,7 @@ export async function enrichCePage(
         // Omitted entirely when nothing is attributed, so a page with no
         // provenance ships no empty object to every reader.
         ...(Object.keys(blockProvenance).length > 0 ? { blockProvenance } : {}),
+        ...(agentText.state !== 'none' ? { agentText } : {}),
         // Likewise omitted where the page cites nothing.
         ...(Object.keys(blockCitations).length > 0 ? { blockCitations } : {}),
         ...(pageFiles.length > 0 ? { pageFiles } : {}),

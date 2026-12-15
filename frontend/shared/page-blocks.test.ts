@@ -7,6 +7,7 @@ import * as Y from 'yjs'
 import {
   blockByline,
   blockers,
+  ceAgentText,
   collectBlockIds,
   contributorsSince,
   hasRecord,
@@ -357,5 +358,17 @@ describe('the sidecar in a session document', () => {
     doc.transact(() => writeBlockMeta(doc, seeded))
 
     expect(readBlockMeta(doc)).toEqual(seeded)
+  })
+})
+
+describe('ceAgentText', () => {
+  it('reads the mixed and all verdicts with their blocks', () => {
+    expect(ceAgentText({ agentText: { state: 'mixed', blocks: ['b-2'] } })).toEqual({ state: 'mixed', blocks: ['b-2'] })
+    expect(ceAgentText({ agentText: { state: 'all', blocks: [] } })).toEqual({ state: 'all', blocks: [] })
+  })
+
+  it('answers none without a verdict', () => {
+    expect(ceAgentText({ agentText: { state: 'none', blocks: [] } })).toEqual({ state: 'none', blocks: [] })
+    expect(ceAgentText(undefined)).toEqual({ state: 'none', blocks: [] })
   })
 })

@@ -25,6 +25,8 @@ export interface SearchSection {
   score: number
   /** The page path with the section's anchor. */
   path: string
+  /** Whether the section holds agent text no person reviewed. */
+  unreviewed: boolean
   /** The attachment the section is text of; absent for the page body. */
   file?: SearchSectionFile
 }

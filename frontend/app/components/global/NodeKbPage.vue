@@ -20,7 +20,7 @@ import { liftTitleBlockId, type CitationSource, type ComarkNode } from '#shared/
 import { absoluteDateTime, referenceLabels, type CeEntityReference } from '#shared/utils/kb-meta'
 import { spaceSlug, type KbSpaceCeProp } from '#shared/utils/kb-spaces'
 import { enforcedSteps, mayModerate } from '#shared/utils/moderation'
-import { BLOCK_ID_PREFIX, REVIEW_STEPS, TITLE_REVIEW_KEY, type BlockByline, type ReviewStep } from '#shared/page-blocks'
+import { BLOCK_ID_PREFIX, REVIEW_STEPS, TITLE_REVIEW_KEY, type AgentText, type BlockByline, type ReviewStep } from '#shared/page-blocks'
 import { assignableOwnAgents, assigneeCandidates, defaultAssigneeForNextNewComment } from '~/editor/comment-assignee'
 import { chatAssignee } from '~/editor/chat-comments'
 import { readFences, readFencesKey } from '~/editor/fence-renders'
@@ -54,6 +54,8 @@ const props = defineProps<{
   reviewSteps?: ReviewStep[]
   /** Derived from `field_kb_block_meta` by the CE-enrich splice (OKB-82). */
   blockProvenance?: Record<string, BlockByline>
+  /** Drupal's verdict on the page's unreviewed agent text; absent for none. */
+  agentText?: AgentText
   /** Each block's own citations, projected off the resolved body tree. */
   blockCitations?: Record<string, CitationSource[]>
   /** The page's files this reader may download (ADR 0020). */
@@ -214,12 +216,13 @@ const reviewEvents = {
 /**
  * Double-clicking a block opens the editor with the caret in it — the gesture
  * already selects a word, which makes it the one an editor edits by. A link
- * keeps its own click, and a reader who may not write this page keeps the
- * selection and nothing else.
+ * or button in the block (code copy, fence controls, the robot) keeps its own
+ * click, and a reader who may not write this page keeps the selection and
+ * nothing else.
  */
 function editBlockAt(event: MouseEvent): void {
   const target = event.target as HTMLElement | null
-  if (target?.closest('a')) return
+  if (target?.closest('a, button')) return
   const block = target?.closest<HTMLElement>(`[id^="${BLOCK_ID_PREFIX}"]`)
   if (block) startEditAtBlock(block.id)
 }
@@ -576,6 +579,7 @@ useHead(() => ({
             class="print:hidden"
             :type-label="typeLabel"
             :skill="isSkill"
+            :agent-text="agentText?.state"
             :changed="shownChanged"
             :raw-href="rawHref"
             :working-copy="mode === 'edit' && session ? session.markdown : undefined"
@@ -661,6 +665,7 @@ useHead(() => ({
             <ViewBlockMargin
               v-if="mode !== 'edit'"
               :provenance="blockProvenance"
+              :unreviewed="agentText?.blocks"
               :citations="blockCitations"
               :steps="reviewSteps"
               :viewer-uid="myUid"

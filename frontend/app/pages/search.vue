@@ -639,8 +639,16 @@ onMounted(() => {
                     </template>
                   </div>
                   <div class="mt-0.5 flex items-baseline justify-between gap-3">
-                    <span class="text-[15px] font-semibold text-highlighted hover:text-primary">
-                      {{ page.title }}
+                    <span class="flex min-w-0 items-center gap-2">
+                      <span class="text-[15px] font-semibold text-highlighted hover:text-primary">
+                        {{ page.title }}
+                      </span>
+                      <ViewAgentTextBadge
+                        v-if="page.sections.some(section => section.unreviewed)"
+                        class="shrink-0"
+                        :label="t('page.agentText.label')"
+                        :title="t('page.agentText.mixed')"
+                      />
                     </span>
                     <!-- Nothing was ranked on a recency listing, so there is
                          no relevance to show. -->
