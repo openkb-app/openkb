@@ -44,14 +44,14 @@ MariaDB, OpenSearch and Valkey run at the versions `docker-compose.yml` names, w
 
 A newer OpenSearch upgrades the index in `opensearch-data` in place, and an older OpenSearch refuses to start on it, which keeps the whole site down. To go back to an older release, delete that volume and rebuild the index (see [Volumes and backup](#volumes-and-backup)); rebuilding calls the embeddings provider again.
 
-Where the new images bring database updates, the site holds itself until they have been run: maintenance mode with a message naming `update.php`, cron paused, and the "setting up" page on the frontend. The Drupal host keeps serving the routes maintenance mode leaves open — `/` and `/user/login` answer 200, and `/update.php` answers an account that may run it — which is what the two steps below use. Updates are never run unattended — back up first (below), then:
+Every new `openkb-drupal` image holds the site until an administrator has run `update.php` once, also when it brings no database updates: `update.php` ends with a full cache rebuild, and the site serves again once it ran through. The site compares the image's build (`OPENKB_BUILD`) with the one `update.php` last ran on; a site with no build recorded yet holds once. While held: maintenance mode with a message naming `update.php`, cron paused, and the "setting up" page on the frontend. The Drupal host keeps serving the routes maintenance mode leaves open — `/` and `/user/login` answer 200, and `/update.php` answers an account that may run it — which is what the two steps below use. Updates are never run unattended — back up first (below), then:
 
 1. sign in at `https://admin.kb.example.com/user/login` as an account with *Administer software updates*,
-2. open `https://admin.kb.example.com/update.php` and run what it lists.
+2. open `https://admin.kb.example.com/update.php` and run what it lists, or confirm "No pending updates".
 
 From a shell instead, `docker compose exec drupal drush updatedb` runs the same updates; back up first either way.
 
-Both ways end in a cache rebuild, and that is what lifts the hold.
+Both ways end in a cache rebuild, and that is what lifts the hold once nothing is pending. A failed run leaves the hold standing; a plain `drush cache:rebuild` does not lift it.
 
 If your site imports its own `config/sync` after `updatedb`, export the config again right after `updatedb` and before the import: updates add config (such as the prompt safety guardrail sets, `docs/ai-chat.md`) that an older export would delete.
 

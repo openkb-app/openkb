@@ -102,8 +102,10 @@ Updating is one command, `docker compose pull && docker compose up -d`: it
 fetches what `OPENKB_TAG` names now. Run the `curl` line above before it:
 it moves MariaDB, OpenSearch and Valkey to the versions the newest release
 was tested with, and adds a service a release needs, such as Valkey. A newer
-OpenSearch cannot be undone without rebuilding the search index. Database
-updates run at <http://localhost:8643/update.php>, as
+OpenSearch cannot be undone without rebuilding the search index. Every new
+image holds the site until an administrator has run
+<http://localhost:8643/update.php> once, also when no database updates are
+pending, as
 [`docs/self-hosting.md`](https://github.com/openkb-app/openkb/blob/1.x/docs/self-hosting.md#updating)
 describes.
 

@@ -2,8 +2,8 @@
 # The image's entrypoint.
 #
 # The container that serves the site boots it alongside the web server:
-# `openkb-boot` installs it on first boot and holds it when an image update
-# left database updates pending, while Caddy already answers with the setup
+# `openkb-boot` installs it on first boot and holds it on a new image until
+# update.php ran, while Caddy already answers with the setup
 # page. Every other command — the cron service's supercronic, drush, a shell —
 # runs as given.
 #

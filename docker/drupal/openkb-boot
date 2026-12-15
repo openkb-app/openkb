@@ -3,8 +3,8 @@
 #
 #  - first boot: installs the site on an empty database, the code path
 #    `openkb-install` runs,
-#  - an image update that left database updates pending: holds the site until
-#    an administrator has run update.php. Updates never run from here.
+#  - a new image, or database updates pending: holds the site until an
+#    administrator has run update.php. Updates never run from here.
 #
 # Caddy answers every request with the setup page while a `.openkb-holding`
 # marker exists:
@@ -84,9 +84,9 @@ if [ ! -f "$INSTALLED" ]; then
   fi
 fi
 
-# openkb_update_hold sets the hold, and the cache rebuild update.php ends with
-# lifts it again.
-$DRUSH openkb:update-hold || echo "openkb-boot: could not check for pending database updates." >&2
+# openkb_update_hold sets the hold, and the cache rebuild update.php or
+# `drush updatedb` ends with lifts it again.
+$DRUSH openkb:update-hold || echo "openkb-boot: could not check for a new image or pending database updates." >&2
 
 rm -f "$HOLDING"
 echo "openkb-boot: the site is up."
