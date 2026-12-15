@@ -39,6 +39,13 @@
       "signIn": "Anmelden",
       "logoutUnsaved": "Diese Seite hat noch ungespeicherte Änderungen. Beim Abmelden bleiben sie ungespeichert. Abmelden?",
       "logoutUnsynced": "Dieser Browser hat Änderungen an {count} Seite, die nie beim Server angekommen sind. Beim Abmelden werden sie gelöscht. Abmelden? | Dieser Browser hat Änderungen an {count} Seiten, die nie beim Server angekommen sind. Beim Abmelden werden sie gelöscht. Abmelden?"
+    },
+    "updateNotice": {
+      "security": "Sicherheitsupdate verfügbar: OpenKB {build}. {action}",
+      "securityWithAdvisory": "Sicherheitsupdate verfügbar: OpenKB {build} ({advisory}). {action}",
+      "releaseNotes": "Versionshinweise",
+      "howToUpdate": "So aktualisierst du",
+      "updateAvailable": "Update verfügbar: {build}"
     }
   }
 }
