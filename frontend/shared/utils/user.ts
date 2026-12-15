@@ -54,6 +54,13 @@ export interface OkbUser {
    * pictures show only then.
    */
   canViewProfiles: boolean
+  /** The account's JSON:API id. Null for an anonymous session. */
+  uuid: string | null
+  /**
+   * The account's `preferred_langcode`, which Drupal sends mails in. Written
+   * from the UI language, never read for it. Null for an anonymous session.
+   */
+  langcode: string | null
 }
 
 export const ANONYMOUS_USER: OkbUser = Object.freeze({
@@ -68,6 +75,8 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   canChat: false,
   canViewUpdates: false,
   canViewProfiles: false,
+  uuid: null,
+  langcode: null,
 })
 
 /**

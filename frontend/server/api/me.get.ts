@@ -28,13 +28,18 @@ import { canCreateSpace } from '../utils/spaces'
  * `canChat` is whether the AI assistant can act for the account. Drupal issues
  * an administrator no agent token: user 1, or an account with an administrator
  * role, which the user resource includes for the accounts that hold one.
+ *
+ * `uuid` and `langcode` are what the app needs to keep the account's
+ * `preferred_langcode` on the UI language (`useAccountLanguage`).
  */
 
 interface JsonApiUsers {
   data?: Array<{
+    id?: string
     attributes?: {
       name?: string
       display_name?: string
+      preferred_langcode?: string | null
     }
   }>
   included?: Array<{ type: string, attributes?: { uri?: { url?: string }, is_admin?: boolean } }>
@@ -68,12 +73,14 @@ export default defineEventHandler(async (event) => {
       canChat: false,
       canViewUpdates: false,
       canViewProfiles: false,
+      uuid: null,
+      langcode: null,
     }
   }
 
   const params = new DrupalJsonApiParams()
     .addFilter('drupal_internal__uid', String(uid))
-    .addFields('user--user', ['name', 'display_name', 'user_picture', 'roles'])
+    .addFields('user--user', ['name', 'display_name', 'preferred_langcode', 'user_picture', 'roles'])
     .addFields('file--file', ['uri'])
     .addFields('user_role--user_role', ['is_admin'])
     .addInclude(['user_picture', 'roles'])
@@ -83,7 +90,8 @@ export default defineEventHandler(async (event) => {
     sitePermissions(event),
     canCreateSpace(event),
   ])
-  const attrs = user.data?.[0]?.attributes
+  const account = user.data?.[0]
+  const attrs = account?.attributes
   return {
     // Same precedence as Drupal's own getDisplayName() exposure elsewhere
     // (CE-API current_user, the @-mention search).
@@ -98,5 +106,7 @@ export default defineEventHandler(async (event) => {
     canChat: !isAdministratorAccount(uid, user),
     canViewUpdates: permissions[UPDATE_STATUS_PERMISSION] === true,
     canViewProfiles: permissions[PROFILE_PERMISSION] === true,
+    uuid: account?.id ?? null,
+    langcode: attrs?.preferred_langcode || null,
   }
 })

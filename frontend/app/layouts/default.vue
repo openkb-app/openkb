@@ -20,6 +20,9 @@ useAppShortcuts()
 const { data: viewer } = useNuxtData<OkbUser>(CURRENT_USER_KEY)
 provide(VIEWER_UID, computed(() => viewer.value?.uid ?? null))
 
+// Drupal sends the account's mails in the UI language.
+useAccountLanguage()
+
 // The shell arms the flag every `wide` reads, so the pane and the controls that
 // follow it arrive in one render rather than twelve.
 const mounted = sidePaneMounted()

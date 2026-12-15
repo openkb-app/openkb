@@ -123,6 +123,25 @@ describe('/api/drupal/[...path]', () => {
     expect(fetchUpstream).toHaveBeenCalledTimes(2)
   })
 
+  it('forwards only the session\'s PATCH of a single user account', async () => {
+    const uuid = '0b9e3f0e-6c1a-4f7e-9d43-2a1b5c6d7e8f'
+    const session = { 'cookie': 'SESS=1', 'accept': JSON_ACCEPT, 'content-type': JSON_ACCEPT, 'x-csrf-token': 't' }
+    await handler(event(session, { method: 'PATCH', path: `jsonapi/user/user/${uuid}` }))
+    expect(fetchUpstream).toHaveBeenCalledWith(
+      `http://drupal.test/jsonapi/user/user/${uuid}`,
+      expect.objectContaining({ method: 'PATCH' }),
+    )
+    for (const method of ['GET', 'DELETE', 'POST']) {
+      expect(await statusOf(handler(event(session, { method, path: `jsonapi/user/user/${uuid}` })))).toBe(404)
+    }
+    const bearer = { ...session, authorization: 'Bearer agent-1' }
+    expect(await statusOf(handler(event(bearer, { method: 'PATCH', path: `jsonapi/user/user/${uuid}` })))).toBe(404)
+    for (const path of ['jsonapi/user/user', `jsonapi/user/user/${uuid}/roles`, `jsonapi/user/user/${uuid}/relationships/roles`]) {
+      expect(await statusOf(handler(event(session, { method: 'PATCH', path })))).toBe(404)
+    }
+    expect(fetchUpstream).toHaveBeenCalledTimes(1)
+  })
+
   it('forwards the OpenKB update status, not the other reports', async () => {
     await handler(event(undefined, { path: 'admin/reports/openkb-update' }))
     expect(fetchUpstream).toHaveBeenCalledWith('http://drupal.test/admin/reports/openkb-update', expect.anything())

@@ -41,6 +41,8 @@ const ANONYMOUS = {
   canChat: false,
   canViewUpdates: false,
   canViewProfiles: false,
+  uuid: null,
+  langcode: null,
 }
 
 function callMe() {
@@ -191,6 +193,16 @@ describe('GET /api/me', () => {
 
     stubSession(8, { name: 'root' }, [{ type: 'user_role--user_role', attributes: { is_admin: true } }])
     await expect(callMe()).resolves.toMatchObject({ canChat: false })
+  })
+
+  it('reports the account\'s uuid and preferred language, null when it has none', async () => {
+    resolveActor.mockResolvedValueOnce({ type: 'human', uid: 3, name: 'editor1', via: null })
+    drupalFetch.mockResolvedValueOnce({ data: [{ id: 'u-3', attributes: { name: 'editor1', preferred_langcode: 'de' } }] })
+    await expect(callMe()).resolves.toMatchObject({ uuid: 'u-3', langcode: 'de' })
+    expect(String(drupalFetch.mock.calls[0]?.[1])).toContain('preferred_langcode')
+
+    stubSession(3, { name: 'editor1', preferred_langcode: '' })
+    await expect(callMe()).resolves.toMatchObject({ uuid: null, langcode: null })
   })
 
   it('passes an upstream failure through instead of reporting anonymous', async () => {
