@@ -109,15 +109,13 @@ onBeforeUnmount(() => {
     label-key="label"
     ignore-filter
     :placeholder="placeholder"
-    size="sm"
     icon="i-lucide-search"
     :highlight="invalid"
     :color="invalid ? 'error' : undefined"
     class="w-full"
-    :ui="{ tagsItem: 'text-xs', tagsItemDeleteIcon: 'size-3.5' }"
   >
     <template #empty>
-      <span class="text-[12px] text-muted">
+      <span class="text-muted">
         {{ searchTerm ? t('editor.reference.noMatches') : t('editor.reference.typeToSearch') }}
       </span>
     </template>

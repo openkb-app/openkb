@@ -47,8 +47,8 @@ function setNumber(key: string, raw: string | number | null) {
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-file-cog" class="size-4 text-muted" />
-        <span class="text-[13px] font-semibold tracking-tight text-highlighted">{{ t('editor.frontmatter.title') }}</span>
-        <span class="text-[11.5px] text-muted">{{ t('editor.frontmatter.subtitle') }}</span>
+        <span class="text-sm font-semibold tracking-tight text-highlighted">{{ t('editor.frontmatter.title') }}</span>
+        <span class="text-xs text-muted">{{ t('editor.frontmatter.subtitle') }}</span>
       </div>
     </template>
 
@@ -79,7 +79,7 @@ function setNumber(key: string, raw: string | number | null) {
         @focusout="focusField(null)"
       >
         <div class="mb-1 flex items-center gap-1.5">
-          <label :for="fieldId(TITLE_KEY)" class="block text-[12px] font-medium text-toned">
+          <label :for="fieldId(TITLE_KEY)" class="block text-sm font-medium text-toned">
             {{ t('editor.frontmatter.titleField') }} <span class="text-error" aria-hidden="true">*</span>
           </label>
           <span
@@ -93,7 +93,6 @@ function setNumber(key: string, raw: string | number | null) {
         <UInput
           :id="fieldId(TITLE_KEY)"
           v-model="field(TITLE_KEY).value"
-          size="sm"
           class="w-full"
           :color="errors[TITLE_KEY]?.length ? 'error' : undefined"
         />
@@ -101,7 +100,7 @@ function setNumber(key: string, raw: string | number | null) {
           v-for="(message, i) in errors[TITLE_KEY] ?? []"
           :key="i"
           :data-error-for="TITLE_KEY"
-          class="mt-1 text-[11px] font-medium text-error"
+          class="mt-1 text-xs font-medium text-error"
         >
           {{ message }}
         </p>
@@ -109,7 +108,7 @@ function setNumber(key: string, raw: string | number | null) {
 
       <p
         v-if="model.length === 0"
-        class="text-[12.5px] italic text-muted sm:col-span-2"
+        class="text-sm italic text-muted sm:col-span-2"
         data-testid="frontmatter-empty"
       >
         {{ t('editor.frontmatter.empty') }}
@@ -126,7 +125,7 @@ function setNumber(key: string, raw: string | number | null) {
         @focusout="focusField(null)"
       >
         <div class="mb-1 flex items-center gap-1.5">
-          <label :for="fieldId(f.key)" class="block text-[12px] font-medium text-toned">
+          <label :for="fieldId(f.key)" class="block text-sm font-medium text-toned">
             {{ f.label }}
             <span v-if="f.required" class="text-error" aria-hidden="true">*</span>
           </label>
@@ -147,7 +146,6 @@ function setNumber(key: string, raw: string | number | null) {
           :items="f.options"
           value-key="value"
           label-key="label"
-          size="sm"
           class="w-full"
           :color="errors[f.key]?.length ? 'error' : undefined"
         />
@@ -166,7 +164,6 @@ function setNumber(key: string, raw: string | number | null) {
           :id="fieldId(f.key)"
           type="number"
           :model-value="(field(f.key).value as number | null) ?? ''"
-          size="sm"
           class="w-full"
           :placeholder="f.placeholder"
           :color="errors[f.key]?.length ? 'error' : undefined"
@@ -180,7 +177,6 @@ function setNumber(key: string, raw: string | number | null) {
           v-model="field(f.key).value"
           :rows="f.rows ?? 3"
           :placeholder="f.placeholder"
-          size="sm"
           class="w-full"
           :color="errors[f.key]?.length ? 'error' : undefined"
         />
@@ -202,14 +198,13 @@ function setNumber(key: string, raw: string | number | null) {
           v-else
           :id="fieldId(f.key)"
           v-model="field(f.key).value"
-          size="sm"
           class="w-full"
           :placeholder="f.placeholder"
           :color="errors[f.key]?.length ? 'error' : undefined"
         />
 
         <!-- description, unless a checkbox already used it as its label -->
-        <p v-if="f.description && f.widget !== 'checkbox'" class="mt-1 text-[11px] text-muted">
+        <p v-if="f.description && f.widget !== 'checkbox'" class="mt-1 text-xs text-muted">
           {{ f.description }}
         </p>
 
@@ -218,7 +213,7 @@ function setNumber(key: string, raw: string | number | null) {
           v-for="(message, i) in errors[f.key] ?? []"
           :key="i"
           :data-error-for="f.key"
-          class="mt-1 text-[11px] font-medium text-error"
+          class="mt-1 text-xs font-medium text-error"
         >
           {{ message }}
         </p>
