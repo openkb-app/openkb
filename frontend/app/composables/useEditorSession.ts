@@ -86,12 +86,11 @@ export async function useEditorSession(
   mayModerate: Ref<boolean>,
 ) {
   const { t } = useI18n()
-  // Menu texts, resolved once: the slash menu and the bubbles rebuild per transaction.
-  const menuTexts = { slash: slashItems(t), tableBubble: tableBubbleItems(t), imageSize: imageSizeMenu(t) }
-  // Resolved once: the review and comment marks are drawn in decorations.
-  const reviewText = reviewLabels(t)
-  // Resolved once: the toolbars rebuild their items as the caret moves.
-  const toolbarLabels = {
+  // Resolved once per locale: the menus, bubbles and decorations rebuild far
+  // more often than the language changes.
+  const menuTexts = computed(() => ({ slash: slashItems(t), tableBubble: tableBubbleItems(t), imageSize: imageSizeMenu(t) }))
+  const reviewText = computed(() => reviewLabels(t))
+  const toolbarLabels = computed(() => ({
     markReviewed: t('toolbar.markReviewed'),
     commentOnBlock: t('toolbar.commentOnBlock'),
     comment: t('toolbar.comment'),
@@ -107,7 +106,7 @@ export async function useEditorSession(
     download: t('toolbar.download'),
     replace: t('toolbar.replace'),
     delete: t('toolbar.delete'),
-  }
+  }))
   // useRequestFetch: the SSR pass must carry the caller's cookie, since this
   // route serves the working copy, which anonymous reads get a 401 for.
   const requestFetch = useRequestFetch()
@@ -394,9 +393,11 @@ export async function useEditorSession(
     },
   }
 
-  const editorExtensions = buildEditorExtensions(t)
+  // The extensions' texts are fixed when an editor is built: a new locale
+  // builds new extensions, and the surface a new editor on the same Y.Doc.
+  const editorExtensions = computed(() => buildEditorExtensions(t))
   const extensions = computed(() => [
-    ...editorExtensions,
+    ...editorExtensions.value,
     PageFileLinks.configure({ files: pageFiles.list }),
     Collaboration.configure({ document: ydoc }),
     CollaborationCaret.configure({
@@ -438,8 +439,8 @@ export async function useEditorSession(
     // action that asks Drupal to clear it. Reads the Y.Map live — the
     // extension holds no copy, and writes none.
     ReviewMarks.configure({
-      lookup: blockId => sidecarLookup(reviewText, blockMeta.value, enforced.value, reviewer.value, actorNames.value)(blockId),
-      labels: reviewText,
+      lookup: blockId => sidecarLookup(reviewText.value, blockMeta.value, enforced.value, reviewer.value, actorNames.value)(blockId),
+      labels: reviewText.value,
       approve: (item, step) => review.approveItem(item, step),
     }),
     // Marks the blocks a conversation is open on, and owns the action that
@@ -448,7 +449,7 @@ export async function useEditorSession(
     CommentMarks.configure({
       threads: () => readThreads(ydoc),
       labels: commentMarginLabels(t),
-      blockLabels: reviewText,
+      blockLabels: reviewText.value,
       openThread: (draft) => { commentDraft.value = draft },
       showThreads: (blockId, threadId) => {
         threadsShownFor.value = { blockId, threadId, at: Date.now() }
@@ -485,12 +486,15 @@ export async function useEditorSession(
   /** The selected image or file card: its position and file. */
   const embedSelection = ref<ReturnType<typeof selectedEmbed>>(null)
 
-  let hydrating = false
+  /** The editor the session listens to: a locale change builds a new one. */
+  let listening: Editor | null = null
+  /** Whether a seed finished on a live editor: until then, each new editor seeds. */
+  let seeded = false
   watchEffect(() => {
-    if (hydrating) return
     const editor = editorRef.value?.editor
     if (!synced.value || !editor || !page.value) return
-    hydrating = true
+    if (editor === listening) return
+    listening = editor
     hydrate(editor, page.value.body ?? '').catch(showLoadError)
   })
 
@@ -503,15 +507,27 @@ export async function useEditorSession(
     loadError.value = t('session.load.failed')
   }
 
-  /** Seeds an empty fragment, then listens: the seed itself is no edit. */
-  async function hydrate(editor: Editor, initialBody: string) {
-    await seedEmptyFragment(ydoc, editor.schema, initialBody, () => editor.isDestroyed)
-    if (editor.isDestroyed) return
-    editor.on('update', markDirty)
-    // The file lists are their own lane: their edits fire no editor update.
-    for (const key of PAGE_FILE_KEYS) fileArray(ydoc, key).observe(markDirty)
+  /** Marks the session dirty on file-list edits: they fire no editor update. */
+  function observeFileLists() {
+    for (const key of PAGE_FILE_KEYS) {
+      fileArray(ydoc, key).observe(markDirty)
+    }
     hiddenFileMap(ydoc).observe(markDirty)
     fileNameMap(ydoc).observe(markDirty)
+  }
+
+  /**
+   * Listens to an editor. Until a seed finished, it seeds an empty fragment
+   * first: the seed itself is no edit. Later editors show the Y.Doc as it stands.
+   */
+  async function hydrate(editor: Editor, body: string) {
+    if (!seeded) {
+      await seedEmptyFragment(ydoc, editor.schema, body, () => editor.isDestroyed)
+      if (editor.isDestroyed) return
+      seeded = true
+      observeFileLists()
+    }
+    editor.on('update', markDirty)
     const trackCaret = () => {
       const node = selectedBlock()?.node
       caretBlockId.value = node ? blockIdOf(node) : null
@@ -611,21 +627,18 @@ export async function useEditorSession(
     if (editorRef.value?.editor?.isFocused) event.preventDefault()
   }
 
-  // The (+) insert menu. It is the one insert control that survives the
-  // tightest toolbar collapse (B · I · ＋).
-  const insertMenuItem = {
-    ...insertToolbarItem(t, menuTexts.slash),
-    content: { onCloseAutoFocus: onInsertMenuCloseAutoFocus },
-  }
-
   // Formatting toolbar, in two halves so the collapse can drop the extended
-  // one and leave B · I · ＋.
-  const toolbarItems = [toolbarMarkItems(t), [insertMenuItem]]
+  // one and leave B · I · ＋: the (+) insert menu is the one insert control
+  // that survives it.
+  const toolbarItems = computed(() => [toolbarMarkItems(t), [{
+    ...insertToolbarItem(t, menuTexts.value.slash),
+    content: { onCloseAutoFocus: onInsertMenuCloseAutoFocus },
+  }]])
 
   /** The slash menu's rows where the caret is. */
   const slashMenuItems = computed(() => {
     const editor = editorRef.value?.editor
-    return editor ? slashItemsAtCaret(editor, menuTexts.slash) : menuTexts.slash
+    return editor ? slashItemsAtCaret(editor, menuTexts.value.slash) : menuTexts.value.slash
   })
 
   // The per-block tools beside the toolbar. Both act on the block holding the
@@ -642,16 +655,16 @@ export async function useEditorSession(
       ...(caretStanding.value.step
         ? [{
             icon: 'i-lucide-badge-check',
-            tooltip: { text: caretStanding.value.refusal ?? toolbarLabels.markReviewed },
-            'aria-label': toolbarLabels.markReviewed,
+            tooltip: { text: caretStanding.value.refusal ?? toolbarLabels.value.markReviewed },
+            'aria-label': toolbarLabels.value.markReviewed,
             ...(caretStanding.value.refusal ? { 'aria-disabled': 'true' } : {}),
             onClick: markSelectedBlockReviewed,
           }]
         : []),
       {
         icon: 'i-lucide-message-square-plus',
-        tooltip: { text: toolbarLabels.commentOnBlock },
-        'aria-label': toolbarLabels.commentOnBlock,
+        tooltip: { text: toolbarLabels.value.commentOnBlock },
+        'aria-label': toolbarLabels.value.commentOnBlock,
         onClick: () => commentOnSelection(),
       },
     ],
@@ -664,22 +677,22 @@ export async function useEditorSession(
   // no editor state on a locked editor, so only new items redraw it on the unlock.
   const bubbleItems = computed(() => !acceptsInput.value ? [] : [
     [
-      { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': toolbarLabels.bold, tooltip: { text: toolbarLabels.bold } },
-      { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': toolbarLabels.italic, tooltip: { text: toolbarLabels.italic } },
-      { kind: 'mark', mark: 'strike', icon: 'i-lucide-strikethrough', 'aria-label': toolbarLabels.strikethrough, tooltip: { text: toolbarLabels.strikethrough } },
-      { kind: 'mark', mark: 'code', icon: 'i-lucide-code', 'aria-label': toolbarLabels.inlineCode, tooltip: { text: toolbarLabels.inlineCode } },
-      { kind: 'link', icon: 'i-lucide-link', 'aria-label': toolbarLabels.link, tooltip: { text: toolbarLabels.link } },
-      { kind: 'docLink', icon: 'i-lucide-file-symlink', 'aria-label': toolbarLabels.linkToPage, tooltip: { text: toolbarLabels.linkToPageTooltip } },
+      { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', 'aria-label': toolbarLabels.value.bold, tooltip: { text: toolbarLabels.value.bold } },
+      { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', 'aria-label': toolbarLabels.value.italic, tooltip: { text: toolbarLabels.value.italic } },
+      { kind: 'mark', mark: 'strike', icon: 'i-lucide-strikethrough', 'aria-label': toolbarLabels.value.strikethrough, tooltip: { text: toolbarLabels.value.strikethrough } },
+      { kind: 'mark', mark: 'code', icon: 'i-lucide-code', 'aria-label': toolbarLabels.value.inlineCode, tooltip: { text: toolbarLabels.value.inlineCode } },
+      { kind: 'link', icon: 'i-lucide-link', 'aria-label': toolbarLabels.value.link, tooltip: { text: toolbarLabels.value.link } },
+      { kind: 'docLink', icon: 'i-lucide-file-symlink', 'aria-label': toolbarLabels.value.linkToPage, tooltip: { text: toolbarLabels.value.linkToPageTooltip } },
     ],
     [
-      { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': toolbarLabels.heading2, tooltip: { text: toolbarLabels.heading2 } },
+      { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', 'aria-label': toolbarLabels.value.heading2, tooltip: { text: toolbarLabels.value.heading2 } },
     ],
-    ...(caretInTable.value ? [menuTexts.tableBubble] : []),
+    ...(caretInTable.value ? [menuTexts.value.tableBubble] : []),
     [
       {
         icon: 'i-lucide-message-square-plus',
-        'aria-label': toolbarLabels.comment,
-        tooltip: { text: toolbarLabels.commentOnSelection },
+        'aria-label': toolbarLabels.value.comment,
+        tooltip: { text: toolbarLabels.value.commentOnSelection },
         onClick: () => commentOnSelection(),
       },
     ],
@@ -694,31 +707,31 @@ export async function useEditorSession(
     const editor = () => editorRef.value?.editor
     return [
       [
-        ...(url ? [{ icon: 'i-lucide-download', to: url, download: true, target: '_blank', 'aria-label': toolbarLabels.download, tooltip: { text: toolbarLabels.download } }] : []),
+        ...(url ? [{ icon: 'i-lucide-download', to: url, download: true, target: '_blank', 'aria-label': toolbarLabels.value.download, tooltip: { text: toolbarLabels.value.download } }] : []),
         ...(url && embed?.file ? [{ slot: 'rename' as const, file: embed.file }] : []),
         {
           icon: 'i-lucide-refresh-cw',
-          'aria-label': toolbarLabels.replace,
-          tooltip: { text: toolbarLabels.replace },
+          'aria-label': toolbarLabels.value.replace,
+          tooltip: { text: toolbarLabels.value.replace },
           onClick: () => {
             const live = editor()
             const now = live && selectedEmbed(live.state)
             if (now) void replacePageFile(live, now.pos)
           },
         },
-        ...(embed?.type === 'image' && embed.file ? [imageSizeItem(embed, editor, menuTexts.imageSize)] : []),
+        ...(embed?.type === 'image' && embed.file ? [imageSizeItem(embed, editor, menuTexts.value.imageSize)] : []),
         {
           icon: 'i-lucide-trash',
-          'aria-label': toolbarLabels.delete,
-          tooltip: { text: toolbarLabels.delete },
+          'aria-label': toolbarLabels.value.delete,
+          tooltip: { text: toolbarLabels.value.delete },
           onClick: () => editor()?.chain().focus().deleteSelection().run(),
         },
       ],
       [
         {
           icon: 'i-lucide-message-square-plus',
-          'aria-label': toolbarLabels.comment,
-          tooltip: { text: toolbarLabels.commentOnBlock },
+          'aria-label': toolbarLabels.value.comment,
+          tooltip: { text: toolbarLabels.value.commentOnBlock },
           onClick: () => commentOnSelection(),
         },
       ],
@@ -759,11 +772,11 @@ export async function useEditorSession(
     extensions,
     slashMenuItems,
     editorHandlers,
-    historyItems: historyItems(t),
+    historyItems: computed(() => historyItems(t)),
     ...blockMenu,
     toolbarItems,
-    toolbarExtendedItems: toolbarExtendedItems(t),
-    toolbarOverflowItems: toolbarOverflowItems(t),
+    toolbarExtendedItems: computed(() => toolbarExtendedItems(t)),
+    toolbarOverflowItems: computed(() => toolbarOverflowItems(t)),
     toolbarTrailingItems,
     bubbleItems,
     embedBubbleItems,

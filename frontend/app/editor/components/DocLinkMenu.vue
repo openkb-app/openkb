@@ -88,8 +88,8 @@ function spaceAfter(editor: Editor, at: number, replacing: boolean): Array<{ typ
 /** A query naming a source outside the knowledge base. */
 const EXTERNAL_URL = /^https?:\/\/\S+$/i
 
-// Resolved once: the offer is rebuilt on every keystroke.
-const CITE_URL_DESCRIPTION = t('editor.docLink.citeUrlDescription')
+// Resolved once per locale: the offer is rebuilt on every keystroke.
+const citeUrlDescription = computed(() => t('editor.docLink.citeUrlDescription'))
 
 /**
  * What this mode offers: in cite mode a typed absolute URL is a source of its
@@ -100,7 +100,7 @@ const offers = computed<DocLinkItem[]>(() => {
   if (props.mode !== 'cite' || !EXTERNAL_URL.test(url)) return props.items
   return [{
     label: t('editor.docLink.citeUrl', { url }),
-    description: CITE_URL_DESCRIPTION,
+    description: citeUrlDescription.value,
     icon: 'i-lucide-link',
     nid: 0,
     path: url,

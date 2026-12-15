@@ -92,7 +92,8 @@ Whatever proxy sits in front has to:
 - keep the `X-Forwarded-For` the frontend container sends and append to it, rather than replace it: the frontend relays the sign-in and password-reset forms to Drupal through the proxy, passing on the `X-Forwarded-For` it received, and Drupal's login flood keys on the client address that header carries. Drupal locks a client address after 50 failed attempts per hour, and an account after 5 failed attempts from the same address per 6 hours. A proxy that replaces the header puts every sign-in behind one address — 50 failed attempts from anyone lock the sign-in for everyone for an hour, and 5 on one account lock that account for everyone for 6 hours. Caddy and Traefik replace it unless the frontend's address is a trusted proxy (below); nginx's `$proxy_add_x_forwarded_for` appends;
 - trust only the addresses the frontend and the proxy really use: a client on a trusted address can set its own `X-Forwarded-For` and rotate past the flood. The private ranges below suit a host whose only private-address clients are its containers; where clients reach the proxy from private addresses (intranet, VPN), narrow `REVERSE_PROXY_ADDRESSES` and `trusted_proxies` / `trustedIPs` to the docker network;
 - upgrade WebSocket connections on `/collaboration` of the frontend host;
-- allow at least 300 s idle on the frontend host: the collaboration server pings every 60 s.
+- allow at least 300 s idle on the frontend host: the collaboration server pings every 60 s;
+- not cache the frontend's HTML, or cache it with `Vary: Cookie, Accept-Language`: the UI language of a page follows the `okb_locale` cookie and the browser language, and the frontend sends no `Vary` header.
 
 Both services call each other under their public URLs, so the two names must also resolve from inside the containers — true for public DNS, and the Caddy overlay adds the in-network aliases itself.
 

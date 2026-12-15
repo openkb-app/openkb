@@ -51,9 +51,8 @@ const open = defineModel<boolean>('open', { default: false })
 if (props.error) open.value = true
 
 const { t } = useI18n()
-// Resolved once: the editor re-renders the frame on every change.
-const showSourceLabel = t('fences.frame.showSource')
-const hideSourceLabel = t('fences.frame.hideSource')
+// Resolved once per locale: the editor re-renders the frame on every change.
+const sourceToggleLabel = computed(() => open.value ? t('fences.frame.hideSource') : t('fences.frame.showSource'))
 
 const definition = computed(() => fenceFor(props.fence))
 const drawer = computed(() => fenceComponents[props.fence])
@@ -155,7 +154,7 @@ watch(empty, (now) => {
           class="size-4"
           aria-hidden="true"
         />
-        {{ open ? hideSourceLabel : showSourceLabel }}
+        {{ sourceToggleLabel }}
       </button>
       <div
         v-show="sourceShown"

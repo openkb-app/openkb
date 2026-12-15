@@ -20,6 +20,9 @@
  * - "Edit profile" at `/user/<uid>/edit`, Drupal's account form (name,
  *   password, picture) rendered in this frontend through the CE API.
  *
+ * "Language" picks the UI language with `setLocale()`, shown only while the
+ * app ships more than one.
+ *
  * Two entries address the Drupal backend directly, a full navigation to
  * `public.drupalBaseUrl`: the backend itself, for an admin session only, and
  * "Update available", the OpenKB update status, while a newer build exists.
@@ -61,7 +64,7 @@ withDefaults(defineProps<{
 // aria-labelledby on the button that opens it. The prefix comes from this
 // instance, because the phone chrome mounts a second copy in the slideover and
 // two menus sharing an id would leave that labelling ambiguous.
-const { t } = useI18n()
+const { t, locale, locales, setLocale } = useI18n()
 const menuIdPrefix = useId()
 let rekaIds = 0
 const nextRekaId = () => `${menuIdPrefix}-${rekaIds++}`
@@ -104,9 +107,30 @@ const helpItems = computed<DropdownMenuItem[]>(() => [{
   to: '/help/shortcuts',
 }])
 
+// The UI language, when the app ships more than one. `setLocale()` keeps
+// the module cookie current, so the next server render matches.
+const languageItems = computed<DropdownMenuItem[]>(() => {
+  if (locales.value.length < 2) {
+    return []
+  }
+  const choices = locales.value.map(({ code, language, name }) => ({
+    label: name ?? code,
+    lang: language ?? code,
+    slot: 'language' as const,
+    type: 'checkbox' as const,
+    checked: locale.value === code,
+    onSelect: () => setLocale(code),
+  }))
+  return [{
+    label: t('chrome.userMenu.language'),
+    icon: 'i-lucide-languages',
+    children: choices,
+  }]
+})
+
 const items = computed<DropdownMenuItem[][]>(() => [
   [{ label: name.value ?? t('chrome.userMenu.account'), type: 'label' as const }],
-  helpItems.value,
+  [...helpItems.value, ...languageItems.value],
   accountItems.value,
   accountMenu.value.map((item): DropdownMenuItem => isLogoutItem(item)
     ? {
@@ -222,6 +246,10 @@ useRailHold(menuOpen)
       :items="items"
       :content="{ align: 'end', side: 'bottom' }"
     >
+      <!-- Each language names itself in its own language. -->
+      <template #language-label="{ item }">
+        <span :lang="item.lang">{{ item.label }}</span>
+      </template>
       <button
         type="button"
         data-testid="user-menu"

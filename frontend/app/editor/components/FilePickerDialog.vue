@@ -40,8 +40,8 @@ const limits = computed<PageFileLimits | undefined>(() => {
   if (!field || !embedKinds) return field
   return { ...field, extensions: field.extensions.filter(extension => (embedKinds as string[]).includes(extension)) }
 })
-const title = t(`editor.filePicker.title.${props.kind}`)
-const mineTitle = t(`editor.filePicker.mineTitle.${props.kind}`)
+const title = computed(() => t(`editor.filePicker.title.${props.kind}`))
+const mineTitle = computed(() => t(`editor.filePicker.mineTitle.${props.kind}`))
 
 const onPage = computed(() => props.files.lists.value[key].flatMap((id) => {
   const file = props.files.resolved.value[id]
@@ -62,7 +62,7 @@ const groups = computed(() => [{
   })),
 }])
 const mineHidden = computed(() => searchTerm.value ? 0 : Math.max(0, mine.value.length - MINE_SHOWN))
-const nameFilesListbox = nameListbox(images ? t('editor.filePicker.yourImages') : t('editor.filePicker.yourFiles'))
+const nameFilesListbox = computed(() => nameListbox(images ? t('editor.filePicker.yourImages') : t('editor.filePicker.yourFiles')))
 
 const announcement = useFilePickerStatus()
 watchEffect(() => {

@@ -49,11 +49,6 @@ export interface OkbUser {
    * the OpenKB update status for its security banner.
    */
   canViewUpdates: boolean
-  /**
-   * The account's preferred language in Drupal, which the UI follows when the
-   * app has messages for it. Null for an anonymous session.
-   */
-  langcode: string | null
 }
 
 export const ANONYMOUS_USER: OkbUser = Object.freeze({
@@ -67,7 +62,6 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   canSetSpaceTrust: false,
   canChat: false,
   canViewUpdates: false,
-  langcode: null,
 })
 
 /**

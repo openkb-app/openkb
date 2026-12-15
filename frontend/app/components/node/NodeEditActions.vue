@@ -37,14 +37,14 @@ const emit = defineEmits<{
   (e: 'deleted'): void
 }>()
 
-// Resolved once: the edit navbar re-renders while the user types.
+// Resolved once per locale: the edit navbar re-renders while the user types.
 const { t } = useI18n()
-const labels = {
+const labels = computed(() => ({
   review: t('page.editActions.review'),
   saveToHistory: t('page.editActions.saveToHistory'),
   save: t('page.editActions.save'),
   closeEditor: t('page.editActions.closeEditor'),
-}
+}))
 
 const reviewOpen = defineModel<boolean>('reviewOpen', { default: false })
 

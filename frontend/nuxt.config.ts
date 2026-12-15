@@ -9,6 +9,9 @@ function localeMessageFiles(code: string): string[] {
   return names.filter(name => name.endsWith('.json')).sort().map(name => `${code}/${name}`)
 }
 
+/** The UI language without a choice or a shipped browser language. */
+const defaultLocale = 'en'
+
 const drupalBaseUrl = process.env.NUXT_PUBLIC_DRUPAL_CE_DRUPAL_BASE_URL
   || process.env.BACKEND_URL
   || 'http://drupal:8080'
@@ -21,12 +24,16 @@ export default defineNuxtConfig({
 
   // UI text only: page content stays in the language it was written in.
   // - URLs carry no locale prefix.
-  // - The UI language comes from Drupal (plugins/ui-language.ts), never from
-  //   the browser.
+  // - The UI language: the person's choice (the module cookie, kept by
+  //   `setLocale()`), else the browser language, else the default locale.
   i18n: {
-    defaultLocale: 'en',
+    defaultLocale,
     strategy: 'no_prefix',
-    detectBrowserLanguage: false,
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'okb_locale',
+      fallbackLocale: defaultLocale,
+    },
     locales: [
       { code: 'en', language: 'en', name: 'English', files: localeMessageFiles('en') },
       { code: 'de', language: 'de', name: 'Deutsch', files: localeMessageFiles('de') },

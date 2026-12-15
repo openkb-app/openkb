@@ -64,14 +64,14 @@ const props = defineProps<{
 }>()
 
 const env = useKbCePage()
-// Before the first await. Resolved once: the edit chrome re-renders while the user types.
+// Before the first await. Resolved once per locale: the edit chrome re-renders while the user types.
 const { t } = useI18n()
-const labels = {
+const labels = computed(() => ({
   thisBlock: t('page.chrome.thisBlock'),
   block: t('page.chrome.block'),
   skipToEditor: t('page.chrome.skipToEditor'),
   details: t('page.chrome.details'),
-}
+}))
 watch(() => props.pageFiles, files => rememberPageFiles(files ?? []), { immediate: true })
 const nodeId = computed(() => Number(props.nid) || undefined)
 
@@ -447,10 +447,10 @@ useHead(() => ({
              on the block. Each width is the measured row width that group
              needs; the extended set folds into one menu rather than going
              away — a shorter row must not cost the editor a tool. -->
-        <LazyUEditorToolbar :editor="editorInstance" :items="session.historyItems" class="shrink-0 border-0 bg-transparent" />
-        <LazyUEditorToolbar :editor="editorInstance" :items="session.toolbarItems" class="border-0 bg-transparent" />
-        <LazyUEditorToolbar v-if="navbarWidth >= 1020" :editor="editorInstance" :items="session.toolbarExtendedItems" class="border-0 bg-transparent" />
-        <LazyUEditorToolbar v-else-if="navbarWidth > 0" :editor="editorInstance" :items="session.toolbarOverflowItems" class="shrink-0 border-0 bg-transparent" />
+        <LazyUEditorToolbar :editor="editorInstance" :items="session.historyItems.value" class="shrink-0 border-0 bg-transparent" />
+        <LazyUEditorToolbar :editor="editorInstance" :items="session.toolbarItems.value" class="border-0 bg-transparent" />
+        <LazyUEditorToolbar v-if="navbarWidth >= 1020" :editor="editorInstance" :items="session.toolbarExtendedItems.value" class="border-0 bg-transparent" />
+        <LazyUEditorToolbar v-else-if="navbarWidth > 0" :editor="editorInstance" :items="session.toolbarOverflowItems.value" class="shrink-0 border-0 bg-transparent" />
         <USeparator orientation="vertical" class="h-5 shrink-0" />
         <div class="flex shrink-0 items-center gap-1" role="group" :aria-label="labels.thisBlock">
           <span class="hidden text-xs text-muted @min-[900px]/editnav:inline">{{ labels.block }}</span>
@@ -535,9 +535,9 @@ useHead(() => ({
     class="sticky top-(--ui-header-height) z-20 flex shrink-0 items-center gap-1 border-b border-default bg-default/95 px-2 py-1 backdrop-blur"
   >
     <div class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-      <LazyUEditorToolbar :editor="editorInstance" :items="session.historyItems" class="shrink-0 border-0 bg-transparent" />
-      <LazyUEditorToolbar :editor="editorInstance" :items="session.toolbarItems" class="border-0 bg-transparent" />
-      <LazyUEditorToolbar :editor="editorInstance" :items="session.toolbarExtendedItems" class="border-0 bg-transparent" />
+      <LazyUEditorToolbar :editor="editorInstance" :items="session.historyItems.value" class="shrink-0 border-0 bg-transparent" />
+      <LazyUEditorToolbar :editor="editorInstance" :items="session.toolbarItems.value" class="border-0 bg-transparent" />
+      <LazyUEditorToolbar :editor="editorInstance" :items="session.toolbarExtendedItems.value" class="border-0 bg-transparent" />
     </div>
     <!-- The block zone, pinned outside the scrolling half. Same split as the
          navbar strip: what acts on the block sits apart from what writes at

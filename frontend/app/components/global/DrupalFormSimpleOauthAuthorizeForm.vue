@@ -33,7 +33,7 @@ const action = useRequestURL().href
 
 const { t } = useI18n()
 
-useHead({ title: t('forms.consent.pageTitle', { client: props.client }) })
+useHead({ title: () => t('forms.consent.pageTitle', { client: props.client }) })
 
 const consentForm = ref<HTMLFormElement | null>(null)
 

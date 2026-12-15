@@ -24,10 +24,9 @@ import { useI18n } from 'vue-i18n'
 
 const props = defineProps<NodeViewProps>()
 
-// Resolved once per node view, not per render.
+// Resolved once per locale, not per render.
 const { t } = useI18n()
-const plainLabel = t('fences.code.plainText')
-const languageLabel = t('fences.code.language')
+const languageLabel = computed(() => t('fences.code.language'))
 
 /** Reka's select takes no empty value, so "no language" has a name of its own. */
 const PLAIN = 'plain'
@@ -39,7 +38,7 @@ const value = computed(() => (stored.value === '' ? PLAIN : codeLanguage(stored.
 
 /** An info string outside the set stays selectable, so opening the picker does not lose it. */
 const items = computed(() => [
-  { label: plainLabel, value: PLAIN },
+  { label: t('fences.code.plainText'), value: PLAIN },
   ...CODE_LANGUAGES.map(lang => ({ label: lang.label, value: lang.id })),
   ...(stored.value !== '' && !codeLanguage(stored.value) ? [{ label: stored.value, value: stored.value }] : []),
 ])

@@ -20,7 +20,7 @@ type Moderation = ReturnType<typeof useModerationStatus>
 export function useKbReviewGate(editSession: KbNodeEditSession, moderation: Moderation) {
   const { session, editorInstance, mode, exitToRead, goToBlockId: goToCommentBlock } = editSession
   const { t } = useI18n()
-  const reviewText = reviewLabels(t)
+  const reviewText = computed(() => reviewLabels(t))
   const { status: moderationStatus, publish, publishBlockers } = moderation
 
   const pane = useSidePane()
@@ -104,14 +104,14 @@ export function useKbReviewGate(editSession: KbNodeEditSession, moderation: Mode
   const unidentifiedRows = ref<UnidentifiedRow[]>([])
   const unidentifiedCount = computed(() => unidentifiedRows.value.length)
   // Hydration seeds the document after the parse is awaited, so it is a trigger too.
-  watch([awaitingBlocks, reviewOpen, () => session.value?.hydrated.value], () => {
+  watch([awaitingBlocks, reviewOpen, () => session.value?.hydrated.value, reviewText], () => {
     const doc = editorInstance.value?.state.doc
     const sidecar = session.value?.blockMeta.value ?? {}
     // No session yet means no editor either, so the queue below is empty and
     // this stands in for nobody rather than deciding anything.
     const reviewer = session.value?.reviewer.value ?? { uid: null, isAdmin: false }
-    reviewRows.value = doc ? reviewQueue(reviewText, doc, awaitingBlocks.value, sidecar, reviewer) : []
-    unidentifiedRows.value = doc ? unidentifiedBlocks(doc).map(({ pos, node }) => ({ pos, text: blockLabel(reviewText, node) })) : []
+    reviewRows.value = doc ? reviewQueue(reviewText.value, doc, awaitingBlocks.value, sidecar, reviewer) : []
+    unidentifiedRows.value = doc ? unidentifiedBlocks(doc).map(({ pos, node }) => ({ pos, text: blockLabel(reviewText.value, node) })) : []
   }, { immediate: true })
 
   /**
@@ -137,9 +137,9 @@ export function useKbReviewGate(editSession: KbNodeEditSession, moderation: Mode
    * instance would walk the whole editor on every change.
    */
   const commentThreads = ref<CommentThreadView[]>([])
-  watch([() => session.value?.threads.value, () => !!editorInstance.value, reviewOpen], () => {
+  watch([() => session.value?.threads.value, () => !!editorInstance.value, reviewOpen, reviewText], () => {
     const doc = editorInstance.value?.state.doc
-    commentThreads.value = doc ? commentRows(reviewText, doc, session.value?.threads.value ?? []) : []
+    commentThreads.value = doc ? commentRows(reviewText.value, doc, session.value?.threads.value ?? []) : []
   }, { immediate: true, deep: true })
 
   /**

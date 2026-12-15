@@ -40,8 +40,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'session', session: EditorSession): void }>()
 
 // Before the first await: setup context is gone after it.
-const { t } = useI18n()
-const blockActionsLabel = t('page.editor.blockActions')
+const { t, locale } = useI18n()
 const filePickerRequest = useFilePickerRequest()
 const filePickerStatus = useFilePickerStatus()
 
@@ -218,11 +217,11 @@ function embedBubbleShouldShow({ editor, element, view }: { editor: Editor, elem
  */
 const SCROLL_ROOM = { top: 96, bottom: 160, left: 0, right: 0 }
 
-const editorProps = {
+const editorProps = computed(() => ({
   attributes: { 'id': 'page-editor', 'aria-label': t('page.editor.text') },
   scrollThreshold: SCROLL_ROOM,
   scrollMargin: SCROLL_ROOM,
-}
+}))
 
 /**
  * The handle has to be reachable from anywhere in its block.
@@ -254,7 +253,10 @@ const dragHandleOptions = {
     <!-- `page-editor` is the target of the edit navbar's "Skip to editor"
          link: a contenteditable element is focusable, so the fragment lands
          DOM focus in the surface and the keys bite again. -->
+    <!-- A new locale builds a new editor on the same Y.Doc: the extensions'
+         texts are fixed when an editor is built. -->
     <UEditor
+      :key="locale"
       ref="editorRef"
       content-type="json"
       :starter-kit="{ history: false, undoRedo: false, trailingNode: false, codeBlock: false, orderedList: false, link: false }"
@@ -343,7 +345,7 @@ const dragHandleOptions = {
                 variant="ghost"
                 size="sm"
                 icon="i-lucide-grip-vertical"
-                :aria-label="blockActionsLabel"
+                :aria-label="t('page.editor.blockActions')"
                 data-testid="block-menu-trigger"
                 class="cursor-grab group-hover:bg-elevated hover:bg-accented active:cursor-grabbing"
               />

@@ -25,9 +25,9 @@ const action = isReset
   ? `${route.path}?destination=/user/login`
   : route.query.destination ? route.fullPath : `${route.path}?destination=/`
 
-const other = isReset
+const other = computed(() => isReset
   ? { to: '/user/login', label: t('forms.login.backToLogin') }
-  : { to: '/user/password', label: t('forms.login.forgotPassword') }
+  : { to: '/user/password', label: t('forms.login.forgotPassword') })
 
 useHead({ title })
 </script>

@@ -50,16 +50,16 @@ const props = defineProps<{
 
 const emit = defineEmits<{ publish: [], revert: [] }>()
 
-// Resolved once: edit mode's navbar re-renders while the user types.
+// Resolved once per locale: edit mode's navbar re-renders while the user types.
 const { t } = useI18n()
-const labels = {
+const labels = computed(() => ({
   revert: t('page.moderation.revert'),
   publish: t('page.moderation.publish'),
   revertTitle: t('page.moderation.revertTitle'),
   revertDescription: t('page.moderation.revertDescription'),
   cancel: t('common.cancel'),
   discardDraft: t('page.moderation.discardDraft'),
-}
+}))
 
 const badges = computed(() => moderationBadges(props.status, props.canEdit))
 

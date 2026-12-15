@@ -114,7 +114,7 @@ function commitOnTab(event: KeyboardEvent): void {
   row.click()
 }
 
-const nameAssigneeListbox = nameListbox(t('comments.assigneePicker.listLabel'))
+const nameAssigneeListbox = computed(() => nameListbox(t('comments.assigneePicker.listLabel')))
 
 /** What a palette row is told apart by; `none` is the row for nobody. */
 function rowIdOf(who: CommentAssignee | null): string {

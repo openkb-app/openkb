@@ -157,9 +157,9 @@ export function useEditorReview(options: EditorReviewOptions) {
    * Where the caret's block stands with the review policy. The block menu's
    * item reads the same standing over the same sidecar.
    */
-  const reviewText = reviewLabels(t)
+  const reviewText = computed(() => reviewLabels(t))
   const caretStanding = computed(() => approvalStanding(
-    reviewText,
+    reviewText.value,
     caretBlockId.value ? blockMeta.value[caretBlockId.value] : undefined,
     enforced.value,
     reviewer.value,

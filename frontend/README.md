@@ -11,12 +11,13 @@ stack, `docs/` the parts.
   under its own name: `en/editor.json` is `{ "editor": { … } }`.
 - English is the default and the fallback: a key missing in a locale shows its
   English text.
-- The UI language is the account's preferred language in Drupal (`langcode` on
-  `/api/me`), when the app has messages for it; English otherwise. Nuxt UI's
-  own texts and `<html lang>` follow it.
-- The locale is fixed for the life of a page, so a text read once at setup is
-  always right. A language that differs from the rendered one reloads the page
-  once (`app/plugins/ui-language.ts`).
+- The UI language: the person's own choice, else the browser language, else
+  English. `@nuxtjs/i18n` keeps the choice in its cookie (`okb_locale`), so the
+  server render is already in that language. Nuxt UI's own texts and
+  `<html lang>` follow it.
+- The language switches in the page with `setLocale()`, never by setting
+  `locale`. Every text therefore reads `t()` while rendering: in the template,
+  a `computed` or a getter (`useHead` titles), not once at setup.
 - `npm run lint` fails on raw template text in `app/` (`eslint.config.mjs`).
 - A component a vitest suite renders imports `useI18n` from `vue-i18n`; the
   suite installs `createTestI18n()` from `test/i18n.ts`.
@@ -26,6 +27,3 @@ stack, `docs/` the parts.
 1. Copy `i18n/locales/en/` to `i18n/locales/<code>/` and translate the values.
 2. Add `{ code, language, name, files: localeMessageFiles('<code>') }` to
    `i18n.locales` in `nuxt.config.ts`.
-3. Add Nuxt UI's locale of that language (`@nuxt/ui/locale`) to
-   `NUXT_UI_LOCALES` in `app/app.vue`.
-4. In Drupal, add the language, so accounts can prefer it.

@@ -19,7 +19,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const copyLabel = t('fences.code.copy')
 
 const label = computed(() => codeLanguage(props.language)?.label ?? '')
 const code = computed(() => props.lines.map(line => line.map(t => t.content).join('')).join('\n'))
@@ -68,7 +67,7 @@ const status = computed(() => ({
   >{{ label }}</span><button
     type="button"
     class="okb-code-copy"
-    :aria-label="copyLabel"
+    :aria-label="t('fences.code.copy')"
     :data-state="state"
     @click="copy"
   ><UIcon
