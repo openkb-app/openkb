@@ -36,7 +36,7 @@ import type { WritableComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FieldValidationApi } from '~/composables/useFieldValidation'
 import { TITLE_KEY, type FieldValue } from '#shared/entity-fields'
-import { FALLBACK_COLOR, FALLBACK_NAME, collabColor, presenceFromStates, readableInkOn, samePresence, type AwarenessUser, type PresencePeer } from '#shared/utils/presence'
+import { FALLBACK_COLOR, FALLBACK_NAME, collabColor, presenceFromStates, profileAvatarPicture, readableInkOn, samePresence, type AwarenessUser, type CeUserProfile, type PresencePeer } from '#shared/utils/presence'
 import { PAGE_FILE_KEYS, fileArray, fileNameMap, hiddenFileMap } from '#shared/utils/page-files'
 import { fileDownloadUrl } from '#shared/utils/files'
 import { actorLabel } from '#shared/utils/attribution'
@@ -130,7 +130,8 @@ export async function useEditorSession(
     'session-actor',
     () => requestFetch('/api/actor'),
   )
-  const collabUser: { name: string, color: string, uid?: number, via?: string } = {
+  const { canViewProfiles } = useCurrentUser()
+  const collabUser: AwarenessUser & { name: string, color: string } = {
     name: FALLBACK_NAME,
     color: FALLBACK_COLOR,
   }
@@ -319,7 +320,11 @@ export async function useEditorSession(
   // Kept as is while it reads the same, so a peer's caret move re-renders
   // nothing built from it — the review pane among them.
   const presence = computed<PresencePeer[]>((previous) => {
-    const next = presenceFromStates(awarenessStates.value, provider.value?.awareness?.clientID ?? null)
+    const next = presenceFromStates(
+      awarenessStates.value,
+      provider.value?.awareness?.clientID ?? null,
+      canViewProfiles.value,
+    )
     return previous && samePresence(previous, next) ? previous : next
   })
 
@@ -328,6 +333,38 @@ export async function useEditorSession(
   const { mentionQuery, mentionItems } = useMentionSearch()
 
   useBeforeUnloadGuard(computed(() => commitStatus.value === 'dirty' || commitStatus.value === 'saving'))
+
+  // A person's picture goes to the peers of this page only; an agent wears its
+  // own mark.
+  // - Only with `access user profiles`: without it no picture shows at all.
+  // - Read in the browser, so the server render stays within its request cap.
+  // - It may arrive after the session has joined.
+  const ownPicture = ref<string>()
+  if (import.meta.client) {
+    const drupalBase = useRuntimeConfig().public.drupalBaseUrl as string | undefined
+    watch(
+      [() => meAsync.data.value, canViewProfiles],
+      async ([actor, mayShow]) => {
+        if (!mayShow || !actor?.uid || actor.via) {
+          ownPicture.value = undefined
+          return
+        }
+        const profile = await $fetch<CeUserProfile>(`/api/drupal-ce/user/${actor.uid}`)
+          .catch((): CeUserProfile => ({}))
+        ownPicture.value = profileAvatarPicture(profile, drupalBase)
+      },
+      { immediate: true },
+    )
+  }
+  watch(
+    [ownPicture, () => provider.value?.awareness],
+    ([picture, awareness]) => {
+      if (collabUser.picture === picture) return
+      collabUser.picture = picture
+      awareness?.setLocalStateField('user', { ...collabUser })
+    },
+    { immediate: true },
+  )
 
   // The page renders `v-if="page"`, so SSR waits for the page here.
   await Promise.all([pageAsync, meAsync])

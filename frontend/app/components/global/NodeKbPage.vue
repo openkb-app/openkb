@@ -21,7 +21,13 @@ import { absoluteDateTime, referenceLabels, type CeEntityReference } from '#shar
 import { spaceSlug, type KbSpaceCeProp } from '#shared/utils/kb-spaces'
 import { enforcedSteps, mayModerate } from '#shared/utils/moderation'
 import { BLOCK_ID_PREFIX, REVIEW_STEPS, TITLE_REVIEW_KEY, type AgentText, type BlockByline, type ReviewStep } from '#shared/page-blocks'
-import { assignableOwnAgents, assigneeCandidates, defaultAssigneeForNextNewComment } from '~/editor/comment-assignee'
+import {
+  assignableOwnAgents,
+  assigneeCandidates,
+  defaultAssigneeForNextNewComment,
+  PRESENCE_PICTURES,
+  presencePicturesByUid,
+} from '~/editor/comment-assignee'
 import { chatAssignee } from '~/editor/chat-comments'
 import { readFences, readFencesKey } from '~/editor/fence-renders'
 import { itemName, reviewLabels, reviewMarkOf } from '~/editor/review-model'
@@ -331,6 +337,8 @@ const commentAssignees = computed(() => assigneeCandidates(
         agents: assignableOwnAgents(myAgents.value, canChat.value),
       },
 ))
+const presencePictures = computed(() => presencePicturesByUid(session.value?.presence.value ?? []))
+provide(PRESENCE_PICTURES, () => presencePictures.value)
 
 // --- Read-page block cards -------------------------------------------------
 //

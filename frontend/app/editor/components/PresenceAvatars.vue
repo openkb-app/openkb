@@ -68,7 +68,7 @@ const strip = computed(() => props.peers.map(peer => ({
         class="inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-primary)"
         :class="peer.isSelf ? 'ring-primary!' : ''"
       >
-        <EditorPeerAvatar :name="peer.name" :color="peer.color" :via="peer.via" />
+        <EditorPeerAvatar :name="peer.name" :color="peer.color" :via="peer.via" :picture="peer.picture" />
       </component>
     </UTooltip>
   </UAvatarGroup>

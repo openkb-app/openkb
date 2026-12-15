@@ -49,6 +49,11 @@ export interface OkbUser {
    * the OpenKB update status for its security banner.
    */
   canViewUpdates: boolean
+  /**
+   * Whether the session holds {@link PROFILE_PERMISSION}: other people's
+   * pictures show only then.
+   */
+  canViewProfiles: boolean
 }
 
 export const ANONYMOUS_USER: OkbUser = Object.freeze({
@@ -62,6 +67,7 @@ export const ANONYMOUS_USER: OkbUser = Object.freeze({
   canSetSpaceTrust: false,
   canChat: false,
   canViewUpdates: false,
+  canViewProfiles: false,
 })
 
 /**
@@ -75,6 +81,12 @@ export const BACKEND_PERMISSION = 'access administration pages'
  * permission. Answered per account by `/api/site-info`.
  */
 export const UPDATE_STATUS_PERMISSION = 'view update notifications'
+
+/**
+ * What seeing other people's pictures needs: core's profile permission.
+ * Answered per account by `/api/site-info`.
+ */
+export const PROFILE_PERMISSION = 'access user profiles'
 
 /** UAvatar props for a session: picture, else initials, else a person icon. */
 export function userAvatar(user: OkbUser | null | undefined): {

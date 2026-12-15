@@ -38,6 +38,7 @@ export function useCurrentUser() {
     canSetSpaceTrust: computed(() => user.value?.canSetSpaceTrust === true),
     canChat: computed(() => user.value?.canChat === true),
     canViewUpdates: computed(() => user.value?.canViewUpdates === true),
+    canViewProfiles: computed(() => user.value?.canViewProfiles === true),
   }
 }
 

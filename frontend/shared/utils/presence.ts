@@ -12,6 +12,7 @@
  */
 
 import { ownedLabel } from './attribution'
+import { backendUrl } from './user'
 
 /** The `user` object a client publishes into its awareness state. */
 export interface AwarenessUser {
@@ -23,6 +24,9 @@ export interface AwarenessUser {
   /** Agent sessions acting for a user (OKB-61) publish the acting label,
    *  e.g. `via: 'claude'` → rendered as "fago via claude". */
   via?: string
+  /** The account picture in the `openkb_avatar` image style. A person's session
+   *  publishes it; an agent's does not. */
+  picture?: string
 }
 
 /** One entry of the provider's awareness `states` array. */
@@ -53,6 +57,8 @@ export interface PresencePeer {
   isSelf: boolean
   uid?: number
   via?: string
+  /** Set on a person only: an agent wears its own mark, not its owner's face. */
+  picture?: string
 }
 
 export const FALLBACK_NAME = 'Someone'
@@ -132,14 +138,58 @@ export function peerProfilePath(peer: PresencePeer): string | undefined {
   return peer.uid && !peer.via ? `/user/${peer.uid}` : undefined
 }
 
+/** The image style a published picture must come in. */
+export const AVATAR_IMAGE_STYLE = 'openkb_avatar'
+
+/**
+ * Whether an awareness picture is an avatar Drupal styled. A client sets its
+ * own awareness, so anything else could be any image a peer chose. The page
+ * CSP `img-src` limits the hosts.
+ *
+ * @param picture - The `picture` a peer published.
+ */
+export function isAvatarPicture(picture: unknown): picture is string {
+  if (typeof picture !== 'string') return false
+  try {
+    const url = new URL(picture)
+    return ['http:', 'https:'].includes(url.protocol)
+      && url.pathname.includes(`/styles/${AVATAR_IMAGE_STYLE}/`)
+  }
+  catch {
+    return false
+  }
+}
+
+/** An account's custom element, as the CE API serves it: just the prop read here. */
+export interface CeUserProfile {
+  content?: { props?: { pictureUrl?: string } }
+}
+
+/**
+ * The styled picture off an account's custom element, absolute on the backend
+ * origin.
+ *
+ * @param profile - The CE API answer for `/user/<uid>`.
+ * @param base - The browser-facing Drupal origin.
+ */
+export function profileAvatarPicture(profile: CeUserProfile, base: string | null | undefined): string | undefined {
+  const url = profile.content?.props?.pictureUrl
+  if (!url) return undefined
+  return url.startsWith('/') ? backendUrl(base, url) : url
+}
+
 /**
  * Awareness states → presence list. Every connected client is one peer (self
  * included, flagged and sorted first); order is otherwise stable by clientId
  * so avatars don't shuffle on unrelated awareness updates.
+ *
+ * A picture stays only on a person, only if it passes {@link isAvatarPicture},
+ * and only when the reader may see profiles.
  */
 export function presenceFromStates(
   states: AwarenessPeerState[],
   selfClientId: number | null,
+  showPictures: boolean,
 ): PresencePeer[] {
   return states
     .map((state) => {
@@ -151,6 +201,7 @@ export function presenceFromStates(
         isSelf: state.clientId === selfClientId,
         ...(user.uid ? { uid: user.uid } : {}),
         ...(user.via ? { via: user.via } : {}),
+        ...(showPictures && !user.via && isAvatarPicture(user.picture) ? { picture: user.picture } : {}),
       }
     })
     .sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.clientId - b.clientId)
@@ -166,6 +217,7 @@ export function samePresence(a: readonly PresencePeer[], b: readonly PresencePee
     const other = b[i]!
     return peer.clientId === other.clientId && peer.name === other.name && peer.color === other.color
       && peer.isSelf === other.isSelf && peer.uid === other.uid && peer.via === other.via
+      && peer.picture === other.picture
   })
 }
 

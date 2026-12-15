@@ -7,6 +7,7 @@ import {
   peerLabel,
   peerProfilePath,
   presenceFromStates,
+  profileAvatarPicture,
   readableInkOn,
   samePresence,
 } from './presence'
@@ -112,14 +113,19 @@ describe('samePresence', () => {
 
   it('reads a caret move as no change', () => {
     const moved = states.map(state => ({ ...state, cursor: { anchor: 1, head: 1 } }))
-    expect(samePresence(presenceFromStates(states, 3), presenceFromStates(moved, 3))).toBe(true)
+    expect(samePresence(presenceFromStates(states, 3, true), presenceFromStates(moved, 3, true))).toBe(true)
   })
 
   it('tells a joined, renamed or recoloured peer apart', () => {
-    const before = presenceFromStates(states, 3)
-    expect(samePresence(before, presenceFromStates([...states, { clientId: 9, user: { name: 'Bea' } }], 3))).toBe(false)
-    expect(samePresence(before, presenceFromStates([states[0]!, { clientId: 5, user: { name: 'Alfred', color: '#123' } }], 3))).toBe(false)
-    expect(samePresence(before, presenceFromStates([states[0]!, { clientId: 5, user: { name: 'Alf', color: '#456' } }], 3))).toBe(false)
+    const before = presenceFromStates(states, 3, true)
+    expect(samePresence(before, presenceFromStates([...states, { clientId: 9, user: { name: 'Bea' } }], 3, true))).toBe(false)
+    expect(samePresence(before, presenceFromStates([states[0]!, { clientId: 5, user: { name: 'Alfred', color: '#123' } }], 3, true))).toBe(false)
+    expect(samePresence(before, presenceFromStates([states[0]!, { clientId: 5, user: { name: 'Alf', color: '#456' } }], 3, true))).toBe(false)
+  })
+
+  it('tells a peer whose picture arrived apart', () => {
+    const pictured = [states[0]!, { clientId: 5, user: { name: 'Alf', color: '#123', picture: 'http://drupal.test/files/styles/openkb_avatar/public/alf.webp' } }]
+    expect(samePresence(presenceFromStates(states, 3, true), presenceFromStates(pictured, 3, true))).toBe(false)
   })
 })
 
@@ -129,14 +135,14 @@ describe('presenceFromStates', () => {
       { clientId: 7, user: { name: 'Bea', color: '#abc' } },
       { clientId: 3, user: { name: 'Me', color: '#def' } },
       { clientId: 5, user: { name: 'Alf', color: '#123' } },
-    ], 3)
+    ], 3, true)
     expect(peers.map(p => p.clientId)).toEqual([3, 5, 7])
     expect(peers[0]).toMatchObject({ name: 'Me', isSelf: true })
     expect(peers[1]).toMatchObject({ name: 'Alf', isSelf: false })
   })
 
   it('falls back for peers that have not published a user object yet', () => {
-    const [peer] = presenceFromStates([{ clientId: 1 }], null)
+    const [peer] = presenceFromStates([{ clientId: 1 }], null, true)
     expect(peer).toMatchObject({ name: 'Someone', color: '#94a3b8', isSelf: false })
     expect(peer!.uid).toBeUndefined()
     expect(peer!.via).toBeUndefined()
@@ -146,8 +152,63 @@ describe('presenceFromStates', () => {
     const [peer] = presenceFromStates(
       [{ clientId: 2, user: { name: 'fago', uid: 7, via: 'Claude' } }],
       null,
+      true,
     )
     expect(peer!.uid).toBe(7)
     expect(peer!.via).toBe('Claude')
+  })
+
+  it('carries a person\'s picture through, and drops one an agent publishes', () => {
+    const picture = 'http://drupal.test/files/styles/openkb_avatar/public/pictures/fago.png.avif?itok=abc'
+    const [person, agent] = presenceFromStates([
+      { clientId: 1, user: { name: 'fago', uid: 7, picture } },
+      { clientId: 2, user: { name: 'fago', uid: 7, via: 'Claude', picture } },
+    ], null, true)
+    expect(person!.picture).toBe(picture)
+    expect(agent!.picture).toBeUndefined()
+  })
+
+  it('drops every picture for a reader who may not see profiles', () => {
+    const picture = 'http://drupal.test/files/styles/openkb_avatar/public/pictures/fago.png.avif?itok=abc'
+    const peers = presenceFromStates([
+      { clientId: 1, user: { name: 'fago', uid: 7, picture } },
+      { clientId: 2, user: { name: 'jdoe', uid: 8, picture } },
+    ], 1, false)
+    expect(peers.map(peer => peer.picture)).toEqual([undefined, undefined])
+  })
+
+  it.each([
+    ['another image style', 'http://drupal.test/files/styles/large/public/x.png'],
+    ['the original upload', 'http://drupal.test/files/pictures/x.png'],
+    ['a relative URL', '/files/styles/openkb_avatar/public/x.png'],
+    ['a data URL', 'data:image/png;base64,AAAA'],
+    ['a non-string', { src: 'http://drupal.test/files/styles/openkb_avatar/public/x.png' }],
+  ])('drops a picture that is %s', (_label, picture) => {
+    const [peer] = presenceFromStates(
+      [{ clientId: 1, user: { name: 'fago', uid: 7, picture: picture as string } }],
+      null,
+      true,
+    )
+    expect(peer!.picture).toBeUndefined()
+  })
+
+})
+
+describe('profileAvatarPicture', () => {
+  const styled = '/files/styles/openkb_avatar/public/pictures/jdoe.png.avif?itok=abc'
+
+  it('absolutises a relative picture onto the browser-facing origin', () => {
+    const profile = { content: { props: { pictureUrl: styled } } }
+    expect(profileAvatarPicture(profile, 'http://drupal.test/')).toBe(`http://drupal.test${styled}`)
+  })
+
+  it('keeps a picture URL Drupal already made absolute', () => {
+    const absolute = `https://files.example${styled}`
+    expect(profileAvatarPicture({ content: { props: { pictureUrl: absolute } } }, 'http://drupal.test')).toBe(absolute)
+  })
+
+  it('answers no picture for an account without one or a failed read', () => {
+    expect(profileAvatarPicture({ content: { props: {} } }, 'http://drupal.test')).toBeUndefined()
+    expect(profileAvatarPicture({}, 'http://drupal.test')).toBeUndefined()
   })
 })

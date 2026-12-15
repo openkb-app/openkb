@@ -31,8 +31,8 @@ function mount(peers: PresencePeer[]): HTMLElement {
     setup: (_props, { slots }) => () => slots.default?.(),
   })
   app.component('UAvatar', {
-    props: ['text', 'size', 'ui'],
-    setup: props => () => h('span', { 'data-stub': 'avatar' }, props.text),
+    props: ['text', 'src', 'alt', 'size', 'ui'],
+    setup: props => () => h('span', { 'data-stub': 'avatar', 'data-src': props.src }, props.text),
   })
   app.component('UIcon', {
     props: ['name', 'size'],
@@ -43,8 +43,16 @@ function mount(peers: PresencePeer[]): HTMLElement {
   return root
 }
 
-function peer(clientId: number, name: string, via?: string): PresencePeer {
-  return { clientId, name, uid: clientId, color: '#336699', isSelf: clientId === 1, ...(via ? { via } : {}) }
+function peer(clientId: number, name: string, via?: string, picture?: string): PresencePeer {
+  return {
+    clientId,
+    name,
+    uid: clientId,
+    color: '#336699',
+    isSelf: clientId === 1,
+    ...(via ? { via } : {}),
+    ...(picture ? { picture } : {}),
+  }
 }
 
 describe('PresenceAvatars', () => {
@@ -74,6 +82,15 @@ describe('PresenceAvatars', () => {
     const root = mount([peer(1, 'Ada'), { ...peer(2, 'Ada', 'Claude'), uid: 1 }])
     const slots = root.querySelectorAll('[data-presence-peer]')
     expect(slots[1]!.getAttribute('aria-label')).toBe('Claude')
+  })
+
+  it('shows a person\'s picture, and initials for whoever has none', () => {
+    const picture = 'http://drupal.test/files/styles/openkb_avatar/public/pictures/ada.png.avif?itok=abc'
+    const root = mount([peer(1, 'Ada Lovelace', undefined, picture), peer(2, 'Bob')])
+    const avatars = root.querySelectorAll('[data-stub="avatar"]')
+    expect(avatars[0]!.getAttribute('data-src')).toBe(picture)
+    expect(avatars[1]!.hasAttribute('data-src')).toBe(false)
+    expect(avatars[1]!.textContent).toBe('B')
   })
 
   it('links a person to their profile', () => {

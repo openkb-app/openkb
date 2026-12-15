@@ -5,21 +5,25 @@ import { computed } from 'vue'
 import { initialsOf, readableInkOn } from '#shared/utils/presence'
 
 /**
- * One peer's avatar — initials in their identity colour, and the robot mark an
- * agent wears. Every surface that shows a peer draws it through this, so an
- * agent is recognisable as one wherever it is named.
+ * One peer's avatar: a person's picture, else initials in their identity
+ * color, and the robot mark an agent wears. Every surface that shows a peer
+ * draws it through this, so an agent is recognisable as one wherever it is
+ * named.
  *
  * An agent carries its owner's initials in the mint the brand reserves for
  * agent attribution: the name beside it says which agent, the initials say
- * whose, and the colour says it is an agent and not the person.
+ * whose, and the color says it is an agent and not the person. So an agent
+ * never shows its owner's picture.
  */
 const props = defineProps<{
   /** The account behind the peer. */
   name: string
-  /** Identity colour, where the surface has one. */
+  /** Identity color, where the surface has one. */
   color?: string | null
   /** The client label — set on an agent, absent on a person. */
   via?: string | null
+  /** The person's picture URL; the initials show where it is absent or fails. */
+  picture?: string | null
   /** Passed to `UAvatar`; the group around it decides when left out. */
   size?: string
 }>()
@@ -34,6 +38,8 @@ const tint = computed(() =>
     <!-- The theme's `fallback` slot carries `text-muted`; `text-current` hands it the root's ink. -->
     <UAvatar
       :size="size"
+      :src="via ? undefined : picture ?? undefined"
+      :alt="name"
       :text="initialsOf(name)"
       :class="via ? 'okb-agent-avatar' : undefined"
       :style="tint"

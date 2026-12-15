@@ -175,9 +175,13 @@ describe('Drupal requests of a server render', () => {
   it('an editor open sends one Drupal request per browser read', async () => {
     const ce = await (await fetch(`${DRUPAL_BASE_URL}/ce-api${EDITOR_PAGE}`, { headers: { Cookie: cookie } })).json()
     const { nid, images } = ce.content.props as { nid: number, images: { uuid: string }[] }
+    const identity = await (await fetch(`${DRUPAL_BASE_URL}/openkb/agent/identity`, { headers: { Cookie: cookie } })).json()
+    const { uid } = identity as { uid: number }
     const reads = [
       `/api/node/${nid}`,
       '/api/actor',
+      // The own picture for the presence strip.
+      `/api/drupal-ce/user/${uid}`,
       '/api/drupal/openkb/me/agents',
       '/session/token',
       `/api/files/resolve?uuids=${images.map(image => image.uuid).join(',')}`,
@@ -190,6 +194,7 @@ describe('Drupal requests of a server render', () => {
     expect(requests.map(request => request.replace(/\?.*$/, '')), requests.join('\n')).toEqual([
       `GET /ce-api/node/${nid}`,
       'GET /openkb/agent/identity',
+      `GET /ce-api/user/${uid}`,
       'GET /openkb/me/agents',
       'GET /session/token',
       ...images.map(image => `GET /jsonapi/file/file/${image.uuid}`),

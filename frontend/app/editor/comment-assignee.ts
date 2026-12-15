@@ -1,3 +1,4 @@
+import type { InjectionKey } from 'vue'
 import type { CommentAssignee, CommentThread } from '#shared/block-comments'
 import type { PresencePeer } from '#shared/utils/presence'
 import { ownedLabel } from '#shared/utils/attribution'
@@ -15,8 +16,26 @@ import type { ComarkNode } from '#shared/utils/comark-tree'
 export interface AssigneeCandidate extends CommentAssignee {
   /** Awareness colour when the candidate is in the room; absent otherwise. */
   color?: string
+  /** A present person's picture, from awareness; absent otherwise. */
+  picture?: string
   /** Whether they have the page open right now — what the picker groups by. */
   present: boolean
+}
+
+/**
+ * The pictures of the people in the page, by uid, for a chip that names an
+ * assignee. A thread stores no picture, so one shows only while that person is
+ * here.
+ */
+export const PRESENCE_PICTURES: InjectionKey<() => ReadonlyMap<number, string>> = Symbol('okbPresencePictures')
+
+/** The pictures the people in the page publish, by uid. */
+export function presencePicturesByUid(peers: readonly PresencePeer[]): Map<number, string> {
+  const pictures = new Map<number, string>()
+  for (const peer of peers) {
+    if (peer.uid != null && peer.picture) pictures.set(peer.uid, peer.picture)
+  }
+  return pictures
 }
 
 /** One agent client of the reader's own, as Drupal's `openkb/me/agents` serves them. */
@@ -81,6 +100,7 @@ export function assigneeCandidates(
       name: peer.name,
       via: peer.via ?? null,
       color: peer.color,
+      ...(peer.picture ? { picture: peer.picture } : {}),
       present: true,
     }
     if (seen.has(assigneeKey(candidate))) continue

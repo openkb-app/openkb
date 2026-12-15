@@ -11,6 +11,7 @@ import {
   filterThreads,
   insertMention,
   mentionName,
+  presencePicturesByUid,
 } from './comment-assignee'
 import { actorLabel, ownedLabel } from '#shared/utils/attribution'
 import type { CommentThread } from '#shared/block-comments'
@@ -74,6 +75,26 @@ describe('who can be assigned', () => {
     )
     expect(candidates.map(candidate => [candidate.name, candidate.via]))
       .toEqual([['Bob', 'Claude'], ['Ada', 'AI assistant']])
+  })
+})
+
+describe('pictures of the people in the page', () => {
+  const picture = 'http://drupal.test/files/styles/openkb_avatar/public/pictures/ada.png.avif?itok=abc'
+
+  it('gives a present person their picture, and a roster member none', () => {
+    const candidates = assigneeCandidates(
+      [{ ...peer(1, 'Ada', 7), picture }],
+      [{ uid: 9, name: 'Bob' }],
+    )
+    expect(candidates.map(candidate => candidate.picture)).toEqual([picture, undefined])
+  })
+
+  it('maps the people in the page to their pictures by uid, the reader included', () => {
+    const pictures = presencePicturesByUid([
+      { ...peer(1, 'Ada', 7), isSelf: true, picture },
+      peer(2, 'Bob', 9),
+    ])
+    expect([...pictures]).toEqual([[7, picture]])
   })
 })
 

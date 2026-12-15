@@ -269,6 +269,7 @@ const groups = computed(() => {
             :name="item.peer.name"
             :color="item.peer.color"
             :via="item.peer.via"
+            :picture="item.peer.picture"
           />
           <UIcon
             v-else-if="item.icon"

@@ -2,7 +2,7 @@ import { defineEventHandler } from 'h3'
 import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
 import { drupalFetch, publicDrupalBaseUrl, sitePermissions } from '../utils/drupal'
 import { resolveActor } from '../utils/actor'
-import { BACKEND_PERMISSION, UPDATE_STATUS_PERMISSION } from '#shared/utils/user'
+import { BACKEND_PERMISSION, PROFILE_PERMISSION, UPDATE_STATUS_PERMISSION } from '#shared/utils/user'
 import { PAGE_CREATE_PERMISSION, SPACE_TRUST_PERMISSION, USER_INVITE_PERMISSION } from '#shared/utils/kb-spaces'
 import { canCreateSpace } from '../utils/spaces'
 
@@ -15,11 +15,12 @@ import { canCreateSpace } from '../utils/spaces'
  * carrier, or one Drupal does not honor — answers nulls with 200 and never
  * reaches JSON:API, which is closed to it; only a broken backend is an error.
  *
- * `isAdmin`, `canCreateSpace`, `canCreatePage`, `canInvite`, `canSetSpaceTrust`
- * and `canViewUpdates` ride along because the chrome needs them before it
- * draws, and this payload already loads once per page. All six come off the
- * permissions Drupal reports for the session ({@link sitePermissions}) — one
- * JSON read, no page rendered; Drupal still decides every access behind them.
+ * `isAdmin`, `canCreateSpace`, `canCreatePage`, `canInvite`, `canSetSpaceTrust`,
+ * `canViewUpdates` and `canViewProfiles` ride along because the chrome needs
+ * them before it draws, and this payload already loads once per page. The
+ * permission flags come off the permissions Drupal reports for the session
+ * ({@link sitePermissions}) — one JSON read, no page rendered; Drupal still
+ * decides every access behind them.
  * `canCreatePage` is the site-wide half only: which spaces a page may be
  * created in is `canWrite` on `/api/spaces`. `canInvite` likewise: the space
  * must be one the session manages (`canManage`).
@@ -66,6 +67,7 @@ export default defineEventHandler(async (event) => {
       canSetSpaceTrust: false,
       canChat: false,
       canViewUpdates: false,
+      canViewProfiles: false,
     }
   }
 
@@ -95,5 +97,6 @@ export default defineEventHandler(async (event) => {
     canSetSpaceTrust: permissions[SPACE_TRUST_PERMISSION] === true,
     canChat: !isAdministratorAccount(uid, user),
     canViewUpdates: permissions[UPDATE_STATUS_PERMISSION] === true,
+    canViewProfiles: permissions[PROFILE_PERMISSION] === true,
   }
 })
