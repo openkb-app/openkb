@@ -59,6 +59,16 @@ describe('exportOkfBody', () => {
     expect(markdown).toBe('A claim.:citation{nid="42" block="b-1" v="abc" href="/general/getting-started#b-1" title="Getting started"} Web.:citation{url="https://example.com/x"} Gone.:citation{nid="99"} {#b-aaa}')
   })
 
+  it('writes a page link or a citation alone in a list item inline', async () => {
+    const markdown = await resolveToMarkdown('- :doc{nid="43"}\n- :citation{nid="99"}\n  - nested')
+
+    expect(markdown).toBe('- [Release notes](/general/release-notes)\n- :citation{nid="99"}\n  - nested')
+  })
+
+  it.each(['![x\\\\](/i.png) {#b-aaa}', '![a\\\\\\]b](/i.png) {#b-aaa}'])('writes the image alt in %s escaped once', async (body) => {
+    expect(await resolveToMarkdown(body)).toBe(body)
+  })
+
   it('writes a top-level list and table plainly without block ids, in their `::block` wrapper with them', async () => {
     const body = '::block{#b-list}\n- one\n- two\n::\n\n::block{#b-table}\n| a | b |\n| - | - |\n| 1 | 2 |\n::'
 

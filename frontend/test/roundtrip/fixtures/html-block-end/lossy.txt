@@ -1,1 +1,1 @@
-block-level raw HTML is dropped; types 1–5 end at their end marker
+L2, L36, L37: block-level raw HTML is dropped; types 1 and 2 end at their end marker; a processing instruction, CDATA or declaration stays as text and loses its line break

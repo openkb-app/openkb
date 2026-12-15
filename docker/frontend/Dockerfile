@@ -25,6 +25,7 @@ RUN apk --no-cache upgrade \
  && rm -rf /root/.npm
 
 COPY frontend/package.json frontend/package-lock.json ./
+COPY frontend/patches ./patches
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 COPY frontend ./

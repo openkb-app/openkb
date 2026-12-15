@@ -51,9 +51,12 @@ const MARK_TAGS: Record<string, string> = {
 /** Components that are blocks unless they stand in running text. */
 const FILE_COMPONENTS = new Set(['image', 'attachment'])
 
+/** The blocks markdown writes itself, not as a component. */
+const MARKDOWN_BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'blockquote', 'pre', 'hr', 'table'])
+
 /** Tags that are blocks wherever they appear: the block components among them. */
 const BLOCK_TAGS = new Set([
-  'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'blockquote', 'pre', 'hr', 'table', BLOCK_WRAPPER_TAG,
+  ...MARKDOWN_BLOCK_TAGS, BLOCK_WRAPPER_TAG,
   ...listBlockComponentDeclarations().map(declaration => declaration.tag).filter(tag => !FILE_COMPONENTS.has(tag)),
 ])
 
@@ -234,7 +237,7 @@ function mapImageNodes(props: ComarkProps, id: { id?: string }): JSONContent[] {
   if (!props.src) return []
   return [{
     type: 'image',
-    attrs: { src: String(props.src), alt: unescapeAltText(String(props.alt ?? '')), title: (props.title as string | undefined) ?? null, file: null, ...id },
+    attrs: { src: String(props.src), alt: String(props.alt ?? ''), title: (props.title as string | undefined) ?? null, file: null, ...id },
   }]
 }
 
@@ -308,6 +311,8 @@ function mapInlineNode(node: ComarkNode, marks: Mark[]): JSONContent[] {
   }
   const [tag, props, ...children] = node
   if (tag === null || DROPPED_TAGS.has(tag)) return []
+  // A link `security()` stripped of its href is its words.
+  if (tag === 'a' && !props.href) return mapInlineNodes(children, marks)
   const markType = MARK_TAGS[tag]
   if (markType) {
     const attrs = tag === 'a' ? { href: props.href ?? '', title: props.title ?? null } : undefined
@@ -379,11 +384,6 @@ function withContentIfAny(node: JSONContent, content: JSONContent[]): JSONConten
 /** The text of comark nodes, at any depth. */
 export function textContentOf(nodes: ComarkNode[]): string {
   return nodes.map(node => typeof node === 'string' ? node : textContentOf(node.slice(2) as ComarkNode[])).join('')
-}
-
-/** Drops the backslash escapes comark keeps in an image's alt text. */
-function unescapeAltText(text: string): string {
-  return text.replace(/\\([!-/:-@[-`{-~])/g, '$1')
 }
 
 /** A prop's value when it is a string. */
@@ -525,7 +525,23 @@ function mapPmBlock(node: JSONContent): ComarkElement {
 function mapListItemElement(item: JSONContent, props: ComarkProps): ComarkElement {
   const [lead, next, ...rest] = item.content ?? []
   const schemaLead = lead && next && isEmptyParagraph(lead) && next.type !== 'paragraph'
-  return ['li', props, ...writeContainerBlocksWithEmptyParagraphs(schemaLead ? [next, ...rest] : item.content ?? [], mapPmBlock, 'everywhere')]
+  const blocks = writeContainerBlocksWithEmptyParagraphs(schemaLead ? [next, ...rest] : item.content ?? [], mapPmBlock, 'everywhere')
+  return ['li', props, ...unwrapLeadParagraph(blocks)]
+}
+
+/**
+ * Writes a list item's lead paragraph as bare inline nodes where a markdown
+ * block follows it: comark's tree of a tight item. Its writer puts a blank line
+ * between a lead `p` and the next block.
+ *
+ * Kept as a `p` before a component or alone: comark writes inline nodes before
+ * a component, and a lone inline component, as block components.
+ */
+function unwrapLeadParagraph(blocks: ComarkElement[]): ComarkNode[] {
+  const [first, next, ...rest] = blocks
+  if (!first || !next || first[0] !== 'p' || Object.keys(first[1]).length > 0) return blocks
+  if (!MARKDOWN_BLOCK_TAGS.has(next[0] ?? '')) return blocks
+  return [...first.slice(2) as ComarkNode[], next, ...rest]
 }
 
 /** Maps a table cell to one line: the text of its blocks at any depth joined by a space, code as inline code. */

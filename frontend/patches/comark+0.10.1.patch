@@ -1,0 +1,97 @@
+diff --git a/node_modules/comark/dist/internal/sanitize.d.ts b/node_modules/comark/dist/internal/sanitize.d.ts
+index 37d19a6..360db2e 100644
+--- a/node_modules/comark/dist/internal/sanitize.d.ts
++++ b/node_modules/comark/dist/internal/sanitize.d.ts
+@@ -21,6 +21,11 @@ export interface PropsValidationOptions {
+     allowedProtocols?: string[];
+     defaultOrigin?: string;
+     allowDataImages?: boolean;
++    /**
++     * MIME types a `data:` URL may have where it loads as an image. Replaces the
++     * default raster list, so include the raster types you still want.
++     */
++    dataImageTypes?: string[];
+ }
+ /**
+  * Whether `value` is a known-unsafe URL. `key`, when known, is the normalized
+diff --git a/node_modules/comark/dist/internal/sanitize.js b/node_modules/comark/dist/internal/sanitize.js
+index 55d70a1..18eb445 100644
+--- a/node_modules/comark/dist/internal/sanitize.js
++++ b/node_modules/comark/dist/internal/sanitize.js
+@@ -46,21 +46,21 @@ const DATA_IMAGE_MIMES = [
+ function isAsciiSpaceCode(code) {
+     return code === 32 || code === 9 || code === 10 || code === 12 || code === 13;
+ }
+-function isAllowedDataImageMime(body, start, end) {
++function toLowerAsciiCode(code) {
++    return code >= 65 && code <= 90 ? code + 32 : code;
++}
++function isAllowedDataImageMime(body, start, end, mimes) {
+     while (start < end && isAsciiSpaceCode(body.charCodeAt(start)))
+         start++;
+     while (end > start && isAsciiSpaceCode(body.charCodeAt(end - 1)))
+         end--;
+-    for (let m = 0; m < DATA_IMAGE_MIMES.length; m++) {
+-        const mime = DATA_IMAGE_MIMES[m];
++    for (let m = 0; m < mimes.length; m++) {
++        const mime = mimes[m];
+         if (end - start !== mime.length)
+             continue;
+         let match = true;
+         for (let i = 0; i < mime.length; i++) {
+-            let code = body.charCodeAt(start + i);
+-            if (code >= 65 && code <= 90)
+-                code += 32;
+-            if (code !== mime.charCodeAt(i)) {
++            if (toLowerAsciiCode(body.charCodeAt(start + i)) !== toLowerAsciiCode(mime.charCodeAt(i))) {
+                 match = false;
+                 break;
+             }
+@@ -70,7 +70,7 @@ function isAllowedDataImageMime(body, start, end) {
+     }
+     return false;
+ }
+-function isUnsafeProtocol(url, allowDataImage) {
++function isUnsafeProtocol(url, allowDataImage, dataImageTypes = DATA_IMAGE_MIMES) {
+     if (unsafeProtocols.includes(url.protocol))
+         return true;
+     if (url.protocol !== 'data:')
+@@ -81,7 +81,7 @@ function isUnsafeProtocol(url, allowDataImage) {
+     let end = 0;
+     while (end < body.length && body[end] !== ',' && body[end] !== ';')
+         end++;
+-    return !isAllowedDataImageMime(body, 0, end);
++    return !isAllowedDataImageMime(body, 0, end, dataImageTypes);
+ }
+ function rewriteToDefaultOrigin(urlStr, defaultOrigin) {
+     try {
+@@ -158,7 +158,7 @@ function checkUrl(candidate, mode, options, allowDataImage) {
+             return 'allow';
+         url = resolved;
+     }
+-    if (isUnsafeProtocol(url, allowDataImage))
++    if (isUnsafeProtocol(url, allowDataImage, options.dataImageTypes))
+         return 'reject';
+     if (!allowedProtocols.includes('*') && !allowedProtocols.includes(url.protocol.replace(':', ''))) {
+         return 'reject';
+diff --git a/node_modules/comark/dist/plugins/security.js b/node_modules/comark/dist/plugins/security.js
+index 3a1c583..64bf553 100644
+--- a/node_modules/comark/dist/plugins/security.js
++++ b/node_modules/comark/dist/plugins/security.js
+@@ -20,7 +20,7 @@ function bindsTagSelector(value) {
+     return Object.keys(value).some(isTagSelector);
+ }
+ export default defineComarkPlugin((options = {}) => {
+-    const { blockedTags = [], allowedTags = [], tagFallback = undefined, frontmatter = true, allowedLinkPrefixes, allowedImagePrefixes, allowedProtocols, defaultOrigin, allowDataImages, } = options;
++    const { blockedTags = [], allowedTags = [], tagFallback = undefined, frontmatter = true, allowedLinkPrefixes, allowedImagePrefixes, allowedProtocols, defaultOrigin, allowDataImages, dataImageTypes, } = options;
+     const dropSet = new Set(blockedTags.map((t) => t.toLowerCase()));
+     const allowSet = new Set(allowedTags.map((t) => t.toLowerCase()));
+     const propsOptions = {
+@@ -29,6 +29,7 @@ export default defineComarkPlugin((options = {}) => {
+         allowedProtocols,
+         defaultOrigin,
+         allowDataImages,
++        dataImageTypes,
+     };
+     const dataOptions = { ...propsOptions, blockedTags, allowedTags };
+     const sanitizedNodes = new WeakSet();

@@ -20,14 +20,14 @@
  *   here, never stored. {@link citationsByBlock} reads each block's own
  *   sources back off the result, and {@link referencesByBlock} reads the
  *   edges a block holds off the parsed tree, for the chunk index.
- * - Tags whose source is not prose are dropped, as are HTML comments,
- *   processing instructions and CDATA. An HTML element is held to the text
- *   format's allowed list (`allowedHtml`, from `GET /openkb/schema`): an
- *   unlisted tag unwraps to its children, an unlisted attribute drops, and a
- *   value-restricted attribute keeps only the values the list carries. A built
- *   component is held to its declaration instead: its stored props, and a
- *   block component's `b-*` id. The renderer hands what it is given straight
- *   to the DOM.
+ * - Tags whose source is not prose are dropped, as are HTML comments;
+ *   comark reads processing instructions and CDATA as text. An HTML element
+ *   is held to the text format's allowed list (`allowedHtml`, from
+ *   `GET /openkb/schema`): an unlisted tag unwraps to its children, an
+ *   unlisted attribute drops, and a value-restricted attribute keeps only the
+ *   values the list carries. A built component is held to its
+ *   declaration instead: its stored props, and a block component's `b-*` id.
+ *   The renderer hands what it is given straight to the DOM.
  * - Nothing loads from an untrusted host (`allowedHosts`): an `img` with a
  *   remote source becomes a link to it ({@link remoteImageLink}), and every
  *   other attribute that loads something remote drops ({@link loadsRemote}).
@@ -44,7 +44,8 @@
  * Three parser plugins, for every reader including the editor:
  * - {@link dataImages} widens the parser's `data:` check.
  * - {@link inlineComponents} reads an inline component glued to a word
- *   (`see:doc[A]{nid="1"}`) as the component comark writes it.
+ *   (`see:doc[A]{nid="1"}`) as the component comark writes it, and keeps
+ *   `(:smile)` or `"key":value` text.
  * - {@link unterminatedComments} reads an unterminated `<!--` as text, so it
  *   does not hide the rest of the body.
  */
@@ -303,6 +304,14 @@ export const dataImages = {
   }],
 }
 
+/**
+ * The `data:` image types the parser's sanitizer keeps: comark's raster list
+ * plus SVG, which runs no script inside an `<img>` (OKB-263). The option is a
+ * local patch of comark until upstream has it (`frontend/patches/README.md`,
+ * https://github.com/comarkdown/comark/pull/715).
+ */
+const DATA_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/svg+xml']
+
 /** The file components' inline form: `:attachment[label]{…}`, `:attachment{…}`, `:image{…}`. */
 const INLINE_FILE_COMPONENTS = { withLabel: ['attachment'], withoutLabel: ['image', 'attachment'] }
 
@@ -318,12 +327,22 @@ const INLINE_COMPONENT_START = (() => {
 })()
 
 /**
- * Reads {@link INLINE_COMPONENT_START} components after any character, as the
- * editor writes them; any other `:name` keeps comark's rule.
+ * The characters stored bodies were written for an inline component to follow;
+ * after any other one only the editor's own glued chips read as a component.
+ * comark also reads one after `(`, a quote or an opening bracket (comark #686),
+ * which would turn stored text such as `(:smile)` into a component.
  *
- * comark's parser takes a component only after a space, tab, newline, `*`, `_`
- * or `[`, so `(:doc[Page]{nid="1"})`, written by its own renderer, would lose
- * the link on the next load.
+ * @todo Remove after 1.0, with BodyRespelling: the bodies it re-spelled hold
+ *   the colon escaped (`(\:smile)`), which comark reads as text.
+ */
+const COMPONENT_BOUNDARY = /[ \t\n*_[\]})>]/
+
+/**
+ * Reads an inline component only after a {@link COMPONENT_BOUNDARY} character;
+ * {@link INLINE_COMPONENT_START} components, as the editor writes them, after
+ * any character.
+ *
+ * So `(:doc[Page]{nid="1"})` keeps its link and `(:smile)` stays text.
  */
 export const inlineComponents = {
   name: 'openkb-inline-components',
@@ -335,8 +354,9 @@ export const inlineComponents = {
     md.inline.ruler.at('comark_inline_component', (state, silent) => {
       const inline = state as { src: string, pos: number }
       const { src, pos } = inline
+      if (!pos || COMPONENT_BOUNDARY.test(src[pos - 1]!)) return component(state, silent)
       INLINE_COMPONENT_START.lastIndex = pos
-      if (!pos || !INLINE_COMPONENT_START.test(src)) return component(state, silent)
+      if (!INLINE_COMPONENT_START.test(src)) return false
       // comark's rule checks the character before the `:`: a space, for this call.
       inline.src = `${src.slice(0, pos - 1)} ${src.slice(pos)}`
       try {
@@ -461,9 +481,32 @@ export async function parseComark(
   // the server already built, and only the chat surfaces and the editor parse
   // in the browser.
   const { parseMarkdown } = await import('comark')
-  const parsed = await parseMarkdown(markdown, { plugins: [dataImages, inlineComponents, unterminatedComments], autoClose: streaming, headingIds })
+  const { default: security } = await import('comark/plugins/security')
+  const plugins = [dataImages, inlineComponents, unterminatedComments, security({ dataImageTypes: DATA_IMAGE_TYPES })]
+  const parsed = await parseMarkdown(markdown, { plugins, autoClose: streaming, headingIds })
   const nodes = parsed.nodes as ComarkNode[]
+  unescapeImageAlts(nodes)
   return dissolveBlocks ? dissolveBlockFences(nodes) : nodes
+}
+
+/**
+ * Drops the backslash escapes comark keeps in an image's alt text, in place:
+ * `![x\\](/i.png)` has the alt `x\`. comark issue
+ * https://github.com/comarkdown/comark/issues/709, fix in
+ * https://github.com/comarkdown/comark/pull/712.
+ *
+ * Accepted limit: a raw-HTML `<img>` alt is unescaped too, where a backslash is
+ * literal (`alt="C:\_tmp"` reads `C:_tmp`).
+ */
+function unescapeImageAlts(nodes: ComarkNode[]): void {
+  for (const node of nodes) {
+    if (!Array.isArray(node)) continue
+    const [tag, props, ...children] = node
+    if (tag === 'img' && typeof props.alt === 'string') {
+      props.alt = props.alt.replace(/\\([!-/:-@[-`{-~])/g, '$1')
+    }
+    unescapeImageAlts(children)
+  }
 }
 
 /** The passes {@link markdownToTree} runs, over a tree already parsed. */
@@ -540,7 +583,7 @@ function cleanChildren(nodes: ComarkNode[], ctx: PassContext, inline: boolean): 
 function cleanNode(node: ComarkNode, ctx: PassContext, inline: boolean): ComarkNode[] {
   if (typeof node === 'string') return ctx.citationChips ? citedText(node, ctx.citationChips) : [node]
   const [tag, rawProps, ...children] = node
-  // No tag: an HTML comment, processing instruction or CDATA.
+  // No tag: an HTML comment.
   if (!tag || DROPPED_TAGS.has(tag)) return []
   if (ctx.citationChips && isCitationRef(node)) return chipsFor(`[${node[2]}]`, ctx.citationChips)
   if (ctx.citationChips && isBareSpan(node)) return ['[', ...cleanChildren(children, ctx, true), ']']

@@ -1,1 +1,1 @@
-block-level raw HTML is dropped
+L2, L36: block-level raw HTML is dropped; a processing instruction, CDATA or declaration stays as text

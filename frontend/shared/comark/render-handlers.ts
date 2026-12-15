@@ -4,7 +4,8 @@
  */
 import type { State } from 'comark/render'
 import type { ComarkNode } from '#shared/utils/comark-tree'
-import { NBSP_ENTITY_TAG, textContentOf } from './pm-mapper'
+import { listChipComponentDeclarations } from '#shared/utils/comark-components'
+import { NBSP_ENTITY_TAG } from './pm-mapper'
 import type { ComarkElement } from './pm-mapper'
 
 type Handler = (node: ComarkElement, state: State, parent?: ComarkElement) => string | Promise<string>
@@ -18,26 +19,6 @@ const BARE_BRACE = /(?<![{$])\{(?!\{|[ \t]{0,3}[.#:a-zA-Z_])/
 /** Elements whose text comark writes verbatim, not as markdown text. */
 const VERBATIM_TAGS = new Set(['code', 'pre'])
 
-/** What the autolink form `<…>` reads back as a link: a scheme, then no space or `<>`. */
-const AUTOLINK = /^[a-z][a-z0-9+.-]{1,31}:[^\s<>]*$/i
-
-/**
- * Escapes what comark's renderer leaves bare where its parser reads syntax:
- * - text: a bare `{` opens attributes up to the line's end (`JSON {"a": 1}` reads back as `JSON`);
- * - destination: `)`, whitespace or `<>` end the link (`[t](/a)b)` reads back as href `/a`);
- * - alt: `]` ends the image (`![a]b](/i.png)` reads back as text).
- */
-export function escapeWhatComarkMisses(value: string, context: 'text' | 'destination' | 'alt'): string {
-  switch (context) {
-    case 'text':
-      return value.replace(new RegExp(BARE_BRACE, 'g'), '\\{')
-    case 'destination':
-      return /[\s()<>\\]/.test(value) ? `<${value.replace(/[<>\\]/g, '\\$&')}>` : value
-    case 'alt':
-      return value.replace(/[\\[\]]/g, '\\$&')
-  }
-}
-
 /** Splits each bare `{` out of the tree's text into a `BARE_BRACE_TAG` element, so comark's text escaping runs on the rest unchanged. */
 export function escapeBareBraces(nodes: ComarkNode[]): ComarkNode[] {
   return nodes.flatMap((node): ComarkNode[] => {
@@ -50,32 +31,6 @@ export function escapeBareBraces(nodes: ComarkNode[]): ComarkNode[] {
       .map((part, index): ComarkNode => index % 2 === 1 ? [BARE_BRACE_TAG, {}, part] : part)
       .filter(part => part !== '')
   })
-}
-
-/** Writes a link with comark's handler; a link whose text is its href is written `<href>` only where that reads back as a link (`</foo>` is an HTML tag). */
-async function renderLink(node: ComarkElement, state: State, parent?: ComarkElement): Promise<string> {
-  const [tag, { href = '', ...props }, ...children] = node as [string, { href?: string }, ...ComarkNode[]]
-  const markdown: string = await state.handlers.a!([tag, { href: escapeWhatComarkMisses(String(href), 'destination'), ...props }, ...children] as never, state, parent as never)
-  return markdown === `<${href}>` && !AUTOLINK.test(String(href)) ? `[${href}](${href})` : markdown
-}
-
-/** Writes an image with comark's handler, its alt and src escaped. */
-function renderImage(node: ComarkElement, state: State): string | Promise<string> {
-  const [tag, { src = '', alt = '', ...props }] = node as [string, { src?: string, alt?: string }]
-  return state.handlers.img!([tag, { src: escapeWhatComarkMisses(String(src), 'destination'), alt: escapeWhatComarkMisses(String(alt), 'alt'), ...props }] as never, state)
-}
-
-/**
- * Writes inline code holding a backtick in a fence one backtick longer than
- * its longest run, padded where it starts or ends on one: comark's `` fence
- * reads `` `code` `` back as `code` and a lone backtick as an empty code block.
- */
-function renderInlineCode(node: ComarkElement, state: State, parent?: ComarkElement): string | Promise<string> {
-  const code = textContentOf(node.slice(2) as ComarkNode[])
-  if (!code.includes('`')) return state.handlers.code!(node as never, state, parent as never)
-  const fence = '`'.repeat(Math.max(...(code.match(/`+/g) ?? []).map(run => run.length)) + 1)
-  const pad = /^[` ]|[` ]$/.test(code) && code.trim() !== '' ? ' ' : ''
-  return `${fence}${pad}${code}${pad}${fence}`
 }
 
 const PUNCTUATION = /[\p{P}\p{S}]/u
@@ -147,32 +102,51 @@ function renderEmphasisMark(tag: 'strong' | 'em' | 'del'): Handler {
   }
 }
 
+/** The chip components' tags. */
+const CHIP_TAGS = new Set(listChipComponentDeclarations().map(declaration => declaration.tag))
+
+/** Whether a node is an inline component comark would write as a block fence without a text sibling. */
+function isChip(node: ComarkNode | undefined): boolean {
+  if (!Array.isArray(node)) return false
+  return CHIP_TAGS.has(node[0] as string) || (node[0] === 'attachment' && node.length > 2)
+}
+
 /**
- * Writes a textblock (paragraph, heading, table) with comark's handler in
- * inline context, so a component alone in it is written `:name[…]{…}` on its
- * line, not as a block fence: comark decides by text siblings only.
+ * Writes a list item opening on a chip with an empty text before it, so
+ * comark writes the chip inline: its writer decides by text siblings only,
+ * and its parser leaves a tight item's text unwrapped (`- :doc[A]{nid="1"}`
+ * would be written as a `::doc` fence). comark issue
+ * https://github.com/comarkdown/comark/issues/708, fix in
+ * https://github.com/comarkdown/comark/pull/713.
  */
-function renderInInlineContext(tag: string): Handler {
-  return async (node, state, parent) => {
-    const revert = state.applyContext({ inline: true })
-    try {
-      return await state.handlers[tag]!(node as never, state, parent as never)
-    }
-    finally {
-      state.applyContext(revert)
-    }
-  }
+function renderListItem(node: ComarkElement, state: State, parent?: ComarkElement): string | Promise<string> {
+  const [tag, props, ...children] = node
+  const start = Array.isArray(children[0]) && children[0][0] === 'input' ? 1 : 0
+  const written = isChip(children[start]) ? [tag, props, ...children.slice(0, start), '', ...children.slice(start)] : node
+  return state.handlers.li!(written as never, state, parent as never)
+}
+
+/**
+ * Writes an image with comark's handler; an alt holding a backslash gets
+ * each `\`, `[` and `]` escaped first. comark escapes no backslash, nor a
+ * bracket after one: alt `x\` would read back as text, `a\]b` as `a]b`.
+ * comark issue https://github.com/comarkdown/comark/issues/709, fix in
+ * https://github.com/comarkdown/comark/pull/712.
+ */
+function renderImage(node: ComarkElement, state: State, parent?: ComarkElement): string | Promise<string> {
+  const [tag, props, ...children] = node
+  const alt = String(props.alt ?? '')
+  const written = alt.includes('\\') ? [tag, { ...props, alt: alt.replace(/[\\[\]]/g, '\\$&') }, ...children] : node
+  return state.handlers.img!(written as never, state, parent as never)
 }
 
 export const renderHandlers: Record<string, Handler> = {
-  ...Object.fromEntries(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table'].map(tag => [tag, renderInInlineContext(tag)])),
-  /** Writes a bare `{` the mapper marked, escaped, so it opens no attribute list. */
-  [BARE_BRACE_TAG]: () => escapeWhatComarkMisses('{', 'text'),
+  li: renderListItem,
+  img: renderImage,
+  /** Writes a bare `{` the mapper marked, escaped, so it opens no attribute list: `JSON {"a": 1}` would read back as `JSON`. */
+  [BARE_BRACE_TAG]: () => '\\{',
   /** Writes the no-break space of an empty paragraph the mapper marked as its entity. */
   [NBSP_ENTITY_TAG]: () => '&nbsp;',
-  a: renderLink,
-  img: renderImage,
-  code: renderInlineCode,
   strong: renderEmphasisMark('strong'),
   em: renderEmphasisMark('em'),
   del: renderEmphasisMark('del'),

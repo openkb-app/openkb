@@ -1,10 +1,12 @@
 Kept \<!-- escaped -->, `<!-- code -->`.
 
-Text  more,  and  and  end.
+Text  more, \<?php echo 1; ?> and \<!\[CDATA\[x\]\]> and \<!DOCTYPE x> end.
 
 Before  after.
 
 A  b  c ----> d.
+
+\<!doctype html>
 
 Intro.
 

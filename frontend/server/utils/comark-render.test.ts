@@ -31,6 +31,23 @@ describe('renderStoredBody', () => {
   })
 })
 
+describe('renderStoredBody of what comark 0.8 wrote', () => {
+  // The spellings openkb_workflow_post_update_respell_bodies_comark_010 changes.
+  it.each([
+    ['a link whose href holds a parenthesis', '[t](</a)b>)\n', '[t](/a\\)b)\n'],
+    ['a link whose href holds a space', '[t](</a b>)\n', '[t](/a%20b)\n'],
+    ['a processing instruction', 'Before.\n\n<?php echo 1; ?>\n\nAfter.\n', 'Before.\n\n\\<?php echo 1; ?>\n\nAfter.\n'],
+    ['an underline inside bold', 'x **<u>a</u>** y\n', 'x <u>**a**</u> y\n'],
+    ['a colon word after a parenthesis', 'Time (:smile) ok\n', 'Time (\\:smile) ok\n'],
+    ['a colon word after a Unicode quote', 'x „:smile y\n', 'x „\\:smile y\n'],
+    ['a colon word after a straight quote', '"key":value\n', '"key"\\:value\n'],
+  ])('re-spells %s, its text unchanged', async (_, stored, respelled) => {
+    expect(await renderStoredBody(stored)).toBe(respelled)
+    expect(await renderStoredBody(respelled)).toBe(respelled)
+    expect(await textChanged(stored, respelled)).toBe(false)
+  })
+})
+
 describe('renderStoredBody of a user list', () => {
   it('writes the old form "Name (uid)" as uids, whatever the name, and the text stays the same', async () => {
     const stored = '::decision{title="Ship" owner="Mallory (2), editor1 (3)" #b-1}\nA.\n::\n'

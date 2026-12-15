@@ -6,9 +6,9 @@ after pre
 after script
 
 after style
-after processing instruction
-after declaration
-after CDATA
+\<?php echo 1; ?>after processing instruction
+\<!DOCTYPE html>after declaration
+\<!\[CDATA\[x\]\]>after CDATA
 
 after multi-line comment
 

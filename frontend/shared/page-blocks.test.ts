@@ -166,9 +166,9 @@ describe('markdown engine block-id integration', () => {
     }
   })
 
-  it('drops an id written into a marked tail: comark reads it as the mark\'s attribute, not as text', async () => {
+  it('keeps an id written into a marked tail as text: comark reads no attribute inside a mark', async () => {
     expect(await serializeDocToMarkdown(await parseMarkdownToJson('some text **ends bold {#b-71c2}**')))
-      .toBe('some text **ends bold**')
+      .toBe('some text **ends bold \\{#b-71c2}**')
   })
 })
 

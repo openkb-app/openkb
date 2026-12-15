@@ -36,12 +36,13 @@ describe('the comark client bundle', () => {
     }
   })
 
-  it('reaches the parser only through a dynamic import, and pulls no renderer with it', () => {
+  it('reaches the parser and its sanitizer only through dynamic imports, and pulls no renderer with them', () => {
     const source = read('shared/utils/comark-tree.ts')
     const named = [...source.matchAll(new RegExp(COMARK_MODULE, 'g'))].map(m => m[0])
-    expect(named).toEqual(["'comark'"])
+    expect(named).toEqual(["'comark'", "'comark/plugins/security'"])
     expect(source).toMatch(/await import\('comark'\)/)
-    expect(source).not.toMatch(/from 'comark'/)
+    expect(source).toMatch(/await import\('comark\/plugins\/security'\)/)
+    expect(source).not.toMatch(/from 'comark/)
   })
 
   it('reaches @comark/vue only as a named MarkdownDocument import', () => {

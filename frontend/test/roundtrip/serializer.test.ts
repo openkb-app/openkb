@@ -501,7 +501,7 @@ describe('serializer rules', () => {
 
     test.each([
       ['x:mention[admin]', 'x:mention\\[admin\\]'],
-      ['(:doc', '(:doc'],
+      ['(:doc', '(\\:doc'],
       ['see::citation', 'see::citation'],
       ['7:attachment', '7:attachment'],
       ['x:image', 'x:image'],
@@ -663,10 +663,10 @@ describe('serializer rules', () => {
   })
 })
 
-describe('a block comment, PI, CDATA or declaration loads without its text', () => {
+describe('a block comment loads without its text, a PI or declaration as text', () => {
   test.each([
     ['<!-- c --> tail', 'tail'],
-    ['<? c ?>  tail', 'tail'],
+    ['<? c ?>  tail', '\\<? c ?>  tail'],
     ['- <!-- c --> two', '- two'],
     ['> <!-- open\n>\n> Body.', '> <!-- open\n>\n> Body.'],
     ['> <!doctype x\n>\n> Body.', '> <!doctype x\n>\n> Body.'],
@@ -720,8 +720,10 @@ describe('what the editor holds reads back from what it writes', () => {
     ['an empty paragraph inside a list item', () => doc(s.node('bulletList', null, [s.node('listItem', null, [p('a'), p(), p('b')])])), '- a\n\n  &nbsp;\n\n  b'],
     ['a relative link whose text is its href', () => doc(p(run('/foo', mark('link', { href: '/foo' })))), '[/foo](/foo)'],
     ['link text that reads as attributes', () => doc(p(run('{"a": 1}', mark('link', { href: '/u' })))), '[\\{"a": 1}](/u)'],
-    ['a link with parens in its href and quotes in its title', () => doc(p(run('t', mark('link', { href: '/a)b', title: 'x "y"' })))), '[t](</a)b>){title=\'x "y"\'}'],
+    ['a link with parens in its href and quotes in its title', () => doc(p(run('t', mark('link', { href: '/a)b', title: 'x "y"' })))), '[t](/a\\)b){title=\'x "y"\'}'],
     ['image alt with a bracket', () => doc(s.node('image', { src: '/i.png', alt: 'a]b' })), '![a\\]b](/i.png)'],
+    ['image alt ending on a backslash', () => doc(s.node('image', { src: '/i.png', alt: 'x\\' })), '![x\\\\](/i.png)'],
+    ['image alt with an escaped bracket', () => doc(s.node('image', { src: '/i.png', alt: 'a\\]b' })), '![a\\\\\\]b](/i.png)'],
     ['inline code holding backticks', () => doc(p(run('`code`', mark('code')))), '`` `code` ``'],
     ['inline code that is one backtick', () => doc(p(run('`', mark('code')))), '`` ` ``'],
     ['bold and underline', () => doc(p(run('a', mark('bold'), mark('underline')))), '<u>**a**</u>'],
@@ -767,21 +769,14 @@ describe('comark gaps: what it writes reads back as something else', () => {
 
   test.each<[string, () => ProseNode, string]>([
     ['L10', () => doc(p('see www.example.com and ada@example.com')), 'see www.example.com and ada@example.com'],
-    ['L12', () => doc(table(cell('tableHeader', p('{a}')), cell('tableCell', p(':b')))), '| {a} |\n| --- |\n| :b  |'],
     ['L13', () => doc(p('| a | b |\n| --- | --- |')), '| a | b |\n| --- | --- |'],
     ['L14', () => doc(s.node('heading', { level: 2 }, t('C #'))), '## C #'],
     ['L15', () => doc(s.node('bulletList', null, [li(p('a'), s.node('heading', { level: 2 }, t('h')))])), '- a## h'],
-    ['L16', () => doc(ol({ start: 10 }, li(p('a'), s.node('bulletList', null, [li(p('b'))])))), '10. a\n   - b'],
-    ['L17', () => doc(ol({ start: 0 }, li(p('a')))), '1. a'],
-    ['L18', () => doc(ol(null, li(p('c'), ol({ start: 10 }, li(p('d')))))), '1. c\n   10. d'],
     ['L20', () => doc(s.node('taskList', null, [s.node('taskItem', { checked: true }, [p()])])), '- [x]'],
     ['L20', () => doc(s.node('taskList', null, [s.node('taskItem', { checked: false }, [p()])])), '- [ ]'],
     ['L21', () => doc(s.node('callout', { type: 'info' }, [p('#tag')])), '::callout{type="info"}\n#tag\n::'],
     ['L22', () => doc(table(cell('tableHeader', p([t('a'), s.node('hardBreak'), t('b')])), cell('tableCell', p('c')))), '| a   b |\n| ----- |\n| c     |'],
-    ['L23', () => doc(s.node('codeBlock', null, s.text('x = 1  \n'))), '```\nx = 1\n```'],
     ['L24', () => doc(p(' lead ')), 'lead'],
-    ['L25', () => doc(s.node('taskList', null, [s.node('taskItem', { checked: false }, [p('a'), p('c')])])), '- [ ] a\n\n      c'],
-    ['L26', () => doc(s.node('bulletList', null, [li(p(), s.node('codeBlock', null, s.text('a\nb'))), li(p('next'))])), '- ```\na\nb\n```\n- next'],
   ])('%s', async (_, build, written) => {
     expect(await serializeDocToMarkdown(build())).toBe(written)
     expect((await parseMarkdownToDoc(written)).toJSON()).not.toEqual(build().toJSON())
@@ -796,6 +791,8 @@ describe('a component alone in a textblock is written inline', () => {
   test.each<[string, () => ProseNode, string]>([
     ['an inline file in a paragraph', () => doc(p([attachment()])), ':attachment[F]{file="u-1"}'],
     ['a page link in a list item', () => doc(s.node('bulletList', null, [li(p([docLink()]))])), '- :doc[Agents as users]{nid="27"}'],
+    ['a page link in a list item before a nested list', () => doc(s.node('bulletList', null, [li(p([docLink()]), s.node('bulletList', null, [li(p('b'))]))])), '- :doc[Agents as users]{nid="27"}\n  - b'],
+    ['a page link in a task item', () => doc(s.node('taskList', null, [s.node('taskItem', { checked: false }, [p([docLink()])])])), '- [ ] :doc[Agents as users]{nid="27"}'],
     ['a page link in a heading', () => doc(s.node('heading', { level: 2 }, [docLink()])), '## :doc[Agents as users]{nid="27"}'],
   ])('%s', async (_, build, written) => {
     expect(await serializeDocToMarkdown(build())).toBe(written)
@@ -819,9 +816,37 @@ describe('brackets comark reads as a span with no attributes', () => {
 })
 
 describe('inline HTML inside bold or italic', () => {
-  // L30: comark's parser closes the tag before its text.
-  test('loses the tag, the words keep the outer mark', async () => {
-    expect(await serializeDocToMarkdown(await parseMarkdownToDoc('x **<u>a</u>** y'))).toBe('x **a** y')
+  test('keeps the tag and the outer mark', async () => {
+    const loaded = await parseMarkdownToDoc('x **<u>a</u>** y')
+    const written = await serializeDocToMarkdown(loaded)
+    expect(written).toBe('x <u>**a**</u> y')
+    expect((await parseMarkdownToDoc(written)).toJSON()).toEqual(loaded.toJSON())
+  })
+})
+
+describe('a colon word after a parenthesis or a quote', () => {
+  // comark 0.10 reads a component there; openKB keeps 0.8's read (`inlineComponents`).
+  test.each([
+    ['Time (:smile) ok', 'Time (\\:smile) ok'],
+    ['x „:smile y', 'x „\\:smile y'],
+    ['"key":value', '"key"\\:value'],
+    ['a\u00A0:smile b', 'a\u00A0\\:smile b'],
+  ])('%s keeps its text', async (stored, written) => {
+    const doc = await parseMarkdownToDoc(stored)
+    expect(doc.textContent).toBe(stored)
+    expect(await serializeDocToMarkdown(doc)).toBe(written)
+    expect(await serializeDocToMarkdown(await parseMarkdownToDoc(written))).toBe(written)
+  })
+
+  test('a chip after a parenthesis stays a chip', async () => {
+    const stored = '(:doc[Page]{nid="1"}) ok'
+    expect(await serializeDocToMarkdown(await parseMarkdownToDoc(stored))).toBe(stored)
+  })
+})
+
+describe('a link with an unsafe href', () => {
+  test.each(['<a href="data:text/html,x">x</a> y', '<a href="javascript:x">x</a> y'])('%s is stored as its words', async (stored) => {
+    expect(await serializeDocToMarkdown(await parseMarkdownToDoc(stored))).toBe('x y')
   })
 })
 

@@ -12,3 +12,5 @@ Marked text.
 
 A line, then
 Esc on the next.
+
+\<!doctype html>
