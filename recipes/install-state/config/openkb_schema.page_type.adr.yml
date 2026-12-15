@@ -1,6 +1,9 @@
 langcode: en
 status: true
 dependencies: {  }
+third_party_settings:
+  openkb_schema:
+    agent_review: true
 id: adr
 label: ADR
 weight: 1

@@ -78,6 +78,8 @@ default:
 
         The second switch holds even when the first is off. A wiki-style space still keeps unreviewed agent text off the live page. {#b-bc346a50}
 
+        Where the second switch is on, the page type decides: agent review applies to pages whose type requires it, which every type does to begin with. Where the switch is off, no type turns it on. The type is read on the draft and on the published page, so changing the type does not skip a pending sign-off. See [Customizing page types](/openkb-user-guide/customizing-page-types). {#b-8c386206}
+
         ## Steps {#b-222ce478}
 
         ::block{#b-5850eacb}

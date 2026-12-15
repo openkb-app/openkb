@@ -67,7 +67,7 @@ default:
 
         A space is where pages live. Every page belongs to exactly one space. The space decides who may read and write its pages and whether edits are reviewed before they are published. The space's address is its name, for example /engineering, and its pages sit below it. {#b-b83a0aeb}
 
-        The sidebar shows the space you are in and its page tree. The space's own page lists what changed in it recently. It has a search box for the space, a "New page" button and, for managers, a "Settings" button. {#b-78be9384}
+        The sidebar shows the space you are in and its page tree. The space's own page lists what changed in it recently. It has a search box for the space, a "New page" button and, for managers, "Settings" and "Members" buttons. {#b-78be9384}
 
         ## Creating a space {#b-921c555a}
 

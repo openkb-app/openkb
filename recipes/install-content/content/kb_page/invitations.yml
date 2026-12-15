@@ -74,8 +74,8 @@ default:
         ## Steps {#b-90d23b14}
 
         ::block{#b-e3ffcdd6}
-        1. Open the space's page and click "Settings". Only managers see the button.
-        2. Under "Members", type the person's email address in "Invite by email…" at the bottom, pick the role and click "Invite".
+        1. Open the space's page and click "Members". Only managers see the button.
+        2. Type the person's email address in "Invite by email…" at the bottom, pick the role and click "Invite".
         3. The person gets an email with a link. The invitation is listed under "Pending invitations" until they accept.
         4. When they accept, they join the space with the role you picked. A person who is already on a roster of the space keeps that role.
         ::
@@ -88,7 +88,7 @@ default:
         - The address needs a domain such as `example.com`. An address with a pending invitation to the space cannot be invited again.
         - "Cancel" withdraws the invitation. An account the invitation created and nobody used goes with it.
         - An invitation not accepted within 24 hours is removed. An invitation cannot be sent again: cancel it and invite anew.
-        - The list can go stale while the dialog is open: the person accepted, or the invitation expired. "Cancel" on such a row removes it, says the invitation was no longer pending and reloads the members.
+        - The list can go stale while the members screen is open: the person accepted, or the invitation expired. "Cancel" on such a row removes it, says the invitation was no longer pending and reloads the members.
         - A person sends at most 20 invitations per hour. Cancelled ones count.
         ::
 

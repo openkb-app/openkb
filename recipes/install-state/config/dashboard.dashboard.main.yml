@@ -1,0 +1,90 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - system.menu.openkb-admin-links
+    - views.view.openkb_dashboard_pages
+    - views.view.openkb_dashboard_spaces
+    - views.view.openkb_dashboard_users
+  module:
+    - layout_builder
+    - system
+    - views
+id: main
+label: Dashboard
+description: 'Recent content, user activity and the admin screens used most.'
+layout:
+  -
+    layout_id: layout_twocol_section
+    layout_settings:
+      label: ''
+      context_mapping: {  }
+      column_widths: 67-33
+    components:
+      2b0d6c8e-6f0a-4b55-9a39-0c1c6c3f8a01:
+        uuid: 2b0d6c8e-6f0a-4b55-9a39-0c1c6c3f8a01
+        region: first
+        configuration:
+          id: 'views_block:openkb_dashboard_pages-block_1'
+          label: ''
+          label_display: visible
+          provider: views
+          context_mapping: {  }
+          views_label: ''
+          items_per_page: 0
+        weight: 0
+        additional: {  }
+      5c7e2f1a-3d4b-4e8a-8f6c-1a2b3c4d5e02:
+        uuid: 5c7e2f1a-3d4b-4e8a-8f6c-1a2b3c4d5e02
+        region: first
+        configuration:
+          id: 'views_block:openkb_dashboard_spaces-block_1'
+          label: ''
+          label_display: visible
+          provider: views
+          context_mapping: {  }
+          views_label: ''
+          items_per_page: 0
+        weight: 1
+        additional: {  }
+      8e1f4a2b-6c3d-4f7e-9a0b-2c3d4e5f6a03:
+        uuid: 8e1f4a2b-6c3d-4f7e-9a0b-2c3d4e5f6a03
+        region: second
+        configuration:
+          id: 'system_menu_block:openkb-admin-links'
+          label: 'Admin links'
+          label_display: visible
+          provider: system
+          level: 1
+          depth: 0
+          expand_all_items: false
+        weight: 0
+        additional: {  }
+      9f2a5b3c-7d4e-4a8f-8b1c-3d4e5f6a7b04:
+        uuid: 9f2a5b3c-7d4e-4a8f-8b1c-3d4e5f6a7b04
+        region: second
+        configuration:
+          id: 'views_block:openkb_dashboard_users-block_logins'
+          label: ''
+          label_display: visible
+          provider: views
+          context_mapping: {  }
+          views_label: ''
+          items_per_page: 0
+        weight: 1
+        additional: {  }
+      a03b6c4d-8e5f-4b9a-9c2d-4e5f6a7b8c05:
+        uuid: a03b6c4d-8e5f-4b9a-9c2d-4e5f6a7b8c05
+        region: second
+        configuration:
+          id: 'views_block:openkb_dashboard_users-block_new'
+          label: ''
+          label_display: visible
+          provider: views
+          context_mapping: {  }
+          views_label: ''
+          items_per_page: 0
+        weight: 2
+        additional: {  }
+    third_party_settings: {  }
+weight: 0

@@ -85,6 +85,13 @@ default:
 
         Renaming a type changes nothing on existing pages: they keep their key and show the new name. {#b-3ee345cc}
 
+        ## Settings of a page type {#b-6332997c}
+
+        ::block{#b-bfd5a478}
+        - "Pages of this type are skills by default": agents get these pages as skills, unless a page says otherwise. Runbook has it on to begin with.
+        - "Agent contributions on pages of this type need review": in spaces with agent review on, what an agent wrote on these pages waits for a person's sign-off before the page is published. On for every type to begin with. Turn it off for types where agent text may go live without a sign-off. A space with agent review off never asks for it.
+        ::
+
         ## Tags {#b-37e601de}
 
         Tags are terms of the "KB tags" vocabulary. Anyone editing a page creates a tag by typing a new name under "Details". To rename, reorder or delete them, go to Structure, then Taxonomy, then "KB tags". Deleting a term removes it from every page that carried it. {#b-d404b3a2}

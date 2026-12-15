@@ -25,6 +25,7 @@ install:
   - contextual
   - custom_elements
   - custom_elements_ui
+  - dashboard
   - datetime
   - dblog
   - default_admin
@@ -212,6 +213,7 @@ config:
           - 'access administration pages'
           - 'invite users'
           - 'manage all spaces'
+          - 'view update notifications'
     mail_login.settings:
       simpleConfigUpdate:
         mail_login_enabled: 1
@@ -261,12 +263,80 @@ config:
         
           On connect: tool_api__list_assignments answers threads handed to you; tool_api__list_spaces says where you may read and write.
         
-          When done writing: read each page's `status` with getPageForEditing. With `blocks_pending` above zero, tell the user which pages wait for review and ask whether to wait for feedback (waitForChanges). Otherwise they are drafts for an editor to publish.
+          When done writing: read each page's `status` with getPageForEditing. With `blocks_pending` above zero, tell the user which pages wait for review and ask whether to wait for feedback (waitForChanges). Otherwise they are drafts for an editor to publish. Your blocks need a human sign-off where the space has agent review on and the page type requires it.
         pagination_limit: 50
         pending:
           poll_interval_ms: 300
           sampling_timeout: 25
           elicitation_timeout: 600
+    navigation.block_layout:
+      simpleConfigUpdate:
+        langcode: en
+        sections:
+          -
+            layout_id: navigation_layout
+            layout_settings:
+              label: ''
+            components:
+              3ff7be01-c8b0-4444-88f3-2364d7a8054e:
+                uuid: 3ff7be01-c8b0-4444-88f3-2364d7a8054e
+                region: content
+                configuration:
+                  id: 'navigation_menu:content'
+                  label: Content
+                  label_display: '0'
+                  provider: navigation
+                  level: 1
+                  depth: 2
+                weight: 2
+                additional: {  }
+              3f2f743f-856f-404a-9c28-57ee83af4691:
+                uuid: 3f2f743f-856f-404a-9c28-57ee83af4691
+                region: content
+                configuration:
+                  id: 'navigation_menu:admin'
+                  label: Administration
+                  label_display: '0'
+                  provider: navigation
+                  level: 2
+                  depth: 2
+                weight: 3
+                additional: {  }
+              283da777-e051-4571-8089-47633a9ce706:
+                uuid: 283da777-e051-4571-8089-47633a9ce706
+                region: footer
+                configuration:
+                  id: navigation_user
+                  label: User
+                  label_display: '0'
+                  provider: navigation
+                weight: 0
+                additional: {  }
+              6d7080a7-abab-4bad-b960-2459ca892a54:
+                uuid: 6d7080a7-abab-4bad-b960-2459ca892a54
+                region: footer
+                configuration:
+                  id: navigation_link
+                  label: Help
+                  label_display: '0'
+                  provider: navigation
+                  context_mapping: {  }
+                  title: Help
+                  uri: 'internal:/admin/help'
+                  icon_class: help
+                weight: -2
+                additional: {  }
+              5d7e62d1-b2be-475c-816b-e23155fb767f:
+                uuid: 5d7e62d1-b2be-475c-816b-e23155fb767f
+                region: content
+                configuration:
+                  id: navigation_dashboard
+                  label: Dashboard
+                  label_display: ''
+                  provider: dashboard
+                weight: 1
+                additional: {  }
+            third_party_settings: {  }
     navigation.settings:
       simpleConfigUpdate:
         logo:
@@ -453,6 +523,7 @@ config:
         - 'access files overview'
         - 'access navigation'
         - 'access site reports'
+        - 'access taxonomy overview'
         - 'access users overview'
         - 'administer ai'
         - 'administer ai providers'
@@ -462,12 +533,17 @@ config:
         - 'administer kb page types'
         - 'administer keys'
         - 'cancel users by role'
+        - 'create terms in kb_tags'
         - 'create users'
+        - 'delete terms in kb_tags'
+        - 'edit terms in kb_tags'
         - 'edit users by role'
         - 'manage all spaces'
         - 'role-assign users by role'
         - 'select account cancellation method'
+        - 'view main dashboard'
         - 'view the administration theme'
+        - 'view update notifications'
         - 'view users by role'
     user.settings:
       simpleConfigUpdate:
