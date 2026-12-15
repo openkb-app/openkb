@@ -7745,16 +7745,16 @@
         },
         {
             "name": "logiscape/mcp-sdk-php",
-            "version": "v1.7.5",
+            "version": "v2.0.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/logiscape/mcp-sdk-php.git",
-                "reference": "8a54f753360c7319e06a412928f48ef9990cb8f5"
+                "reference": "d3bebb75596964521964170f293a0e68a845c32b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/logiscape/mcp-sdk-php/zipball/8a54f753360c7319e06a412928f48ef9990cb8f5",
-                "reference": "8a54f753360c7319e06a412928f48ef9990cb8f5",
+                "url": "https://api.github.com/repos/logiscape/mcp-sdk-php/zipball/d3bebb75596964521964170f293a0e68a845c32b",
+                "reference": "d3bebb75596964521964170f293a0e68a845c32b",
                 "shasum": ""
             },
             "require": {
@@ -7784,9 +7784,9 @@
             "description": "Model Context Protocol SDK for PHP",
             "support": {
                 "issues": "https://github.com/logiscape/mcp-sdk-php/issues",
-                "source": "https://github.com/logiscape/mcp-sdk-php/tree/v1.7.5"
+                "source": "https://github.com/logiscape/mcp-sdk-php/tree/v2.0.4"
             },
-            "time": "2026-07-28T03:32:24+00:00"
+            "time": "2026-12-08T20:36:37+00:00"
         },
         {
             "name": "maennchen/zipstream-php",
@@ -9253,16 +9253,16 @@
         },
         {
             "name": "partitech/php-mistral",
-            "version": "v0.1.29",
+            "version": "v0.1.30",
             "source": {
                 "type": "git",
                 "url": "https://github.com/partITech/php-mistral.git",
-                "reference": "38793749f1b2b218cfcbb355484f5f9c0064fd58"
+                "reference": "7e3c1e4e5cab5d1ef3a2bc63f3678693b82a1161"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/partITech/php-mistral/zipball/38793749f1b2b218cfcbb355484f5f9c0064fd58",
-                "reference": "38793749f1b2b218cfcbb355484f5f9c0064fd58",
+                "url": "https://api.github.com/repos/partITech/php-mistral/zipball/7e3c1e4e5cab5d1ef3a2bc63f3678693b82a1161",
+                "reference": "7e3c1e4e5cab5d1ef3a2bc63f3678693b82a1161",
                 "shasum": ""
             },
             "require": {
@@ -9270,7 +9270,7 @@
                 "ext-fileinfo": "*",
                 "ext-zip": "*",
                 "knplabs/php-json-schema": "^0.1.0",
-                "logiscape/mcp-sdk-php": "^1.1",
+                "logiscape/mcp-sdk-php": "^1.1 || ^2.0",
                 "monolog/monolog": "^3.5",
                 "nyholm/psr7": "^1.8",
                 "php": ">=8.2",
@@ -9313,9 +9313,9 @@
             "description": "Connect to Mistral | Anthropic | Xai | Hugging Face | LamaC++ | Vllm | Ollama",
             "support": {
                 "issues": "https://github.com/partITech/php-mistral/issues",
-                "source": "https://github.com/partITech/php-mistral/tree/v0.1.29"
+                "source": "https://github.com/partITech/php-mistral/tree/v0.1.30"
             },
-            "time": "2026-05-05T08:27:21+00:00"
+            "time": "2026-12-15T15:37:29+00:00"
         },
         {
             "name": "pear/archive_tar",
