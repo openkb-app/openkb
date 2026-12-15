@@ -183,7 +183,7 @@ services:
 
   # Drupal's cache bins: capped, evicting, never written to disk.
   valkey:
-    image: ${OPENKB_VALKEY_IMAGE:-valkey/valkey:9.2.1-alpine}
+    image: ${OPENKB_VALKEY_IMAGE:-valkey/valkey:9.2.2-alpine}
     << : *container-defaults
     command:
       - valkey-server
