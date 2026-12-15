@@ -5,8 +5,6 @@ import {
   descriptionText,
   spaceColor,
   spaceInitials,
-  spaceReviewSteps,
-  type KbSpaceCeProp,
 } from './kb-spaces'
 
 /**
@@ -50,36 +48,6 @@ describe('descriptionText', () => {
 
   it('is empty for an empty description', () => {
     expect(descriptionText('')).toBe('')
-  })
-})
-
-/**
- * The read page's copy of \Drupal\openkb_workflow\ReviewPolicy: which steps a
- * space enforces, derived from the two flags its CE payload carries. A reader
- * cannot fetch the moderation status, so this is the only answer they get.
- */
-describe('spaceReviewSteps', () => {
-  const space = (overrides: Partial<KbSpaceCeProp>): KbSpaceCeProp => ({
-    uuid: 'u', id: 1, name: 'Space', path: '/space', readAccess: 'all_users', ...overrides,
-  })
-
-  it('runs both steps in a moderated space', () => {
-    expect(spaceReviewSteps(space({ moderation: true, agentReview: true })))
-      .toEqual(['agent', 'peer'])
-  })
-
-  it('runs the agent step in a wiki space — the one place unreviewed agent text would go live', () => {
-    expect(spaceReviewSteps(space({ moderation: false, agentReview: true }))).toEqual(['agent'])
-  })
-
-  it('runs nothing where the space asks for nothing', () => {
-    expect(spaceReviewSteps(space({ moderation: false, agentReview: false }))).toEqual([])
-  })
-
-  it('falls closed on a payload that carries no policy', () => {
-    expect(spaceReviewSteps(null)).toEqual(['agent', 'peer'])
-    expect(spaceReviewSteps(undefined)).toEqual(['agent', 'peer'])
-    expect(spaceReviewSteps(space({ moderation: true }))).toEqual(['agent', 'peer'])
   })
 })
 

@@ -1,4 +1,3 @@
-import { REVIEW_STEPS, type ReviewStep } from '#shared/page-blocks'
 import type { KbNavNode, KbSpaceListItem, Outline } from './kb-outline'
 
 /**
@@ -112,37 +111,6 @@ export interface KbSpaceCeProp {
   /** The space's path alias: its own URL. */
   path: string
   readAccess: KbSpaceReadAccess
-  /**
-   * Whether edits here go through review — the peer step, and the four-eyes
-   * rule with it. Off is wiki-style: anyone on the roster publishes.
-   */
-  moderation?: boolean
-  /** Whether agent-written blocks need a human sign-off before publishing. */
-  agentReview?: boolean
-}
-
-/**
- * The review steps this space enforces — the client-side reading of
- * \Drupal\openkb_workflow\ReviewPolicy, for the surfaces that have the space
- * but not the moderation status.
- *
- * The read page is one: its byline names what a block still owes, and a reader
- * cannot fetch the status document (it sits behind node.update). So the space's
- * two policy flags ride the page payload and the answer is derived here,
- * from the same two knobs Drupal derives it from.
- *
- * Fail-closed, exactly like `enforcedSteps(null)`: a payload that does not
- * carry the flags reports both steps rather than quietly reporting none.
- *
- * Reported in {@link REVIEW_STEPS} order on every path, so the fall-closed
- * answer and a derived one are the same list in the same order.
- */
-export function spaceReviewSteps(space: KbSpaceCeProp | null | undefined): readonly ReviewStep[] {
-  if (!space || space.moderation === undefined || space.agentReview === undefined) {
-    return REVIEW_STEPS
-  }
-  const enforced = { peer: space.moderation, agent: space.agentReview }
-  return REVIEW_STEPS.filter(step => enforced[step])
 }
 
 /** A space without its roster, as `GET /api/spaces` lists them. */

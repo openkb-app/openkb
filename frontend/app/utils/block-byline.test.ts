@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blockByline as storedByline, type ActorNames, type PageBlock } from '#shared/page-blocks'
-import { spaceReviewSteps, type KbSpaceCeProp } from '#shared/utils/kb-spaces'
+import { blockByline as storedByline, REVIEW_STEPS, type ActorNames, type PageBlock, type ReviewStep } from '#shared/page-blocks'
 import { reviewLabels, reviewMarkOf } from '../editor/review-model'
 import { bylineTriggerLabel, bylineView, contributorName, signedOn } from './block-byline'
 import { createTestI18n } from '~~/test/i18n'
@@ -138,9 +137,9 @@ describe('bylineTriggerLabel', () => {
  * holding up.
  */
 describe('the read-page byline and the editor mark, under one policy', () => {
-  const space = (moderation: boolean): KbSpaceCeProp => ({
-    uuid: 'u', id: 1, name: 'Space', path: '/space', readAccess: 'all_users', moderation, agentReview: true,
-  })
+  /** The steps the page payload carries in a moderated and in a wiki space. */
+  const moderatedSteps: ReviewStep[] = ['agent', 'peer']
+  const wikiSteps: ReviewStep[] = ['agent']
   /** What presave leaves on a block one person just wrote. */
   const written = block({
     contributors: [{ uid: 3, agent: null, lastEdit: 1000 }],
@@ -149,21 +148,17 @@ describe('the read-page byline and the editor mark, under one policy', () => {
   const reader = { uid: 9, isAdmin: false }
 
   it('says a peer review is owed in a space that runs one', () => {
-    const steps = spaceReviewSteps(space(true))
-    expect(steps).toEqual(['agent', 'peer'])
-    expect(reviewMarkOf(LABELS, written, steps, reader))
+    expect(reviewMarkOf(LABELS, written, moderatedSteps, reader))
       .toEqual({ state: 'reviewable', steps: [{ step: 'peer', state: 'reviewable', refusal: null }] })
-    expect(bylineView(t, blockByline(written), steps).steps)
+    expect(bylineView(t, blockByline(written), moderatedSteps).steps)
       .toEqual([{ step: 'peer', state: 'awaiting', label: 'Awaiting review' }])
   })
 
   it('says nothing is owed in a wiki space, on both surfaces', () => {
-    const steps = spaceReviewSteps(space(false))
-    expect(steps).toEqual(['agent'])
-    expect(reviewMarkOf(LABELS, written, steps, reader)).toBeNull()
-    expect(bylineView(t, blockByline(written), steps).steps).toEqual([])
+    expect(reviewMarkOf(LABELS, written, wikiSteps, reader)).toBeNull()
+    expect(bylineView(t, blockByline(written), wikiSteps).steps).toEqual([])
     // The contributor is still named — who wrote it is not a review claim.
-    expect(bylineView(t, blockByline(written), steps).contributors).toEqual(['fago'])
+    expect(bylineView(t, blockByline(written), wikiSteps).contributors).toEqual(['fago'])
   })
 
   it('keeps a sign-off that was actually given, whatever the space enforces', () => {
@@ -171,7 +166,7 @@ describe('the read-page byline and the editor mark, under one policy', () => {
       contributors: [{ uid: 3, agent: null, lastEdit: 1000 }],
       'review:peer': { uid: 9, at: 1700000000, vid: 4 },
     })
-    for (const steps of [spaceReviewSteps(space(true)), spaceReviewSteps(space(false))]) {
+    for (const steps of [moderatedSteps, wikiSteps]) {
       expect(bylineView(t, blockByline(signed), steps).steps[0])
         .toMatchObject({ step: 'peer', state: 'signed' })
     }
@@ -184,9 +179,7 @@ describe('the read-page byline and the editor mark, under one policy', () => {
   })
 
   it('falls closed when the policy did not reach the page', () => {
-    const steps = spaceReviewSteps(undefined)
-    expect(steps).toEqual(['agent', 'peer'])
     expect(bylineView(t, blockByline(written)).steps)
-      .toEqual(bylineView(t, blockByline(written), steps).steps)
+      .toEqual(bylineView(t, blockByline(written), REVIEW_STEPS).steps)
   })
 })

@@ -18,9 +18,9 @@ import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { comarkComponents } from '~/comark/components'
 import { liftTitleBlockId, type CitationSource, type ComarkNode } from '#shared/utils/comark-tree'
 import { absoluteDateTime, referenceLabels, type CeEntityReference } from '#shared/utils/kb-meta'
-import { spaceReviewSteps, spaceSlug, type KbSpaceCeProp } from '#shared/utils/kb-spaces'
+import { spaceSlug, type KbSpaceCeProp } from '#shared/utils/kb-spaces'
 import { enforcedSteps, mayModerate } from '#shared/utils/moderation'
-import { BLOCK_ID_PREFIX, TITLE_REVIEW_KEY, type BlockByline, type ReviewStep } from '#shared/page-blocks'
+import { BLOCK_ID_PREFIX, REVIEW_STEPS, TITLE_REVIEW_KEY, type BlockByline, type ReviewStep } from '#shared/page-blocks'
 import { assignableOwnAgents, assigneeCandidates, defaultAssigneeForNextNewComment } from '~/editor/comment-assignee'
 import { chatAssignee } from '~/editor/chat-comments'
 import { readFences, readFencesKey } from '~/editor/fence-renders'
@@ -50,6 +50,8 @@ const props = defineProps<{
   tags?: CeEntityReference[]
   /** The page's space, rendered into the page response as an object. */
   space?: KbSpaceCeProp
+  /** The review steps the page enforces, as Drupal's review policy answers it. */
+  reviewSteps?: ReviewStep[]
   /** Derived from `field_kb_block_meta` by the CE-enrich splice (OKB-82). */
   blockProvenance?: Record<string, BlockByline>
   /** Each block's own citations, projected off the resolved body tree. */
@@ -374,27 +376,26 @@ const strip = useTemplateRef<HTMLElement>('strip')
 const { width: navbarWidth } = useElementSize(() => strip.value?.closest('header'))
 
 /**
- * The steps this space enforces, as the read surfaces answer it.
+ * The steps this page enforces, as the read surfaces answer it.
  *
- * The moderation status is Drupal's own answer, but it sits behind node.update
- * — a reader never has one. The space rides the page payload with the two
- * policy flags on it, so the same rule is derivable without it; the status
- * still wins where there is one.
+ * The moderation status sits behind node.update, so a reader never has one;
+ * the page payload carries the same answer. The status still wins where there
+ * is one. Fail-closed: a payload without it reports both steps.
  */
 const reviewSteps = computed<readonly ReviewStep[]>(() =>
   (env.canEdit.value && moderationStatus.value
     ? enforcedSteps(moderationStatus.value)
-    : spaceReviewSteps(props.space)))
+    : props.reviewSteps ?? REVIEW_STEPS))
 
 /**
  * The same steps for the block card, or null when this session was never told.
  *
  * Fails open, unlike `reviewSteps`: the card states what publishing waits for,
- * so it must not claim a step the space may not enforce.
+ * so it must not claim a step the page may not enforce.
  */
 const cardEnforcedSteps = computed<readonly ReviewStep[] | null>(() => {
   if (env.canEdit.value && moderationStatus.value) return enforcedSteps(moderationStatus.value)
-  return props.space?.moderation === undefined ? null : spaceReviewSteps(props.space)
+  return props.reviewSteps ?? null
 })
 
 // The page is the one page with a pane, and what belongs in it depends on

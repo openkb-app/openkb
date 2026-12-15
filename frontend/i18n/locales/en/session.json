@@ -71,7 +71,7 @@
       "moderationOn": "Publishing waits until a second pair of eyes has signed the changed blocks off.",
       "moderationOff": "Anyone on the roster publishes, whenever they are ready. Saving is a draft either way.",
       "agentReview": "Agent edits need a human sign-off",
-      "agentReviewOn": "A block an agent wrote waits for a person to sign it off before the page can be published.",
+      "agentReviewOn": "A block an agent wrote waits for a person to sign it off before the page can be published, on pages whose type requires it (every type does unless a site manager turns it off).",
       "agentReviewOff": "Agent-written blocks publish like human edits. Whatever review this space runs still applies to them.",
       "trust": "Trust",
       "trustHint": "Higher trust ranks a space's content higher in search and chat answers, lower trust ranks it lower. Nothing is hidden.",
