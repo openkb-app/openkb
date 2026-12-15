@@ -3102,6 +3102,103 @@
             }
         },
         {
+            "name": "drupal/dashboard",
+            "version": "2.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://git.drupalcode.org/project/dashboard.git",
+                "reference": "2.3.0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://ftp.drupal.org/files/projects/dashboard-2.3.0.zip",
+                "reference": "2.3.0",
+                "shasum": "1033657be28795eba473121606e7e7369999ab30"
+            },
+            "require": {
+                "drupal/core": "^11.4 || ^12"
+            },
+            "require-dev": {
+                "drupal/coffee": "*",
+                "drupal/toolbar": "^2.0"
+            },
+            "type": "drupal-module",
+            "extra": {
+                "drupal": {
+                    "version": "2.3.0",
+                    "datestamp": "1796593866",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "See contributors",
+                    "homepage": "https://www.drupal.org/node/35094/maintainers"
+                },
+                {
+                    "name": "Anonymous",
+                    "homepage": "https://www.drupal.org/user/0"
+                },
+                {
+                    "name": "chrismiller627",
+                    "homepage": "https://www.drupal.org/user/274027"
+                },
+                {
+                    "name": "ckrina",
+                    "homepage": "https://www.drupal.org/user/1206650"
+                },
+                {
+                    "name": "dmitrig01",
+                    "homepage": "https://www.drupal.org/user/47566"
+                },
+                {
+                    "name": "jtsnow",
+                    "homepage": "https://www.drupal.org/user/171614"
+                },
+                {
+                    "name": "mtift",
+                    "homepage": "https://www.drupal.org/user/751908"
+                },
+                {
+                    "name": "penyaskito",
+                    "homepage": "https://www.drupal.org/user/959536"
+                },
+                {
+                    "name": "phenaproxima",
+                    "homepage": "https://www.drupal.org/user/205645"
+                },
+                {
+                    "name": "pingers",
+                    "homepage": "https://www.drupal.org/user/56282"
+                },
+                {
+                    "name": "plopesc",
+                    "homepage": "https://www.drupal.org/user/282415"
+                },
+                {
+                    "name": "webchick",
+                    "homepage": "https://www.drupal.org/user/24967"
+                }
+            ],
+            "description": "Provides customizable dashboards.",
+            "homepage": "https://www.drupal.org/project/dashboard",
+            "keywords": [
+                "Administration tools",
+                "Drupal"
+            ],
+            "support": {
+                "source": "https://git.drupalcode.org/project/dashboard",
+                "issues": "https://www.drupal.org/project/issues/dashboard"
+            }
+        },
+        {
             "name": "drupal/document_loader",
             "version": "2.0.7",
             "source": {
@@ -4776,7 +4873,7 @@
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/openkb.git",
-                "reference": "50cb3f2341685724618f480d32781af25a6d0a60"
+                "reference": "bd3af527fa3f51a63d6e170e3665f227dba6f735"
             },
             "require": {
                 "drupal/ai": "^1.5.3",
@@ -4784,6 +4881,7 @@
                 "drupal/ai_vdb_provider_opensearch": "1.1.0-alpha2",
                 "drupal/consumers": "^1.24.0",
                 "drupal/custom_elements": "^3.5.0",
+                "drupal/dashboard": "^2.3.0",
                 "drupal/document_loader": "^2.0.7",
                 "drupal/easy_email": "^3.0.10",
                 "drupal/easy_email_theme": "^1.2.0",
