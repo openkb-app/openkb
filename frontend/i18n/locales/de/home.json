@@ -1,0 +1,22 @@
+{
+  "home": {
+    "noPages": "Noch keine Seiten.",
+    "hero": {
+      "brandOpen": "Open",
+      "brandKnowledgebase": "Knowledgebase",
+      "pageCount": "{count} Seite | {count} Seiten",
+      "spaceCount": "{count} Bereich | {count} Bereiche",
+      "tagline": "Markdown-Seiten, gemeinsam bearbeitet, lesbar für Menschen und Agenten aus demselben Speicher.",
+      "askAi": "KI fragen",
+      "search": "Suchen"
+    },
+    "recent": {
+      "title": "Zuletzt aktualisiert",
+      "inSpace": "in {space}"
+    },
+    "spaces": {
+      "title": "Bereiche",
+      "pageCount": "{count} Seite | {count} Seiten"
+    }
+  }
+}

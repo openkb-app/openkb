@@ -1,0 +1,16 @@
+{
+  "notify": {
+    "copy": {
+      "failed": "Kopieren fehlgeschlagen",
+      "copied": "{label} kopiert",
+      "insecureSelectByHand": "Kopieren braucht eine sichere (https-)Verbindung – Text markieren und von Hand kopieren.",
+      "textFailed": "Der Text konnte nicht kopiert werden. Bitte markieren und von Hand kopieren.",
+      "markdownCopied": "Als Markdown kopiert",
+      "markdownCopiedDescription": "Die Seite ist in der Zwischenablage, samt Frontmatter.",
+      "insecureUseMdLink": "Kopieren braucht eine sichere (https-)Verbindung. Stattdessen den .md-Link verwenden.",
+      "forbidden": "Keine Berechtigung, diese Seite zu lesen.",
+      "notFound": "Diese Seite ist nicht mehr verfügbar.",
+      "pageFailed": "Die Seite konnte nicht kopiert werden. Bitte erneut versuchen."
+    }
+  }
+}

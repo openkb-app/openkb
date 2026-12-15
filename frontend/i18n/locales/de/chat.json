@@ -1,0 +1,95 @@
+{
+  "chat": {
+    "title": "OpenKnowledgebase fragen",
+    "subtitle": "Antworten aus deinen Bereichen",
+    "load": {
+      "failedTitle": "Der Chat konnte nicht geladen werden",
+      "failedDescription": "Verbindung prüfen, dann die Seite neu laden.",
+      "reload": "Neu laden",
+      "close": "Schließen"
+    },
+    "header": {
+      "clearConversation": "Unterhaltung leeren",
+      "scopePill": "Suchumfang: {label}. Ändern.",
+      "options": "Optionen der Unterhaltung"
+    },
+    "composer": {
+      "placeholder": "Fragen zu allen deinen Bereichen – Antworten nennen die Seiten, aus denen sie stammen.",
+      "attach": "Anhängen",
+      "attachmentsTitle": "Anhänge",
+      "attachmentsDescription": "Datei-Uploads kommen mit beta2.",
+      "scopeTitle": "Suchumfang: {scope}",
+      "scopeLabel": "Suchumfang:"
+    },
+    "panel": {
+      "backToSideBar": "Zurück zur Seitenleiste",
+      "enlarge": "Chat vergrößern",
+      "close": "Chat schließen",
+      "loginTitle": "Zum Chatten anmelden",
+      "loginLink": "Drupal-Anmeldeseite öffnen",
+      "loginAfterLink": "und zurückkommen, um OpenKnowledgebase zu fragen.",
+      "emptyTitle": "Fragen zu allen deinen Bereichen",
+      "emptyDescription": "Antworten nennen die Seiten, aus denen sie stammen – und bleiben bei dem, was du sehen darfst.",
+      "sources": "Quellen",
+      "suggested": "Vorschläge",
+      "suggestionArchitecture": "Die Architekturübersicht zusammenfassen",
+      "suggestionThisWeek": "Was hat sich diese Woche in diesem Bereich geändert?"
+    },
+    "searched": {
+      "label": "Gesucht nach:",
+      "searching": "Suche läuft…",
+      "hits": "{count} Treffer | {count} Treffer | {count} Treffer"
+    },
+    "toolCalls": {
+      "calls": "{count} Tool-Aufruf | {count} Tool-Aufrufe",
+      "allFailed": "{calls} fehlgeschlagen",
+      "someFailed": "{calls}, {failed} fehlgeschlagen",
+      "running": "läuft",
+      "took": "{ms} ms",
+      "arguments": "Argumente",
+      "failed": "Fehlgeschlagen",
+      "result": "Ergebnis"
+    },
+    "answer": {
+      "ungroundedLabel": "Aus KI-Wissen",
+      "ungroundedExplanation": "Diese Antwort stammt aus dem allgemeinen Wissen des KI-Modells, nicht aus einer Seite deiner Wissensdatenbank.",
+      "searchedSpace": "die Seiten, die du im Bereich „{space}“ lesen darfst",
+      "searchedAll": "die Seiten, die du lesen darfst",
+      "searchedFor": "Gesucht nach „{query}“ in: {scope}.",
+      "searched": "Gesucht in: {scope}.",
+      "unavailableLabel": "Suche nicht verfügbar",
+      "nothingAnsweredLabel": "Nichts in deiner Wissensdatenbank beantwortet das",
+      "labelSentence": "{label}.",
+      "unavailableDescription": "Die Suche ist gerade nicht verfügbar, daher fehlt die Grundlage für eine Antwort.",
+      "logIn": "Anmelden",
+      "tryAgain": "Erneut versuchen",
+      "rephrase": "Anders formuliert fragen",
+      "searchYourself": "Die Seiten selbst durchsuchen",
+      "writePage": "Die Seite schreiben"
+    },
+    "announce": {
+      "grounded": "Aus {count} Quellen beantwortet. | Aus {count} Quelle beantwortet. | Aus {count} Quellen beantwortet.",
+      "foundNothing": "Beantwortet, aber keine der Seiten, die du lesen darfst, passt.",
+      "ungrounded": "Beantwortet. {explanation}",
+      "insufficientEvidence": "Nichts in den Seiten, die du lesen darfst, beantwortet das.",
+      "unavailable": "Die Suche ist nicht verfügbar, daher fehlt die Grundlage für eine Antwort."
+    },
+    "receipt": {
+      "changed": "Geändert",
+      "nothingChanged": "Nichts geändert",
+      "noChange": "Der Assistent hat nichts geändert.",
+      "pageCreated": "Seite erstellt",
+      "blocksChanged": "{count} Block geändert | {count} Blöcke geändert",
+      "blocksRemoved": "{count} Block entfernt | {count} Blöcke entfernt",
+      "fieldsChanged": "{count} Feld geändert | {count} Felder geändert",
+      "separator": ", ",
+      "announceChanged": "Geändert: {summary}.",
+      "announceNothing": "Nichts geändert."
+    },
+    "error": {
+      "transport": "Der Chat-Dienst ist nicht erreichbar. Gleich noch einmal versuchen.",
+      "auth": "Anmelden, um OpenKnowledgebase zu fragen.",
+      "request": "OpenKnowledgebase konnte die Frage so nicht annehmen. Seite neu laden und erneut fragen."
+    }
+  }
+}

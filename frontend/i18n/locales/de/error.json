@@ -1,0 +1,53 @@
+{
+  "error": {
+    "head": {
+      "inviteClosed": "Einladung nicht offen · OpenKnowledgebase",
+      "deadLink": "Link nicht mehr gültig · OpenKnowledgebase",
+      "notFound": "Seite nicht gefunden · OpenKnowledgebase",
+      "noAccess": "Kein Zugriff · OpenKnowledgebase",
+      "refused": "Anfrage abgelehnt · OpenKnowledgebase",
+      "unavailable": "Vorübergehend nicht erreichbar · OpenKnowledgebase"
+    },
+    "accessDenied": {
+      "title": "Anmelden, um fortzufahren",
+      "body": "OpenKnowledgebase braucht ein angemeldetes Konto. Anmelden, um auf die Wissensdatenbank zuzugreifen.",
+      "signIn": "Anmelden"
+    },
+    "state": {
+      "loginRefused": {
+        "title": "Dieser Link ist nicht mehr gültig",
+        "description": "Ein Anmeldelink gilt einmal und nur für begrenzte Zeit, und der Link einer Einladung endet, wenn die Einladung zurückgezogen wird. Einen neuen Anmeldelink anfordern oder bei der einladenden Person um eine neue Einladung bitten."
+      },
+      "inviteGone": {
+        "title": "Dieser Link ist nicht mehr gültig",
+        "description": "Die Einladung wurde zurückgezogen oder ist abgelaufen. Um beizutreten, die einladende Person um eine neue Einladung bitten."
+      },
+      "inviteClosed": {
+        "title": "Diese Einladung ist für dieses Konto nicht offen",
+        "description": "Die Einladung wurde bereits angenommen oder an jemand anderen gesendet."
+      },
+      "notFound": {
+        "title": "Diese Seite gibt es nicht",
+        "description": "Die gesuchte Seite wurde verschoben, umbenannt oder hat nie existiert. Sie kann auch auf einen anderen Bereich beschränkt sein."
+      },
+      "forbidden": {
+        "title": "Kein Zugriff",
+        "signedIn": "Dein Konto hat keinen Zugriff auf diese Seite.",
+        "anonymous": "Diese Seite braucht ein angemeldetes Konto mit Zugriff darauf. Anmelden und erneut versuchen."
+      },
+      "refused": {
+        "title": "Diese Anfrage kann nicht ausgeführt werden",
+        "description": "Etwas an der Anfrage ist hier nicht erlaubt. Anpassen und erneut versuchen."
+      },
+      "unavailable": {
+        "title": "OpenKnowledgebase ist vorübergehend nicht erreichbar",
+        "description": "Die Wissensdatenbank war gerade nicht erreichbar. Das liegt nicht an dir – bitte gleich noch einmal versuchen."
+      },
+      "retry": "Erneut versuchen",
+      "signIn": "Anmelden",
+      "newSignInLink": "Neuen Anmeldelink anfordern",
+      "home": "Zurück zur Wissensdatenbank",
+      "searchInstead": "Stattdessen suchen"
+    }
+  }
+}

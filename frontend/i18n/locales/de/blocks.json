@@ -1,0 +1,20 @@
+{
+  "blocks": {
+    "menu": {
+      "turnInto": "Umwandeln in",
+      "cut": "Ausschneiden",
+      "copy": "Kopieren",
+      "pasteBelow": "Darunter einfügen",
+      "duplicate": "Duplizieren",
+      "insertBelow": "Darunter einfügen…",
+      "cite": "Quelle angeben",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "comment": "Kommentieren",
+      "comments": "Kommentare ({count})",
+      "delete": "Löschen",
+      "noBlock": "Kein Block ausgewählt",
+      "noBlockDescription": "Den Cursor in einen Block setzen, um damit zu arbeiten."
+    }
+  }
+}

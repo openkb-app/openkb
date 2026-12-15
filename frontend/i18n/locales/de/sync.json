@@ -1,0 +1,22 @@
+{
+  "sync": {
+    "confirmLeave": "Deine letzten Änderungen sind noch nicht beim Server angekommen. Seite verlassen und sie verlieren?",
+    "externalChange": "Externe Änderung",
+    "chip": {
+      "notSignedIn": "Nicht angemeldet",
+      "noEditAccess": "Keine Bearbeitungsrechte",
+      "offline": "Offline",
+      "connecting": "Wird verbunden…",
+      "saving": "Wird gespeichert…",
+      "unsaved": "Ungespeicherte Änderungen",
+      "saveFailed": "Speichern fehlgeschlagen",
+      "synced": "Synchronisiert",
+      "syncedAgo": "Synchronisiert · {ago}"
+    },
+    "revision": {
+      "live": "Live",
+      "workingCopy": "Arbeitskopie",
+      "historyScope": "Die neuesten {shown} von {total} Versionen."
+    }
+  }
+}

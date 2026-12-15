@@ -1,0 +1,19 @@
+{
+  "view": {
+    "space": {
+      "settings": "Einstellungen",
+      "members": "Mitglieder",
+      "exportTooltip": "Alle Seiten als Markdown-Paket herunterladen (OKF, ZIP): ein offenes Format für andere Werkzeuge und KI-Agenten.",
+      "export": "Bereich exportieren",
+      "searchPlaceholder": "{space} durchsuchen…",
+      "searchLabel": "{space} durchsuchen",
+      "search": "Suchen",
+      "ask": "OpenKnowledgebase fragen",
+      "noPages": "Noch keine Seiten."
+    },
+    "spaceMembers": {
+      "crumb": "Mitglieder",
+      "title": "Mitglieder von {space}"
+    }
+  }
+}

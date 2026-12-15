@@ -1,0 +1,92 @@
+{
+  "review": {
+    "drawer": {
+      "title": "Prüfung",
+      "description": "Wo diese Seite steht und was dazu gesagt wurde"
+    },
+    "panel": {
+      "rowState": {
+        "reviewable": "Freizugeben",
+        "awaitingOthers": "Freigabe durch andere Person",
+        "unattributed": "Braucht Freigabe – ohne erfasste Autorschaft"
+      },
+      "emptyBlock": "Leerer Block",
+      "moved": "{label} – verschoben",
+      "removed": "{label} – entfernt",
+      "unidentified": "Ein Block hat keine ID und kann nicht geprüft werden, daher kann die Seite nicht veröffentlicht werden. Block bearbeiten, dann erhält er eine. | {count} Blöcke haben keine ID und können nicht geprüft werden, daher kann die Seite nicht veröffentlicht werden. Blöcke bearbeiten, dann erhalten sie eine.",
+      "summary": "Eine Änderung wartet auf Prüfung. Die Seite wird veröffentlicht, sobald alle freigegeben sind. | {count} Änderungen warten auf Prüfung. Die Seite wird veröffentlicht, sobald alle freigegeben sind.",
+      "reviewable": "Davon freizugeben: keine. | Davon freizugeben: {count}. | Davon freizugeben: {count}.",
+      "approveRemaining": "Restliche {count} freigeben",
+      "approveAll": "Alle {count} freigeben",
+      "confirmTitle": "{changes} wirklich freigeben?",
+      "waitingOnOthers": "{changes} braucht noch die Freigabe einer anderen Person. | {changes} brauchen noch die Freigabe einer anderen Person.",
+      "confirm": "{changes} freigeben",
+      "empty": "Nichts wartet auf Prüfung.",
+      "warningTitle": "Du bestätigst, dass du jede davon geprüft hast.",
+      "warningDescription": "Der Seitenverlauf speichert diese Freigabe unter deinem Namen."
+    },
+    "pill": {
+      "pendingAgent": "Agent-Prüfung ausstehend",
+      "pendingPeer": "Vier-Augen-Prüfung offen",
+      "waitingPeer": "Wartet auf Vier-Augen-Prüfung",
+      "unattributed": "Prüfung ausstehend, ohne erfasste Autorschaft",
+      "reviewed": "Geprüft",
+      "reviewedBy": "Geprüft von {name}"
+    },
+    "approve": {
+      "agent": "Agent-Änderung freigeben",
+      "peer": "Als geprüft markieren"
+    },
+    "refusal": {
+      "thisBlock": "Dieser Block",
+      "alreadyApproved": "{subject} wartet auf eine weitere Person: Dieses Konto hat bereits freigegeben.",
+      "fourEyes": "{subject} braucht ein zweites Paar Augen: Das freigebende Konto hat als einziges beigetragen."
+    },
+    "item": {
+      "pageTitle": "Der Seitentitel",
+      "block": "Block {id}",
+      "field": "Das Feld {key}"
+    },
+    "blockLabel": {
+      "imageAlt": "Bild: {alt}",
+      "file": "Datei",
+      "fileDescription": "Datei: {description}",
+      "embed": "Einbettung",
+      "embedTitle": "Einbettung: {title}"
+    },
+    "stepHeading": {
+      "peer": "Wartet auf ein zweites Paar Augen",
+      "agent": "Wartet darauf, dass ein Mensch liest, was der Agent geschrieben hat"
+    },
+    "fileChanges": {
+      "added": "hinzugefügt: {files}",
+      "removed": "entfernt: {files}",
+      "renamed": "umbenannt: {files}",
+      "hidden": "ausgeblendet: {files}",
+      "shown": "eingeblendet: {files}",
+      "fileName": "„{name}“",
+      "renamedFile": "{from} → {to}",
+      "more": "{files} und {count} weitere"
+    },
+    "toggle": {
+      "label": "Prüfung",
+      "withParts": "Prüfung – {parts}",
+      "unidentified": "{count} Block ohne ID | {count} Blöcke ohne ID",
+      "yours": "{count} freizugeben",
+      "noneYours": "keine davon freizugeben",
+      "awaiting": "{count} ausstehend, {yours}",
+      "comments": "{count} Kommentar | {count} Kommentare",
+      "assignedToYou": "{comments} dir zugewiesen",
+      "assignedToAgents": "{comments} deinen Agenten zugewiesen",
+      "assignedToBoth": "{comments} dir zugewiesen, {agents} deinen Agenten"
+    },
+    "changes": "{count} Änderung | {count} Änderungen",
+    "bulk": {
+      "approved": "{changes} freigegeben.",
+      "stillWaiting": "{changes} braucht noch die Freigabe einer anderen Person. | {changes} brauchen noch die Freigabe einer anderen Person.",
+      "reasonCount": "{reason} ({count}×)",
+      "refusedTitle": "{approved} freigegeben, {refused} abgelehnt",
+      "signOffRefused": "Freigabe abgelehnt"
+    }
+  }
+}

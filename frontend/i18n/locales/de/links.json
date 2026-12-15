@@ -1,0 +1,13 @@
+{
+  "links": {
+    "open": {
+      "hint": "{modifier}+Klick zum Öffnen"
+    },
+    "citation": {
+      "label": "Quellenangabe {n}",
+      "source": "Quelle {n}",
+      "sourceTitled": "Quelle {n}: {title}",
+      "withNote": "{source} – {note}"
+    }
+  }
+}

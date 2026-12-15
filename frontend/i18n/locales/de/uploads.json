@@ -1,0 +1,12 @@
+{
+  "uploads": {
+    "lightbox": {
+      "label": "Bildansicht",
+      "close": "Schließen",
+      "zoom": "Zoomen",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "loadFailed": "Das Bild kann nicht geladen werden"
+    }
+  }
+}

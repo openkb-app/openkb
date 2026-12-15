@@ -1,0 +1,60 @@
+{
+  "toolbar": {
+    "slash": {
+      "groupText": "Text",
+      "heading2Description": "Abschnittsüberschrift",
+      "heading3Description": "Unterabschnitt",
+      "bulletListDescription": "Liste ohne Nummern",
+      "orderedListDescription": "Liste mit Nummern",
+      "taskListDescription": "Checkliste mit Kästchen",
+      "tableDescription": "3×3-Tabelle mit Kopfzeile",
+      "codeBlockDescription": "Codeblock mit Sprachangabe",
+      "horizontalRuleDescription": "Trennlinie",
+      "imageDescription": "Bild hochladen oder ein vorhandenes wählen",
+      "file": "Datei",
+      "fileDescription": "Datei hochladen oder eine vorhandene wählen",
+      "docLink": "Auf eine Seite verlinken",
+      "docLinkDescription": "Auf eine andere Seite oder einen ihrer Blöcke verlinken",
+      "cite": "Quelle angeben",
+      "citeDescription": "Die Seite oder den Block angeben, aus dem dieser Text stammt",
+      "groupComark": "Comark",
+      "groupEmbed": "Einbettung",
+      "htmlEmbedDescription": "Eine HTML-Datei in der Seite zeigen, abgeschirmt",
+      "pdfEmbedDescription": "Ein PDF in der Seite zeigen"
+    },
+    "insertBlock": "Block einfügen",
+    "table": {
+      "insert": "Tabelle einfügen",
+      "delete": "Tabelle löschen",
+      "addRowBefore": "Zeile darüber einfügen",
+      "addRowAfter": "Zeile darunter einfügen",
+      "deleteRow": "Zeile löschen",
+      "addColumnBefore": "Spalte links einfügen",
+      "addColumnAfter": "Spalte rechts einfügen",
+      "deleteColumn": "Spalte löschen"
+    },
+    "undo": "Rückgängig",
+    "insertImage": "Bild einfügen",
+    "insertFile": "Datei einfügen",
+    "moreFormatting": "Weitere Formatierung",
+    "imageSize": {
+      "menu": "Größe",
+      "original": "Originalgröße",
+      "small": "Klein (25 %)",
+      "medium": "Mittel (50 %)",
+      "large": "Groß (75 %)",
+      "full": "Volle Breite"
+    },
+    "redo": "Wiederholen",
+    "markReviewed": "Diesen Block als geprüft markieren",
+    "commentOnBlock": "Diesen Block kommentieren",
+    "comment": "Kommentieren",
+    "commentOnSelection": "Auswahl kommentieren",
+    "link": "Link",
+    "linkToPage": "Auf Seite verlinken",
+    "linkToPageTooltip": "Auf eine Seite verlinken",
+    "download": "Herunterladen",
+    "replace": "Ersetzen",
+    "delete": "Löschen"
+  }
+}

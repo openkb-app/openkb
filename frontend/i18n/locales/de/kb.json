@@ -1,0 +1,35 @@
+{
+  "kb": {
+    "outline": {
+      "expand": "{title} aufklappen",
+      "collapse": "{title} zuklappen"
+    },
+    "breadcrumbs": {
+      "label": "Pfadnavigation",
+      "spaces": "Bereiche",
+      "showHidden": "{count} ausgeblendete Ebenen zeigen"
+    },
+    "searchFilter": {
+      "chipLabel": "{label}: {value}"
+    },
+    "newPage": {
+      "button": "Neue Seite",
+      "title": "Neue Seite",
+      "description": "Ein neuer Entwurf in einem deiner Bereiche.",
+      "descriptionIn": "Ein neuer Entwurf in {space}.",
+      "titleLabel": "Titel",
+      "titlePlaceholder": "Worum geht es auf dieser Seite?",
+      "titleInvalid": "Dieser Titel kann nicht verwendet werden.",
+      "type": "Typ",
+      "space": "Bereich",
+      "spaceHelp": "Seiten gehören zu dem Bereich, in dem sie erstellt werden. Verschieben ist später über das Seitenmenü möglich.",
+      "asChild": "Unterseite der aktuellen Seite",
+      "spacesLoadFailed": "Die Liste der Bereiche konnte nicht geladen werden.",
+      "submit": "Seite erstellen",
+      "errorSession": "Deine Sitzung ist abgelaufen – erneut anmelden, um Seiten zu erstellen.",
+      "errorForbidden": "Keine Berechtigung, in diesem Bereich Seiten zu erstellen.",
+      "errorUnavailable": "OpenKnowledgebase ist vorübergehend nicht erreichbar – die Seite wurde nicht erstellt.",
+      "errorFailed": "Die Seite konnte nicht erstellt werden. Bitte erneut versuchen."
+    }
+  }
+}

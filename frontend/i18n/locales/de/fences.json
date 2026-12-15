@@ -1,0 +1,18 @@
+{
+  "fences": {
+    "code": {
+      "copy": "Code kopieren",
+      "copied": "Code kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen – Code markieren und von Hand kopieren",
+      "plainText": "Nur Text",
+      "language": "Programmiersprache"
+    },
+    "frame": {
+      "notDrawn": "Darstellung fehlgeschlagen: {what}. {error}",
+      "block": "Block",
+      "hint": "{language} im Quelltext schreiben – hier erscheint dann: {what}.",
+      "showSource": "Quelltext zeigen",
+      "hideSource": "Quelltext ausblenden"
+    }
+  }
+}

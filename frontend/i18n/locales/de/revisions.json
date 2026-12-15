@@ -1,0 +1,16 @@
+{
+  "revisions": {
+    "notice": {
+      "versionOf": "Version vom {when}"
+    },
+    "row": {
+      "authorGone": "Autorschaft nicht mehr erfasst",
+      "view": "Ansehen",
+      "versionOf": "Version vom {when}"
+    },
+    "history": {
+      "title": "Versionsverlauf",
+      "back": "Zurück zur Seite"
+    }
+  }
+}

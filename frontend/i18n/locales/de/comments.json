@@ -1,0 +1,70 @@
+{
+  "comments": {
+    "margin": {
+      "openOne": "Unterhaltung zu diesem Block öffnen",
+      "openMany": "Die {count} Unterhaltungen zu diesem Block öffnen",
+      "start": "Unterhaltung zu diesem Block beginnen"
+    },
+    "assignee": {
+      "chipAction": "{name} zugewiesen – ändern",
+      "chipTitle": "{name} zugewiesen"
+    },
+    "assigneePicker": {
+      "present": "Gerade auf der Seite",
+      "offline": "Offline",
+      "here": "Auf der Seite",
+      "space": "Bearbeitende des Bereichs",
+      "agents": "Agenten hier",
+      "myAgents": "Meine Agenten",
+      "unassign": "Zuweisung aufheben",
+      "nobody": "Niemand",
+      "listLabel": "Personen und Agenten zum Zuweisen",
+      "search": "Personen und Agenten suchen…",
+      "empty": "Hier gibt es niemanden zum Zuweisen."
+    },
+    "threads": {
+      "empty": {
+        "mine": "Dir ist nichts zugewiesen.",
+        "agents": "Deinen Agenten ist nichts zugewiesen.",
+        "all": "Keine offenen Kommentare."
+      },
+      "filter": {
+        "mine": "Mir zugewiesen",
+        "agents": "Meinen Agenten zugewiesen",
+        "all": "Alle",
+        "label": "Kommentare filtern"
+      },
+      "heading": "Kommentare",
+      "nobody": "Niemand",
+      "someone": "Jemand",
+      "emptyBlock": "Leerer Block",
+      "myAgent": "Deinem Agenten {agent} zugewiesen",
+      "assignedBy": "{who} hat dies {assignee} zugewiesen",
+      "unassignedBy": "{who} hat die Zuweisung aufgehoben",
+      "draft": {
+        "on": "Zu „{quote}“",
+        "placeholder": "Notiz für die anderen Bearbeitenden – {'@'}, um jemanden zu erwähnen…",
+        "label": "Kommentar",
+        "post": "Kommentieren"
+      },
+      "assignee": "Zugewiesen: {name}",
+      "thread": {
+        "jump": "Zum kommentierten Block: {subject}",
+        "assign": "Diesen Kommentar jemandem zuweisen",
+        "resolve": "Diesen Kommentar erledigen",
+        "working": "{name} arbeitet daran",
+        "assignedToYou": "Dir zugewiesen",
+        "markDone": "Als erledigt markieren"
+      },
+      "reply": {
+        "placeholder": "Antworten – {'@'}, um die Unterhaltung weiterzugeben…",
+        "label": "Auf den Kommentar zu {subject} antworten",
+        "post": "Antworten"
+      },
+      "resolved": {
+        "toggle": "Erledigt ({count})",
+        "reopen": "Wieder öffnen"
+      }
+    }
+  }
+}

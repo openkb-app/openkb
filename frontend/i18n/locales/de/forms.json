@@ -1,0 +1,53 @@
+{
+  "forms": {
+    "login": {
+      "backToLogin": "Zurück zur Anmeldung",
+      "forgotPassword": "Passwort vergessen?"
+    },
+    "consent": {
+      "pageTitle": "{client} autorisieren",
+      "refused": "{client} kann hier nicht verbunden werden",
+      "allow": "{client} erlauben, OpenKnowledgebase zu nutzen",
+      "scopesHeading": "Erlaubte Zugriffe",
+      "noScopes": "Gar nichts – die Anfrage nennt keinen Zugriff.",
+      "callback": "In beiden Fällen geht es zurück zu {callback}."
+    },
+    "agents": {
+      "account": "Konto",
+      "you": "du",
+      "intro": "Ein hier verbundener Agent handelt als {account} – alles, was er schreibt, wird unter deinem Namen erfasst und wartet darauf, dass ein Mensch es veröffentlicht.",
+      "createdHeading": "Secret jetzt kopieren – es wird nur einmal angezeigt",
+      "createdBody": "{label} ist eingerichtet. Gespeichert wird nur der Hash, keine spätere Seite kann das Secret noch einmal zeigen.",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Secret",
+      "copyClientId": "Client-ID kopieren",
+      "copyClientSecret": "Client-Secret kopieren",
+      "exchange": "Beide bei {tokenUrl} ({grant}) gegen ein kurzlebiges Token tauschen und es als {header} an {mcpUrl} senden.",
+      "grant": "Client-Credentials-Grant",
+      "connectHeading": "Agent verbinden (MCP)",
+      "connectBody": "Einen MCP-Client auf diese URL richten. Der Client registriert sich selbst, du bestätigst ihn einmal im Browser, und er erscheint in der Tabelle unten – dort lässt er sich jederzeit widerrufen.",
+      "copyMcpUrl": "MCP-URL {url} kopieren",
+      "mcpUrl": "MCP-URL",
+      "claudeAi": "Claude.ai",
+      "claudeAiBody": "Einen benutzerdefinierten Connector hinzufügen und die URL oben einfügen. Das ist die ganze Einrichtung.",
+      "claudeCode": "Claude Code",
+      "copyClaudeCode": "Claude-Code-Befehl kopieren",
+      "command": "Befehl",
+      "headlessHint": "Kein Browser und kein Mensch dabei – ein Agent ohne Oberfläche, ein Cronjob, ein Skript? So ein Client kann sich nicht anmelden, also stattdessen ein Token für ihn einrichten.",
+      "provisionHeading": "Token einrichten",
+      "provisionBody": "Für einen Agenten, der keinen Browser öffnen kann. Client-ID und Secret werden einmal angezeigt, genau hier, sobald du es erstellst.",
+      "clientsHeading": "Deine Clients",
+      "clientsCaption": "Die Clients, die als {account} handeln dürfen, widerrufene eingeschlossen.",
+      "colClient": "Client",
+      "colStatus": "Status",
+      "colConnected": "Verbunden",
+      "colLastUsed": "Zuletzt verwendet",
+      "colAction": "Aktion",
+      "revoked": "Widerrufen",
+      "active": "Aktiv",
+      "revokeClient": "{label} widerrufen",
+      "revoke": "Widerrufen",
+      "empty": "Noch keine Clients. Oben einen verbinden oder ein Token einrichten."
+    }
+  }
+}

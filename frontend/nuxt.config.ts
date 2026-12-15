@@ -29,6 +29,7 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
     locales: [
       { code: 'en', language: 'en', name: 'English', files: localeMessageFiles('en') },
+      { code: 'de', language: 'de', name: 'Deutsch', files: localeMessageFiles('de') },
     ],
     // Messages ship as hashed static files, compressed like every public asset.
     experimental: { prerenderMessages: true },

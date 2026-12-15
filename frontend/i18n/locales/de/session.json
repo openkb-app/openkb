@@ -1,0 +1,88 @@
+{
+  "session": {
+    "save": {
+      "savedTitle": "Als Entwurf gespeichert",
+      "savedDescription": "„{title}“ ist im Verlauf der Seite; „Veröffentlichen“ macht es auf der Seite sichtbar."
+    },
+    "load": {
+      "failed": "Die Seite konnte nicht geladen werden. Neu laden, um es erneut zu versuchen."
+    },
+    "blockMenu": {
+      "copied": "Block kopiert",
+      "cut": "Block ausgeschnitten",
+      "nothingToPaste": "Nichts zum Einfügen",
+      "offClipboard": "Für „Darunter einfügen“ aufbewahrt – diese Seite erreicht die Zwischenablage des Systems nicht."
+    },
+    "review": {
+      "signOffNotSent": "Freigabe nicht gesendet",
+      "signOffNotSentDescription": "Die Freigabe läuft über die Live-Sitzung, die gerade nicht verbunden ist."
+    },
+    "comments": {
+      "notSignedIn": "Nicht angemeldet",
+      "notSignedInDescription": "Kommentare werden deinem Konto zugeordnet.",
+      "nothingToCommentOn": "Hier gibt es nichts zu kommentieren",
+      "nothingToCommentOnDescription": "Listen, Tabellen und Zitate haben noch keine Block-ID – den Cursor in einen Absatz oder eine Überschrift setzen."
+    },
+    "moderation": {
+      "tryAgain": "Bitte erneut versuchen.",
+      "onHold": "Veröffentlichen ist angehalten",
+      "waitingForReview": "Eine Änderung wartet noch auf Prüfung | {count} Änderungen warten noch auf Prüfung",
+      "waitingForReviewDescription": "Die Seite wird veröffentlicht, sobald jede Änderung freigegeben ist.",
+      "publishFailed": "Veröffentlichen fehlgeschlagen",
+      "revertFailed": "Verwerfen fehlgeschlagen",
+      "published": "Veröffentlicht",
+      "publishedDescription": "Die veröffentlichte Seite zeigt jetzt diese Änderungen.",
+      "reverted": "Auf veröffentlichte Version zurückgesetzt",
+      "revertedDescription": "Der Entwurf wurde verworfen; frühere Versionen bleiben im Verlauf."
+    },
+    "edit": {
+      "unavailable": "Bearbeiten nicht möglich",
+      "unavailableDescription": "Die Bearbeitungssitzung konnte nicht gestartet werden. Bitte erneut versuchen.",
+      "deletedRemotely": "Seite gelöscht",
+      "deletedRemotelyDescription": "Jemand hat diese Seite gelöscht, während du sie bearbeitet hast. Deine ungespeicherten Änderungen wurden nicht behalten."
+    },
+    "outline": {
+      "notMoved": "Seite nicht verschoben",
+      "notMovedDescription": "Die Änderung konnte nicht gespeichert werden. Der Seitenbaum wurde zurückgesetzt."
+    },
+    "byline": {
+      "awaitingPeer": "Prüfung ausstehend",
+      "awaitingAgent": "Agent-Änderung wartet auf einen Menschen",
+      "reviewedBy": "Geprüft von {name} am {date}",
+      "contributorSeparator": ", ",
+      "reviewTriggerBy": "Prüfung und Autorschaft des Blocks von {who}",
+      "reviewTrigger": "Prüfung und Autorschaft dieses Blocks",
+      "aboutTriggerBy": "Über diesen Block – bearbeitet von {who}",
+      "aboutTrigger": "Über diesen Block"
+    },
+    "card": {
+      "peerReview": "Vier-Augen-Prüfung",
+      "agentReview": "Agent-Prüfung",
+      "awaiting": "Freigabe ausstehend – das Veröffentlichen wartet darauf",
+      "signedOff": "Freigegeben",
+      "signedOffBy": "Freigegeben von {name} am {date}"
+    },
+    "spacePolicy": {
+      "membersOnly": "Nur Mitglieder",
+      "membersOnlyHint": "Nur wer auf der Mitgliederliste steht (Verwaltung, Mitglieder, Lesende), kann diesen Bereich finden und lesen.",
+      "allUsers": "Alle Konten",
+      "allUsersHint": "Alle Angemeldeten können diesen Bereich lesen. Schreiben dürfen weiterhin Verwaltung und Mitglieder.",
+      "moderation": "Prüfung vor dem Veröffentlichen",
+      "moderationOn": "Veröffentlicht wird erst, wenn ein zweites Paar Augen die geänderten Blöcke freigegeben hat.",
+      "moderationOff": "Alle auf der Mitgliederliste veröffentlichen, sobald sie so weit sind. Speichern ergibt in jedem Fall einen Entwurf.",
+      "agentReview": "Agent-Änderungen brauchen eine menschliche Freigabe",
+      "agentReviewOn": "Ein von einem Agenten geschriebener Block wartet auf die Freigabe durch eine Person, bevor die Seite veröffentlicht werden kann.",
+      "agentReviewOff": "Von Agenten geschriebene Blöcke werden wie menschliche Änderungen veröffentlicht. Die Prüfung, die dieser Bereich vorsieht, gilt trotzdem für sie.",
+      "trust": "Vertrauen",
+      "trustHint": "Höheres Vertrauen stuft die Inhalte eines Bereichs in Suche und Chat-Antworten höher ein, niedrigeres tiefer. Ausgeblendet wird nichts.",
+      "trustHintReadOnly": "Höheres Vertrauen stuft die Inhalte eines Bereichs in Suche und Chat-Antworten höher ein, niedrigeres tiefer. Ausgeblendet wird nichts. Ändern kann es nur die Website-Verwaltung.",
+      "trustLevel": {
+        "highest": "Sehr hoch",
+        "high": "Hoch",
+        "normal": "Normal",
+        "low": "Niedrig",
+        "lowest": "Sehr niedrig"
+      }
+    }
+  }
+}

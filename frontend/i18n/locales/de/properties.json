@@ -1,0 +1,8 @@
+{
+  "properties": {
+    "select": {
+      "default": "Standard",
+      "defaultResolved": "Standard ({value})"
+    }
+  }
+}

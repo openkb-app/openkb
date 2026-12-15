@@ -1,0 +1,44 @@
+{
+  "chrome": {
+    "skipToContent": "Zum Inhalt springen",
+    "chatLauncher": {
+      "ask": "OpenKnowledgebase fragen"
+    },
+    "logo": {
+      "open": "Open",
+      "knowledgebase": "Knowledgebase"
+    },
+    "sidePane": {
+      "hide": "Seitenleiste ausblenden",
+      "show": "Seitenleiste einblenden",
+      "resize": "Größe der Seitenleiste ändern",
+      "widthPercent": "{width} Prozent",
+      "collapseChat": "Chat einklappen",
+      "aiAssistant": "KI-Assistent",
+      "label": {
+        "outline": "Auf dieser Seite",
+        "chat": "OpenKnowledgebase fragen",
+        "comments": "Prüfung",
+        "answer": "KI-Antwort"
+      }
+    },
+    "sidebar": {
+      "homeLink": "OpenKnowledgebase – Startseite",
+      "spaceHome": "{space} – Startseite des Bereichs",
+      "allSpaces": "Alle Bereiche",
+      "pagesNav": "Seiten der Wissensdatenbank",
+      "noPages": "Noch keine Seiten.",
+      "railNav": "Wissensdatenbank"
+    },
+    "userMenu": {
+      "editProfile": "Profil bearbeiten",
+      "adminBackend": "Administration",
+      "shortcuts": "Tastenkürzel",
+      "account": "Konto",
+      "accountOf": "Konto: {name}",
+      "signIn": "Anmelden",
+      "logoutUnsaved": "Diese Seite hat noch ungespeicherte Änderungen. Beim Abmelden bleiben sie ungespeichert. Abmelden?",
+      "logoutUnsynced": "Dieser Browser hat Änderungen an {count} Seite, die nie beim Server angekommen sind. Beim Abmelden werden sie gelöscht. Abmelden? | Dieser Browser hat Änderungen an {count} Seiten, die nie beim Server angekommen sind. Beim Abmelden werden sie gelöscht. Abmelden?"
+    }
+  }
+}

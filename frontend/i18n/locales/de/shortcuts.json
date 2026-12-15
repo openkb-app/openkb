@@ -1,0 +1,45 @@
+{
+  "shortcuts": {
+    "app": {
+      "search": "Zur Suche, mit der Einfügemarke im Suchfeld",
+      "chat": "Chat „OpenKnowledgebase fragen“ öffnen oder schließen"
+    },
+    "editor": {
+      "undo": "Die eigene letzte Änderung rückgängig machen – nie die von anderen Bearbeitenden",
+      "underline": "Unterstreichen",
+      "heading": "Überschrift – die Ziffer ist die Ebene, 1 bis 6. Die H1 einer Seite ist ihr Titelfeld, daher beginnt der Text bei 2",
+      "paragraph": "Zurück zu einem normalen Absatz",
+      "listIndent": "In einer Liste: Eintrag unter den darüber einrücken",
+      "listOutdent": "In einer Liste: Eintrag eine Ebene ausrücken",
+      "cutBlock": "Den über die ⠿-Leiste ausgewählten Block ausschneiden",
+      "copyBlock": "Diesen Block kopieren, als Markdown mit seiner ID",
+      "paste": "Zwischenablage an der Einfügemarke einfügen. Um kopierte Blöcke als eigene Blöcke einzufügen, „Darunter einfügen“ im ⠿-Menü verwenden",
+      "linkBubble": "Auf einem Link, Seitenlink oder einer Quellenangabe: zeigen, wohin er führt, mit Öffnen, Ändern und Entfernen. Auf markierten Wörtern: mit einer Adresse verlinken",
+      "openLink": "Link, Seitenlink oder Quellenangabe in einem neuen Tab öffnen. Ein Mittelklick tut dasselbe",
+      "tabForward": "In die Link-Blase wechseln, solange sie angezeigt wird. Im Titel oder Feld eines Blocks, etwa dem Status einer Entscheidung: zum nächsten Feld, nach dem letzten zum Text des Blocks",
+      "tabBack": "Im Feld eines Blocks: zum vorherigen Feld. Im Text eines Blocks: zu seinem letzten Feld",
+      "enterField": "Im Titel oder Feld eines Blocks: zum Text des Blocks. In einer leeren letzten Zeile eines Hinweises, einer Infobox oder einer Entscheidung: sie verlassen, in eine neue Zeile darunter",
+      "arrowUpTitle": "In der ersten Zeile des Texts eines Blocks: hoch zu seinem Titel",
+      "backspaceFields": "Am Anfang des Texts eines Blocks mit Feldern: nichts, der Block bleibt",
+      "escape": "Eine Auswahl verlassen und das Getippte als Text behalten. In der Link-Blase: zurück zum Text. Im Feld eines Blocks: zum Text des Blocks",
+      "lineBreak": "Zeilenumbruch innerhalb des Blocks"
+    },
+    "triggers": {
+      "blockMenu": "Das Blockmenü: jeder Block, den dieser Editor einfügt – Überschriften, Listen, eine Tabelle, Code, eine Trennlinie, ein Bild, ein Hinweis, eine Infobox, ein ausklappbarer Abschnitt, eine Entscheidung – dazu ein Link auf eine Seite und eine Quellenangabe",
+      "pageLink": "Auf eine andere Seite verlinken. Beim Tippen eines Titels werden Seiten vorgeschlagen; ein # dazu schlägt die Blöcke dieser Seite vor",
+      "citation": "Die Quelle dieses Texts angeben: eine Seite, einer ihrer Blöcke oder eine eingefügte https://-Adresse",
+      "mention": "Eine Person erwähnen",
+      "emoji": "Ein Emoji einfügen: ein Doppelpunkt und der Anfang seines Namens, z. B. :chec für ✅, oder sein ganzer Name, z. B. :x: für ❌; Kurznamen wie :warn, :done, :info, :tip gehen auch"
+    },
+    "markdown": {
+      "heading": "Überschrift. Bis zu sechs Rauten für Ebene 6",
+      "bulletList": "Aufzählung – ein Stern oder Plus tut dasselbe",
+      "orderedList": "Nummerierte Liste, beginnend bei der getippten Zahl",
+      "taskList": "Aufgabe; ein x zwischen den Klammern hakt sie ab",
+      "codeBlock": "Codeblock in der Sprache, die nach den Backticks steht. Drei Tilden öffnen ebenfalls einen",
+      "decision": "Entscheidung: angenommen, mit heutigem Datum, du als verantwortliche Person, die Einfügemarke im Titel. Im Feld der verantwortlichen Person: Namen tippen, dann wählen Pfeiltasten und Enter; Rücktaste entfernt den letzten",
+      "bold": "Fett – zwei Unterstriche tun dasselbe",
+      "italic": "Kursiv – ein Unterstrich tut dasselbe"
+    }
+  }
+}

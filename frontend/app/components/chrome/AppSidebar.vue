@@ -121,8 +121,10 @@ watch(collapsed, endVisit)
 </script>
 
 <template>
-  <!-- w-64 paints 256px; -me-48 keeps the row's 64px, so the page does not
-       reflow. -->
+  <!-- - min-w-66: the expanded sidebar keeps the create buttons on one row
+         in every UI language ("Neuer Bereich" + "Neue Seite" need 261px).
+       - w-64 paints 256px; -me-48 keeps the row's 64px, so the page does not
+         reflow. -->
   <UDashboardSidebar
     id="default"
     v-model:collapsed="collapsed"
@@ -134,6 +136,7 @@ watch(collapsed, endVisit)
     :max-size="26"
     :ui="{ root: [
       'bg-elevated/40 transition-[width,margin] duration-200 motion-reduce:transition-none',
+      collapsed ? '' : 'min-w-66',
       railOpen ? 'w-64 -me-48 z-40 bg-elevated shadow-lg' : '',
     ] }"
     @pointermove="onPointerMove"
@@ -217,7 +220,7 @@ watch(collapsed, endVisit)
              is, which would take the dialog with it. The page CTA inherits the
              space in context, and asks for one where there is none. Both
              buttons take the width of their label, so neither grows into the
-             sidebar; they wrap onto two rows where that does not fit. -->
+             sidebar; the sidebar's min width keeps them on one row. -->
         <div class="flex flex-wrap gap-1.5">
           <NewSpaceButton v-if="canCreateSpace" color="neutral" />
           <NewPageButton v-if="canCreatePage" :space="activeSlug" />

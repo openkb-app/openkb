@@ -1,0 +1,131 @@
+{
+  "editor": {
+    "filePicker": {
+      "select": "Auswählen",
+      "title": {
+        "image": "Bild einfügen",
+        "file": "Datei einfügen",
+        "html": "HTML-Einbettung einfügen",
+        "pdf": "PDF-Einbettung einfügen",
+        "embed": "HTML-Datei oder PDF wählen"
+      },
+      "mineTitle": {
+        "image": "Meine Bilder",
+        "file": "Meine Dateien",
+        "html": "Meine HTML-Dateien",
+        "pdf": "Meine PDFs",
+        "embed": "Meine HTML-Dateien und PDFs"
+      },
+      "usedOn": "Auf {pages}",
+      "yourImages": "Deine Bilder",
+      "yourFiles": "Deine Dateien",
+      "loading": "Deine Dateien werden geladen…",
+      "count": "Keine Dateien zur Auswahl. | {count} Datei zur Auswahl. | {count} Dateien zur Auswahl.",
+      "description": "Neue Datei hochladen oder eine vorhandene wählen.",
+      "uploadImage": "Neues Bild hochladen",
+      "uploadFile": "Neue Datei hochladen",
+      "dropzone": "Klicken oder Dateien hier ablegen",
+      "onThisPage": "Auf dieser Seite",
+      "selectFile": "{name} auswählen",
+      "filterLabel": "Deine Dateien nach Namen filtern",
+      "filterPlaceholder": "Nach Namen filtern",
+      "loadFailed": "Deine Dateien konnten nicht geladen werden. Dialog schließen und erneut versuchen.",
+      "empty": "Keine Dateien zur Auswahl.",
+      "more": "{count} weitere – nach Namen filtern, um sie zu finden."
+    },
+    "blockMenu": {
+      "trigger": "Block-Aktionen"
+    },
+    "fileRename": {
+      "fallbackName": "Datei",
+      "nameField": "Name von {name} auf dieser Seite",
+      "rename": "Umbenennen"
+    },
+    "externalChange": {
+      "title": "Diese Seite wurde anderswo geändert",
+      "description": "Jemand anderes (oder ein Agent) hat während deiner Bearbeitung eine neue Version im Verlauf gespeichert. Neu laden holt die neueste Version; Live-Änderungen, die noch nicht im Verlauf sind, gehen verloren.",
+      "reload": "Neu laden"
+    },
+    "presence": {
+      "connected": "{count} verbunden"
+    },
+    "keptCopy": {
+      "changed": "Weicht von der Seite ab",
+      "missing": "Nicht auf der Seite",
+      "copyAllLabel": "Ungespeicherte Änderungen",
+      "discardConfirm": "Diese ungespeicherten Änderungen aus diesem Browser löschen? Das lässt sich nicht rückgängig machen.",
+      "bannerTitle": "Dieser Browser hat ungespeicherte Änderungen vom {since}",
+      "bannerDescription": "Sie entstanden an einer älteren Kopie dieser Seite und sind nie beim Server angekommen. Sie gehören nicht zur Seite. Anzeigen, Benötigtes kopieren, dann verwerfen.",
+      "show": "Anzeigen",
+      "discard": "Verwerfen",
+      "dialogTitle": "Ungespeicherte Änderungen in diesem Browser",
+      "dialogDescription": "Ab {since}. Nur lesbar: Benötigtes in die Seite kopieren. Markierte Blöcke weichen von der Seite ab.",
+      "listLabel": "Ungespeicherte Änderungen als Markdown",
+      "copyBlock": "Block {number} kopieren",
+      "copyBlockLabel": "Block",
+      "close": "Schließen",
+      "copyAll": "Alles kopieren"
+    },
+    "pageFiles": {
+      "fallbackName": "Datei",
+      "heading": "Anhänge",
+      "nameField": "Name von {name} auf dieser Seite",
+      "descriptionPlaceholder": "Beschreibung hinzufügen",
+      "descriptionField": "Beschreibung von {name}",
+      "doneEditing": "Bearbeiten von {name} beenden",
+      "edit": "Name und Beschreibung von {name} bearbeiten",
+      "showInAttachments": "In Anhängen zeigen",
+      "showInAttachmentsFor": "{name} in Anhängen zeigen",
+      "remove": "{name} von der Seite entfernen"
+    },
+    "reference": {
+      "noMatches": "Keine Treffer.",
+      "typeToSearch": "Zum Suchen tippen…"
+    },
+    "frontmatter": {
+      "title": "Frontmatter",
+      "subtitle": "Felder dieser Seite",
+      "titleField": "Titel",
+      "empty": "Für diesen Inhaltstyp gibt es keine weiteren Frontmatter-Felder.",
+      "peerEditing": "{name} bearbeitet gerade"
+    },
+    "title": {
+      "label": "Seitentitel"
+    },
+    "docLink": {
+      "citeUrl": "{url} als Quelle angeben",
+      "citeUrlDescription": "Eine Quelle außerhalb der Wissensdatenbank"
+    },
+    "linkBubble": {
+      "kind": {
+        "link": "Link",
+        "docLink": "Seitenlink",
+        "citation": "Quellenangabe",
+        "attachment": "Dateilink"
+      },
+      "change": {
+        "link": "Link ändern",
+        "docLink": "Seitenlink ändern",
+        "citation": "Quellenangabe ändern",
+        "attachment": "Dateilink ändern"
+      },
+      "remove": {
+        "link": "Link entfernen",
+        "docLink": "Seitenlink entfernen",
+        "citation": "Quellenangabe entfernen",
+        "attachment": "Dateilink entfernen"
+      },
+      "fileMissing": "Datei nicht verfügbar",
+      "pageMissing": "Seite nicht gefunden oder nicht zugänglich",
+      "loading": "Wird geladen…",
+      "urlPlaceholder": "https://…",
+      "linkUrl": "Link-URL",
+      "citationUrl": "URL der Quelle",
+      "apply": "Übernehmen",
+      "linkToFile": "Auf eine Datei verlinken",
+      "open": "In neuem Tab öffnen",
+      "copyLink": "Link kopieren",
+      "copied": "Link"
+    }
+  }
+}

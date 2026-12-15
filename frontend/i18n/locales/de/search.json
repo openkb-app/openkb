@@ -1,0 +1,72 @@
+{
+  "search": {
+    "title": "Suche",
+    "intro": "Seiten werden nach Bedeutung und nach ihren Wörtern gefunden: Jede Zeile ist eine Seite, geöffnet beim Abschnitt mit dem besten Treffer.",
+    "input": {
+      "placeholder": "Wissensdatenbank durchsuchen…",
+      "placeholderSpace": "Diesen Bereich durchsuchen…",
+      "label": "Wissensdatenbank durchsuchen"
+    },
+    "suggest": {
+      "label": "Seiten, deren Titel mit dem Getippten beginnt",
+      "run": "Nach „{query}“ suchen"
+    },
+    "filter": {
+      "active": "{label}: {value}",
+      "space": {
+        "label": "Bereich",
+        "any": "alle",
+        "clear": "Alle Bereiche"
+      },
+      "author": {
+        "label": "Autorschaft",
+        "any": "alle",
+        "clear": "Alle",
+        "placeholder": "Person suchen…",
+        "find": "Person suchen"
+      },
+      "updated": {
+        "label": "Aktualisiert",
+        "any": "jederzeit",
+        "clear": "Jederzeit"
+      },
+      "type": {
+        "label": "Typ",
+        "any": "alle Typen",
+        "clear": "Alle Typen"
+      }
+    },
+    "results": {
+      "label": "Suchergebnisse",
+      "searching": "Suche läuft…",
+      "total": "{count} Seite | {count} Seiten",
+      "matching": "Seiten zu „{query}“"
+    },
+    "row": {
+      "relevance": "Relevanz {score}",
+      "inFile": "In",
+      "download": "{name} herunterladen"
+    },
+    "empty": {
+      "noMatch": "Keine Seite passt zu „{query}“",
+      "noMatchFiltered": "Keine Seite passt zu „{query}“ mit diesen Filtern",
+      "noPages": "Keine Seiten",
+      "clearFilters": "Filter zurücksetzen",
+      "tryOther": "Weniger oder andere Wörter versuchen – eine Seite passt, wenn sie von der Frage handelt oder jedes ihrer Wörter enthält.",
+      "nothingPublished": "In den Bereichen, die du lesen darfst, ist nichts veröffentlicht.",
+      "askAssistant": "Stattdessen den Assistenten fragen"
+    },
+    "pager": {
+      "label": "Ergebnisseiten",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page}"
+    },
+    "answer": {
+      "searchedFor": "Gesucht nach:",
+      "openInChat": "Im Chat öffnen",
+      "regenerate": "Neu erzeugen",
+      "synthesizing": "Antwort wird erstellt…"
+    }
+  }
+}

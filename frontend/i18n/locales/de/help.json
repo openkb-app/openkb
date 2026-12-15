@@ -1,0 +1,40 @@
+{
+  "help": {
+    "crumb": "Hilfe",
+    "shortcuts": {
+      "title": "Tastenkürzel",
+      "intro": "Alles, worauf die App reagiert: Tasten, Zeichenfolgen, die beim Tippen eine Auswahl öffnen, und Markdown, das beim Tippen umgewandelt wird.",
+      "columnKeys": "Tasten",
+      "columnType": "Eingabe",
+      "columnWhat": "Wirkung",
+      "keyboard": {
+        "title": "Tastenkürzel",
+        "intro": "Die Sondertaste ist ⌘ auf dem Mac und sonst überall Strg.",
+        "app": {
+          "title": "Überall in der App",
+          "caption": "Die Tastenkürzel der App und ihre Wirkung."
+        },
+        "editor": {
+          "title": "Beim Bearbeiten einer Seite",
+          "caption": "Die Tastenkürzel des Editors und ihre Wirkung."
+        }
+      },
+      "triggers": {
+        "title": "Eingabe-Auslöser",
+        "intro": "Diese Zeichen im Editor tippen, dann öffnet sich an der Einfügemarke eine Auswahl. Escape lässt das Getippte als normalen Text stehen.",
+        "pickers": {
+          "title": "Auswahlmenüs",
+          "caption": "Was jede getippte Zeichenfolge im Editor öffnet."
+        }
+      },
+      "markdown": {
+        "title": "Markdown",
+        "intro": "Markdown, das der Editor beim Tippen in einen Block oder eine Formatierung umwandelt.",
+        "converted": {
+          "title": "Beim Tippen umgewandelt",
+          "caption": "Markdown, das der Editor beim Tippen in einen Block oder eine Formatierung umwandelt."
+        }
+      }
+    }
+  }
+}

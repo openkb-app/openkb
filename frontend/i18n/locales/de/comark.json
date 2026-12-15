@@ -1,0 +1,52 @@
+{
+  "comark": {
+    "upload": {
+      "tooLarge": "Die Datei ist zu groß.",
+      "failed": "Hochladen fehlgeschlagen ({status}).",
+      "connectionFailed": "Die Verbindung ist fehlgeschlagen.",
+      "notUploaded": "{name} wurde nicht hochgeladen",
+      "overLimit": "Die Datei ist zu groß: höchstens {limit}.",
+      "uploading": "{name} wird hochgeladen",
+      "offline": "Offline. Hochladen braucht eine Verbindung; der Text bleibt bearbeitbar."
+    },
+    "attachment": {
+      "descriptionPlaceholder": "Beschreibung hinzufügen",
+      "descriptionLabel": "Beschreibung des Anhangs"
+    },
+    "callout": {
+      "typeLabel": "Art des Hinweises"
+    },
+    "decision": {
+      "status": {
+        "proposed": "Vorgeschlagen",
+        "accepted": "Angenommen",
+        "superseded": "Abgelöst"
+      }
+    },
+    "details": {
+      "defaultSummary": "Details",
+      "summaryPlaceholder": "Zusammenfassung…",
+      "summaryLabel": "Zusammenfassung des Abschnitts",
+      "toggle": "Abschnittsinhalt zeigen",
+      "toggleNamed": "Abschnittsinhalt zeigen: {summary}"
+    },
+    "embed": {
+      "titlePlaceholder": "Titel hinzufügen",
+      "titleLabel": "Titel der Einbettung"
+    },
+    "image": {
+      "notAvailable": "Bild nicht verfügbar",
+      "loading": "Bild wird geladen…",
+      "altPlaceholder": "Alternativtext",
+      "altLabel": "Alternativtext des Bilds",
+      "view": "Bild ansehen",
+      "unavailable": "Bild nicht verfügbar"
+    },
+    "field": {
+      "label": "{component} {name}",
+      "placeholder": "{component} {name}…",
+      "userRefsPlaceholder": "{label}…",
+      "settings": "Einstellungen für {component}"
+    }
+  }
+}

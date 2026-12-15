@@ -1,0 +1,106 @@
+{
+  "page": {
+    "menu": {
+      "more": "Mehr",
+      "moreActions": "Weitere Aktionen",
+      "versions": "Versionen",
+      "viewAsMarkdown": "Als Markdown ansehen",
+      "export": "Exportieren",
+      "print": "Drucken…",
+      "shortcuts": "Tastenkürzel",
+      "revertUnsaved": "Ungespeicherte Änderungen verwerfen",
+      "moveToSpace": "In Bereich verschieben…",
+      "delete": "Seite löschen…"
+    },
+    "export": {
+      "okf": "Markdown (OKF)",
+      "okfDescription": "Open Knowledge Format.",
+      "okfBlocks": "Markdown (OKF+Blocks)",
+      "okfBlocksDescription": "Mit OpenKB-Block-IDs.",
+      "bundle": "Markdown-Paket (OKF, ZIP)",
+      "bundleDescription": "Die Seite mit allen Unterseiten.",
+      "html": "HTML",
+      "htmlDescription": "Eine eigenständige Webseite"
+    },
+    "delete": {
+      "title": "Diese Seite löschen?",
+      "description": "„{title}“ kommt in den Papierkorb und ist nicht mehr lesbar. Die Administration kann sie samt Versionsverlauf wiederherstellen, bis sie endgültig gelöscht wird.",
+      "confirm": "Seite löschen",
+      "deleted": "Seite gelöscht",
+      "deletedDescription": "„{title}“ wurde in den Papierkorb verschoben.",
+      "failed": "Löschen fehlgeschlagen",
+      "forbidden": "Keine Berechtigung, diese Seite zu löschen.",
+      "error": "Die Seite konnte nicht gelöscht werden. Bitte erneut versuchen."
+    },
+    "revert": {
+      "title": "Ungespeicherte Änderungen verwerfen?",
+      "description": "Die Änderungen seit dem letzten Speichern werden verworfen, und das Dokument kehrt zum Stand im Verlauf zurück. Gespeicherte Versionen bleiben unberührt.",
+      "confirm": "Änderungen verwerfen"
+    },
+    "editor": {
+      "text": "Seitentext",
+      "blockActions": "Block-Aktionen"
+    },
+    "editActions": {
+      "review": "Prüfung",
+      "saveToHistory": "Im Verlauf speichern",
+      "save": "Speichern",
+      "closeEditor": "Editor schließen"
+    },
+    "readActions": {
+      "collabUnreachable": "Collab-Server nicht erreichbar, neuer Versuch läuft",
+      "retry": "Erneut versuchen",
+      "edit": "Bearbeiten",
+      "readOnly": "Nur lesen",
+      "askAi": "KI fragen"
+    },
+    "moderation": {
+      "revert": "Auf veröffentlichte Version zurücksetzen",
+      "publish": "Veröffentlichen",
+      "badgeOpenEditor": "{label} – Editor öffnen",
+      "revertTitle": "Auf veröffentlichte Version zurücksetzen?",
+      "revertDescription": "Der unveröffentlichte Entwurf wird verworfen, und die Seite kehrt zu dem zurück, was die veröffentlichte Seite zeigt. Nichts wird gelöscht – die verworfene Version bleibt im Verlauf der Seite.",
+      "discardDraft": "Entwurf verwerfen"
+    },
+    "meta": {
+      "owner": "Verantwortlich",
+      "editOwner": "Verantwortliche Person bearbeiten: {owner}",
+      "editTags": "Tags bearbeiten: {tags}"
+    },
+    "toc": {
+      "title": "Auf dieser Seite"
+    },
+    "print": {
+      "draft": "Entwurf – nicht veröffentlicht"
+    },
+    "blockCard": {
+      "title": "Über diesen Block",
+      "editedBy": "Bearbeitet von {names}",
+      "sources": "Quellen",
+      "source": "Quelle {n}",
+      "pageHistory": "Seitenverlauf"
+    },
+    "margin": {
+      "citesSources": "{label} – nennt {count} Quelle | {label} – nennt {count} Quellen"
+    },
+    "metaStrip": {
+      "copyWorkingCopy": "Arbeitskopie als Markdown kopieren",
+      "copy": "Als Markdown kopieren",
+      "workingCopy": "Arbeitskopie",
+      "editType": "Seitentyp bearbeiten: {type}",
+      "skill": "Agent-Skill",
+      "lastUpdated": "Zuletzt aktualisiert {when}",
+      "markdownLink": "Die Seite als Markdown",
+      "md": ".md",
+      "copyButton": "kopieren"
+    },
+    "chrome": {
+      "thisBlock": "Dieser Block",
+      "block": "Block",
+      "skipToEditor": "Zum Editor springen",
+      "details": "Details",
+      "revisionTitle": "{title} – Version vom {when}",
+      "link": "Link"
+    }
+  }
+}

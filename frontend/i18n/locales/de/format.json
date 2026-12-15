@@ -1,0 +1,22 @@
+{
+  "format": {
+    "text": "Text",
+    "heading1": "Überschrift 1",
+    "heading2": "Überschrift 2",
+    "heading3": "Überschrift 3",
+    "bulletList": "Aufzählung",
+    "orderedList": "Nummerierte Liste",
+    "taskList": "Aufgabenliste",
+    "quote": "Zitat",
+    "codeBlock": "Codeblock",
+    "table": "Tabelle",
+    "horizontalRule": "Trennlinie",
+    "image": "Bild",
+    "htmlEmbed": "HTML-Einbettung",
+    "pdfEmbed": "PDF-Einbettung",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "strikethrough": "Durchgestrichen",
+    "inlineCode": "Inline-Code"
+  }
+}
