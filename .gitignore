@@ -115,6 +115,7 @@ Thumbs.db
 /recipes/*
 !/recipes/openkb_recipe_main/
 !/recipes/openkb_recipe_core/
+!/recipes/openkb_recipe_language/
 !/recipes/openkb_recipe_demo/
 !/recipes/openkb_recipe_demo_pages/
 !/recipes/openkb_recipe_demo_outline/
