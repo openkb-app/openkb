@@ -1,0 +1,495 @@
+diff --git a/config/install/custom_elements.settings.yml b/config/install/custom_elements.settings.yml
+index 56a0842..188d1dd 100644
+--- a/config/install/custom_elements.settings.yml
++++ b/config/install/custom_elements.settings.yml
+@@ -1,3 +1,4 @@
+ markup_style: web_component
+ json_format: explicit
++key_casing: all
+ library_elements: false
+diff --git a/config/schema/custom_elements.schema.yml b/config/schema/custom_elements.schema.yml
+index a80d931..c42c3af 100644
+--- a/config/schema/custom_elements.schema.yml
++++ b/config/schema/custom_elements.schema.yml
+@@ -7,6 +7,14 @@ custom_elements.settings:
+     json_format:
+       type: string
+       label: 'JSON serialization format'
++    key_casing:
++      type: string
++      label: 'JSON key casing'
++      constraints:
++        Choice:
++          - all
++          - props
++          - ignore
+     default_render_variant:
+       type: string
+       label: 'Default render variant'
+diff --git a/custom_elements.install b/custom_elements.install
+index ec436c4..50fa8b9 100644
+--- a/custom_elements.install
++++ b/custom_elements.install
+@@ -191,3 +191,13 @@ function custom_elements_update_9403() {
+     $config->set('library_elements', FALSE)->save();
+   }
+ }
++
++/**
++ * Add the key_casing setting, converting all keys to camelCase.
++ */
++function custom_elements_update_9404() {
++  $config = \Drupal::configFactory()->getEditable('custom_elements.settings');
++  if ($config->get('key_casing') === NULL) {
++    $config->set('key_casing', 'all')->save();
++  }
++}
+diff --git a/src/CustomElement.php b/src/CustomElement.php
+index ef4970c..3b42da9 100644
+--- a/src/CustomElement.php
++++ b/src/CustomElement.php
+@@ -903,8 +903,7 @@ class CustomElement implements RefinableCacheableDependencyInterface {
+    *
+    * @param bool $preserve_keys
+    *   (optional) Whether to preserve stored keys without casing conversion.
+-   *   Defaults to FALSE, which converts keys to camelCase for nicer JavaScript
+-   *   usage.
++   *   Defaults to FALSE, which converts keys as the key_casing setting says.
+    * @param \Drupal\Core\Render\BubbleableMetadata|null $cache_metadata
+    *   (optional) Object to collect cache metadata from the element and its
+    *   nested elements. If not provided, cache metadata will not be collected.
+@@ -939,7 +938,7 @@ class CustomElement implements RefinableCacheableDependencyInterface {
+    *
+    * @param bool $preserve_keys
+    *   (optional) Whether to preserve stored keys without casing conversion.
+-   *   Defaults to FALSE, which converts keys to camelCase.
++   *   Defaults to FALSE, which converts keys as the key_casing setting says.
+    * @param \Drupal\Core\Render\BubbleableMetadata|null $cache_metadata
+    *   (optional) Object to collect cache metadata.
+    *
+diff --git a/src/CustomElementNormalizer.php b/src/CustomElementNormalizer.php
+index 5bac3a1..b00501a 100644
+--- a/src/CustomElementNormalizer.php
++++ b/src/CustomElementNormalizer.php
+@@ -33,8 +33,13 @@ class CustomElementNormalizer implements NormalizerInterface {
+    *   from the custom element and its nested elements. If not provided, a new
+    *   BubbleableMetadata instance will be created internally.
+    * - 'key_casing' (string): Controls the casing of array keys in the output.
+-   *   Set to 'ignore' to preserve stored keys without casing conversion.
+-   *   By default, prop, nested data, and slot keys are converted to camelCase.
++   *   Values:
++   *   - 'all': Converts prop, slot and nested data keys to camelCase.
++   *   - 'props': Converts prop and slot names to camelCase. Prop values keep
++   *     their keys.
++   *   - 'ignore': Preserves all keys.
++   *   If not provided, uses the 'key_casing' setting from module
++   *   configuration, which defaults to 'all'.
+    * - 'json_format' (string): Override the configured JSON format.
+    *   Values: 'explicit', 'legacy', or 'json-render'.
+    *   - 'explicit': Separates props and slots:
+@@ -53,6 +58,7 @@ class CustomElementNormalizer implements NormalizerInterface {
+ 
+     $cache_metadata = $context['cache_metadata'] ?? new BubbleableMetadata();
+     $json_format = $this->resolveJsonFormat($cache_metadata, $context);
++    $context['key_casing'] = $this->resolveKeyCasing($cache_metadata, $context);
+ 
+     $format_normalizer = $this->getFormatNormalizer($json_format);
+     return $format_normalizer->normalize($object, $cache_metadata, $json_format, $context);
+@@ -92,6 +98,27 @@ class CustomElementNormalizer implements NormalizerInterface {
+     return $config->get('json_format') ?? 'explicit';
+   }
+ 
++  /**
++   * Resolves the key casing from context or configuration.
++   *
++   * @param \Drupal\Core\Render\BubbleableMetadata $cache_metadata
++   *   The cache metadata.
++   * @param array $context
++   *   Normalization context.
++   *
++   * @return string
++   *   The key casing: 'all', 'props' or 'ignore'.
++   */
++  protected function resolveKeyCasing(BubbleableMetadata $cache_metadata, array $context): string {
++    if (isset($context['key_casing'])) {
++      return $context['key_casing'];
++    }
++
++    $config = $this->configFactory->get('custom_elements.settings');
++    $cache_metadata->addCacheableDependency($config);
++    return $config->get('key_casing') ?? 'all';
++  }
++
+   /**
+    * Gets the normalizer for a custom element output format.
+    *
+diff --git a/src/Form/SettingsForm.php b/src/Form/SettingsForm.php
+index b024e83..1a18b22 100644
+--- a/src/Form/SettingsForm.php
++++ b/src/Form/SettingsForm.php
+@@ -110,6 +110,17 @@ class SettingsForm extends ConfigFormBase {
+       ],
+       '#default_value' => $config->get('json_format') ?? 'explicit',
+     ];
++    $form['key_casing'] = [
++      '#type' => 'radios',
++      '#title' => $this->t('JSON key casing'),
++      '#description' => $this->t('Which keys of the JSON output are converted to camelCase, e.g. <em>field_title</em> to <em>fieldTitle</em>.'),
++      '#options' => [
++        'all' => $this->t('All keys: prop and slot names and the keys inside prop values'),
++        'props' => $this->t('Prop and slot names only; prop values keep their keys'),
++        'ignore' => $this->t('None; all keys are output as they are'),
++      ],
++      '#default_value' => $config->get('key_casing') ?? 'all',
++    ];
+     $form['json_format']['json-render']['#description'] = $this->t('See the <a href=":url">json-render documentation</a> for details about the format.', [
+       ':url' => 'https://json-render.dev/',
+     ]);
+@@ -131,6 +142,7 @@ class SettingsForm extends ConfigFormBase {
+     $this->config('custom_elements.settings')
+       ->set('markup_style', $form_state->getValue('markup_style'))
+       ->set('json_format', $form_state->getValue('json_format'))
++      ->set('key_casing', $form_state->getValue('key_casing'))
+       ->set('default_render_variant', $form_state->getValue('default_render_variant'))
+       ->set('library_elements', (bool) $form_state->getValue('library_elements'))
+       ->save();
+diff --git a/src/JsonFormatNormalizer.php b/src/JsonFormatNormalizer.php
+index 2fde42c..88ab60b 100644
+--- a/src/JsonFormatNormalizer.php
++++ b/src/JsonFormatNormalizer.php
+@@ -33,10 +33,39 @@ class JsonFormatNormalizer implements CustomElementFormatNormalizerInterface {
+       $result = $this->normalizeInExplicitFormat($element, $cache_metadata, $context);
+     }
+ 
+-    // Preserve the native JSON formats' historical JavaScript-friendly keys.
+-    if (($context['key_casing'] ?? NULL) !== 'ignore') {
++    $key_casing = $context['key_casing'] ?? 'all';
++    if ($key_casing === 'all') {
+       $result = $this->convertKeysToCamelCase($result);
+     }
++    elseif ($key_casing === 'props') {
++      $result = $this->convertNameKeysToCamelCase($result, $format);
++    }
++    return $result;
++  }
++
++  /**
++   * Converts the prop and slot names of a normalized element to camelCase.
++   *
++   * Nested elements are normalized on their own, so only the element's own
++   * level is converted.
++   *
++   * @param array $result
++   *   The normalized element.
++   * @param string $format
++   *   The format: 'explicit' or 'legacy'.
++   *
++   * @return array
++   *   The normalized element with converted names.
++   */
++  protected function convertNameKeysToCamelCase(array $result, string $format): array {
++    if ($format === 'legacy') {
++      return $this->convertTopLevelKeysToCamelCase($result);
++    }
++    foreach (['props', 'slots'] as $part) {
++      if (isset($result[$part]) && is_array($result[$part])) {
++        $result[$part] = $this->convertTopLevelKeysToCamelCase($result[$part]);
++      }
++    }
+     return $result;
+   }
+ 
+diff --git a/src/JsonRenderFormatNormalizer.php b/src/JsonRenderFormatNormalizer.php
+index 67c2605..2d3c43f 100644
+--- a/src/JsonRenderFormatNormalizer.php
++++ b/src/JsonRenderFormatNormalizer.php
+@@ -33,13 +33,13 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+ 
+     $elements = [];
+     $next_id = 0;
+-    $convert_keys = ($context['key_casing'] ?? NULL) !== 'ignore';
++    $key_casing = $context['key_casing'] ?? 'all';
+     $root = $this->addElement(
+       $element,
+       $elements,
+       $next_id,
+       $cache_metadata,
+-      $convert_keys,
++      $key_casing,
+     );
+     if ($root === NULL) {
+       return [
+@@ -66,8 +66,8 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+    *   The next numeric element ID.
+    * @param \Drupal\Core\Render\BubbleableMetadata $cache_metadata
+    *   The cache metadata.
+-   * @param bool $convert_keys
+-   *   Whether to convert prop and named-slot keys to camelCase.
++   * @param string $key_casing
++   *   The key casing: 'all', 'props' or 'ignore'.
+    *
+    * @return string|null
+    *   The generated element key, or NULL when the element has no content.
+@@ -77,7 +77,7 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+     array &$elements,
+     int &$next_id,
+     BubbleableMetadata $cache_metadata,
+-    bool $convert_keys,
++    string $key_casing,
+   ): ?string {
+     // Collect metadata even when an empty renderless element is pruned.
+     $cache_metadata->addCacheableDependency($element);
+@@ -93,7 +93,7 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+       'type' => $element->getPrefixedTag(),
+       'props' => $is_renderless ? [] : $this->normalizeAttributes(
+         $element->getAttributes(),
+-        $convert_keys,
++        $key_casing,
+       ),
+       'children' => [],
+     ];
+@@ -120,7 +120,7 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+             $elements,
+             $next_id,
+             $cache_metadata,
+-            $convert_keys,
++            $key_casing,
+           );
+           if ($child_id !== NULL) {
+             $child_ids[] = $child_id;
+@@ -138,7 +138,7 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+         );
+       }
+       elseif ($child_ids !== []) {
+-        $normalized_slot_name = $convert_keys
++        $normalized_slot_name = $key_casing !== 'ignore'
+           ? $this->convertKeyToCamelCase($slot_name)
+           : $slot_name;
+         $elements[$element_id]['slots'][$normalized_slot_name] = $child_ids;
+@@ -191,13 +191,13 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+    *
+    * @param array $attributes
+    *   The attributes.
+-   * @param bool $convert_keys
+-   *   Whether to convert attribute and nested data keys to camelCase.
++   * @param string $key_casing
++   *   The key casing: 'all', 'props' or 'ignore'.
+    *
+    * @return array
+    *   The normalized attributes.
+    */
+-  protected function normalizeAttributes(array $attributes, bool $convert_keys): array {
++  protected function normalizeAttributes(array $attributes, string $key_casing): array {
+     $result = [];
+     foreach ($attributes as $key => $value) {
+       if ($key === 'slot') {
+@@ -206,7 +206,11 @@ class JsonRenderFormatNormalizer implements CustomElementFormatNormalizerInterfa
+       $result_key = strpos($key, ':') === 0 ? substr($key, 1) : $key;
+       $result[$result_key] = $value;
+     }
+-    return $convert_keys ? $this->convertKeysToCamelCase($result) : $result;
++    return match ($key_casing) {
++      'all' => $this->convertKeysToCamelCase($result),
++      'props' => $this->convertTopLevelKeysToCamelCase($result),
++      default => $result,
++    };
+   }
+ 
+ }
+diff --git a/src/KeyCaseTrait.php b/src/KeyCaseTrait.php
+index f85365f..ef8ee0c 100644
+--- a/src/KeyCaseTrait.php
++++ b/src/KeyCaseTrait.php
+@@ -30,6 +30,26 @@ trait KeyCaseTrait {
+     return $result;
+   }
+ 
++  /**
++   * Converts the first level of array keys to camelCase.
++   *
++   * @param array $array
++   *   The array whose keys should be converted.
++   *
++   * @return array
++   *   The converted array; nested arrays keep their keys.
++   */
++  protected function convertTopLevelKeysToCamelCase(array $array): array {
++    $result = [];
++    foreach ($array as $key => $value) {
++      $result_key = is_string($key)
++        ? $this->convertKeyToCamelCase($key)
++        : $key;
++      $result[$result_key] = $value;
++    }
++    return $result;
++  }
++
+   /**
+    * Converts an array key to camelCase.
+    *
+diff --git a/tests/src/Kernel/KeyCasingTest.php b/tests/src/Kernel/KeyCasingTest.php
+new file mode 100644
+index 0000000..d92fd28
+--- /dev/null
++++ b/tests/src/Kernel/KeyCasingTest.php
+@@ -0,0 +1,160 @@
++<?php
++
++namespace Drupal\Tests\custom_elements\Kernel;
++
++use Drupal\custom_elements\CustomElement;
++use Drupal\KernelTests\KernelTestBase;
++
++/**
++ * Tests the key_casing setting of the custom elements normalizer.
++ *
++ * @group custom_elements
++ */
++class KeyCasingTest extends KernelTestBase {
++
++  /**
++   * {@inheritdoc}
++   */
++  protected static $modules = ['custom_elements'];
++
++  /**
++   * {@inheritdoc}
++   */
++  protected function setUp(): void {
++    parent::setUp();
++    $this->installConfig(['custom_elements']);
++  }
++
++  /**
++   * Tests that a new installation converts all keys.
++   */
++  public function testDefaultIsAll(): void {
++    $this->assertSame('all', $this->config('custom_elements.settings')->get('key_casing'));
++  }
++
++  /**
++   * Tests every key casing in the explicit format.
++   */
++  public function testExplicitFormat(): void {
++    $this->setSettings('explicit', 'all');
++    $this->assertSame([
++      'element' => 'test-element',
++      'props' => [
++        'nestedData' => ['innerKey' => 'value'],
++      ],
++      'slots' => [
++        'sideBar' => [
++          'element' => 'child-element',
++          'props' => ['childData' => ['childKey' => 'value']],
++        ],
++      ],
++    ], $this->normalize());
++
++    $this->setSettings('explicit', 'props');
++    $this->assertSame([
++      'element' => 'test-element',
++      'props' => [
++        'nestedData' => ['inner_key' => 'value'],
++      ],
++      'slots' => [
++        'sideBar' => [
++          'element' => 'child-element',
++          'props' => ['childData' => ['child-key' => 'value']],
++        ],
++      ],
++    ], $this->normalize());
++
++    $this->setSettings('explicit', 'ignore');
++    $this->assertSame([
++      'element' => 'test-element',
++      'props' => [
++        'nested-data' => ['inner_key' => 'value'],
++      ],
++      'slots' => [
++        'side-bar' => [
++          'element' => 'child-element',
++          'props' => ['child-data' => ['child-key' => 'value']],
++        ],
++      ],
++    ], $this->normalize());
++  }
++
++  /**
++   * Tests the prop names only casing in the legacy format.
++   */
++  public function testLegacyFormatProps(): void {
++    $this->setSettings('legacy', 'props');
++    $this->assertSame([
++      'element' => 'test-element',
++      'nestedData' => ['inner_key' => 'value'],
++      'sideBar' => [
++        'element' => 'child-element',
++        'childData' => ['child-key' => 'value'],
++      ],
++    ], $this->normalize());
++  }
++
++  /**
++   * Tests the prop names only casing in the json-render format.
++   */
++  public function testJsonRenderFormatProps(): void {
++    $this->setSettings('json-render', 'props');
++    $normalized = $this->normalize();
++    $this->assertSame(
++      ['nestedData' => ['inner_key' => 'value']],
++      $normalized['elements']['el-0']['props'],
++    );
++    $this->assertSame(['el-1'], $normalized['elements']['el-0']['slots']['sideBar']);
++    $this->assertSame(
++      ['childData' => ['child-key' => 'value']],
++      $normalized['elements']['el-1']['props'],
++    );
++  }
++
++  /**
++   * Tests that the context overrides the setting.
++   */
++  public function testContextOverridesSetting(): void {
++    $this->setSettings('explicit', 'ignore');
++    $normalized = $this->normalize(['key_casing' => 'all']);
++    $this->assertSame(['innerKey' => 'value'], $normalized['props']['nestedData']);
++
++    $this->setSettings('explicit', 'all');
++    $normalized = $this->normalize(['key_casing' => 'props']);
++    $this->assertSame(['inner_key' => 'value'], $normalized['props']['nestedData']);
++  }
++
++  /**
++   * Saves the JSON format and key casing settings.
++   *
++   * @param string $json_format
++   *   The JSON format.
++   * @param string $key_casing
++   *   The key casing.
++   */
++  protected function setSettings(string $json_format, string $key_casing): void {
++    $this->config('custom_elements.settings')
++      ->set('json_format', $json_format)
++      ->set('key_casing', $key_casing)
++      ->save();
++  }
++
++  /**
++   * Normalizes an element with nested prop data and a named slot.
++   *
++   * @param array $context
++   *   The normalization context.
++   *
++   * @return array
++   *   The normalized element.
++   */
++  protected function normalize(array $context = []): array {
++    $child = CustomElement::create('child-element')
++      ->setAttribute('child_data', ['child-key' => 'value']);
++    $element = CustomElement::create('test-element')
++      ->setAttribute('nested-data', ['inner_key' => 'value'])
++      ->setSlotFromCustomElement('side_bar', $child);
++    return $this->container->get('custom_elements.normalizer')->normalize($element, NULL, $context);
++  }
++
++}

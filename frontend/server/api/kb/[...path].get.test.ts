@@ -125,7 +125,7 @@ describe('GET /api/kb/<space>/<slug>(.md|/draft.md)', () => {
   it('.md → Drupal\'s frontmatter keys above the body', async () => {
     fetchCePage.mockResolvedValue({
       ...cePage({ nid: 7, path: '/team-wiki/getting-started', body: 'Body.' }),
-      props: { frontmatter: JSON.stringify({ 'type': 'guide', 'title': 'Getting started', 'status': 'stable', 'x-openkb-owner': 'Ada' }) },
+      props: { frontmatter: { 'type': 'guide', 'title': 'Getting started', 'status': 'stable', 'x-openkb-owner': 'Ada' } },
     })
 
     expect(await handler(event('team-wiki/getting-started.md'))).toBe(

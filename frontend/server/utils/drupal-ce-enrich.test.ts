@@ -77,7 +77,7 @@ describe('enrichCePage frontmatter', () => {
   it('adds sources for the citations the reader may see, as the last key of Drupal\'s keys', async () => {
     const page = kbResponse()
     page.content!.props!.body = { value: 'A.:citation{nid="42" block="b-2"} B.:citation{nid="99"} {#b-1}\n' }
-    page.content!.props!.frontmatter = JSON.stringify({ type: 'guide', title: 'Hello', status: 'stable' })
+    page.content!.props!.frontmatter = { type: 'guide', title: 'Hello', status: 'stable' }
     const drupalFetchWithAuth = vi.fn()
     vi.doMock('./doc-links', async original => ({
       ...await original<typeof import('./doc-links')>(),

@@ -30,8 +30,8 @@ export interface CePage {
       agentText?: AgentText
       blockCitations?: Record<string, CitationSource[]>
       pageFiles?: PageAttachment[]
-      /** Drupal's OKF frontmatter keys as JSON; leaves as an object with `sources`. */
-      frontmatter?: string | Record<string, unknown>
+      /** Drupal's OKF frontmatter keys; leaves with `sources`. */
+      frontmatter?: Record<string, unknown>
     } & Record<string, unknown>
     slots?: Record<string, unknown[]>
   } & Record<string, unknown>
@@ -135,8 +135,8 @@ export function blockProvenanceFrom(raw: string | null, names: ActorNames): Reco
  * A uid the lookup does not answer, or a failed lookup, reads as the
  * unknown-user text.
  *
- * The OKF frontmatter keys Drupal sends as JSON on `content.props.frontmatter`
- * leave as an object, with the `sources` the resolved citations name for this
+ * The OKF frontmatter keys Drupal sends on `content.props.frontmatter` leave
+ * with the `sources` the resolved citations name for this
  * reader (./okf-sources.ts); `origin` starts their addresses.
  *
  * The block-provenance sidecar rides along the same way: `field_kb_block_meta`

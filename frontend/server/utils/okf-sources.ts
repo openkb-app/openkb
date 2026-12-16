@@ -3,9 +3,9 @@
  * on the reader.
  *
  * Drupal sends the other keys as the CE page's `frontmatter` prop
- * (`\Drupal\openkb_workflow\OkfFrontmatter`). Every read that writes OKF
- * frontmatter adds `sources` here, from the citations it resolved for the
- * reader.
+ * (`\Drupal\openkb_workflow\Hook\PageFrontmatterHooks`). Every read that
+ * writes OKF frontmatter adds `sources` here, from the citations it resolved
+ * for the reader.
  */
 import { DROPPED_TAGS, collectCiteNids, parseComark, type ComarkNode } from '#shared/utils/comark-tree'
 import { CITATION_TAG, citeKey, citeTarget, citeUrlTitle, type CiteTarget } from '#shared/utils/citations'
@@ -29,7 +29,7 @@ export type SourcePages = Record<number, SourcePage>
 /**
  * Returns Drupal's frontmatter keys with `sources` as the last key.
  *
- * - `frontmatter` is the CE page's prop: a JSON object as a string.
+ * - `frontmatter` is the CE page's prop, an object.
  * - Without sources, the keys are returned as they are.
  */
 export function okfFrontmatterWithSources(frontmatter: unknown, sources: OkfSource[]): Record<string, unknown> {
@@ -54,22 +54,12 @@ function parseFrontmatterProp(frontmatter: unknown): Record<string, unknown> {
   return keys
 }
 
-/** The prop as an object; empty when it is not a JSON object. */
+/** The prop as an object; empty when it is not one. */
 function frontmatterObject(frontmatter: unknown): Record<string, unknown> {
-  if (typeof frontmatter !== 'string') {
+  if (!frontmatter || typeof frontmatter !== 'object' || Array.isArray(frontmatter)) {
     return {}
   }
-  let keys: unknown
-  try {
-    keys = JSON.parse(frontmatter)
-  }
-  catch {
-    return {}
-  }
-  if (!keys || typeof keys !== 'object' || Array.isArray(keys)) {
-    return {}
-  }
-  return keys as Record<string, unknown>
+  return frontmatter as Record<string, unknown>
 }
 
 /** Returns the `sources` of a stored body, resolving the cited pages it names. */

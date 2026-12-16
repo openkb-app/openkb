@@ -2,8 +2,8 @@
  * The frontmatter of OpenKB Markdown: OKF keys (Open Knowledge Format,
  * https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md, §4.1, §5).
  *
- * Drupal builds the keys that are the same for every reader and sends them as
- * the CE page's `frontmatter` prop (`\Drupal\openkb_workflow\OkfFrontmatter`);
+ * Drupal builds every key but `sources` and sends them as the CE page's
+ * `frontmatter` prop (`\Drupal\openkb_workflow\Hook\PageFrontmatterHooks`);
  * ./okf-sources.ts adds `sources`. This file writes the block and reads an
  * exported one back.
  */

@@ -186,7 +186,7 @@ describe('exportBundleOkf', () => {
         blockMeta: null,
         blockMetaNames: {},
       },
-      props: { frontmatter: JSON.stringify({ type: 'Page', title: 'Probe', status: 'stable' }) },
+      props: { frontmatter: { type: 'Page', title: 'Probe', status: 'stable' } },
     })
     resolveFileUuids.mockResolvedValue({
       u1: { url: u1Url, name: 'a b.png', size: sizes[0] },

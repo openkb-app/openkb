@@ -103,6 +103,9 @@
             "drupal/monitoring": {
                 "OKB-156: Compare a requirement's severity as an int — Drupal 11.2 turned it into a RequirementSeverity enum, so the strict int comparison in the requirements_recap sensor matches nothing and the sensor reports zero errors on a site whose status report is full of them. CoreRequirementsSensorPlugin already handles both forms. drupal.org issue pending; swap for its patch once filed.": "patches/monitoring-requirements-recap-severity-enum.patch",
                 "OKB-156: Declare the requirements_recap sensor's settings schema. The plugin reads `severity` and `disabled_requirements`, but the module ships no monitoring.settings.requirements_recap type, so every install of a sensor using it logs a `settings missing schema` warning. drupal.org issue pending; swap for its patch once filed.": "patches/monitoring-requirements-recap-settings-schema.patch"
+            },
+            "drupal/custom_elements": {
+                "OKB-825: A key_casing setting: camel-case all keys (default), prop and slot names only, or none. OpenKB keeps the keys inside prop values, so OKF frontmatter keys such as `x-openkb-name` arrive as named. drupal.org issue pending; swap for its patch once filed.": "patches/custom_elements-key-casing-setting.patch"
             }
         },
         "installer-paths": {

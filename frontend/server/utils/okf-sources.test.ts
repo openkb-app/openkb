@@ -30,24 +30,24 @@ describe('bodySources', () => {
 })
 
 describe('okfFrontmatterWithSources', () => {
-  it('parses Drupal\'s keys and adds sources as the last key', () => {
-    const keys = JSON.stringify({ 'type': 'guide', 'title': 'T', 'status': 'stable', 'x-openkb-owner': 'Ada' })
+  it('adds sources to Drupal\'s keys as the last key', () => {
+    const keys = { 'type': 'guide', 'title': 'T', 'status': 'stable', 'x-openkb-owner': 'Ada' }
     const frontmatter = okfFrontmatterWithSources(keys, [{ id: 'a', resource: 'https://kb.example/a' }])
 
     expect(Object.keys(frontmatter)).toEqual(['type', 'title', 'status', 'x-openkb-owner', 'sources'])
   })
 
   it('adds no empty sources', () => {
-    expect(okfFrontmatterWithSources('{"type":"Page","title":"T"}', [])).toEqual({ type: 'Page', title: 'T' })
+    expect(okfFrontmatterWithSources({ type: 'Page', title: 'T' }, [])).toEqual({ type: 'Page', title: 'T' })
   })
 
-  it('logs a missing or broken prop, or one without type or title, and reads it as no keys', () => {
+  it('logs a missing prop, one that is no object, or one without type or title, and reads it as no keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect(okfFrontmatterWithSources(undefined, [])).toEqual({})
-    expect(okfFrontmatterWithSources('[1]', [])).toEqual({})
-    expect(okfFrontmatterWithSources('{', [])).toEqual({})
-    expect(okfFrontmatterWithSources('{"type":"Page"}', [])).toEqual({ type: 'Page' })
+    expect(okfFrontmatterWithSources([1], [])).toEqual({})
+    expect(okfFrontmatterWithSources('{"type":"Page","title":"T"}', [])).toEqual({})
+    expect(okfFrontmatterWithSources({ type: 'Page' }, [])).toEqual({ type: 'Page' })
 
     expect(error).toHaveBeenCalledTimes(4)
     expect(error).toHaveBeenCalledWith(expect.stringContaining('lacks type or title'), undefined)
