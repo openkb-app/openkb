@@ -328,8 +328,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              d3d38be5-5654-4aea-abd8-b4f338be8360:
-                uuid: d3d38be5-5654-4aea-abd8-b4f338be8360
+              dc438218-f5f1-4777-a475-dcf902bcc01c:
+                uuid: dc438218-f5f1-4777-a475-dcf902bcc01c
                 region: content
                 configuration:
                   id: navigation_dashboard
