@@ -62,6 +62,46 @@ content:
     field_name: field_kb_description
     is_slot: false
     weight: -6
+  frontmatter-description:
+    formatter: flattened
+    field_name: field_kb_description
+    is_slot: false
+    weight: 12
+  frontmatter-status:
+    formatter: okf_status
+    field_name: moderation_state
+    is_slot: false
+    weight: 14
+  frontmatter-tags:
+    formatter: entity_label
+    field_name: field_kb_tags
+    is_slot: false
+    weight: 13
+  frontmatter-title:
+    formatter: flattened
+    field_name: title
+    is_slot: false
+    weight: 11
+  frontmatter-trust:
+    formatter: okf_trust
+    field_name: changed
+    is_slot: false
+    weight: 17
+  frontmatter-type:
+    formatter: flattened
+    field_name: field_kb_type
+    is_slot: false
+    weight: 10
+  frontmatter-x-openkb-owner:
+    formatter: entity_label
+    field_name: field_kb_owner
+    is_slot: false
+    weight: 15
+  frontmatter-x-openkb-skill:
+    formatter: flattened
+    field_name: field_kb_skill
+    is_slot: false
+    weight: 16
   images:
     formatter: page_file
     field_name: field_kb_images

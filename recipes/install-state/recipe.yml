@@ -170,8 +170,8 @@ config:
       simpleConfigUpdate:
         markup_style: web_component
         json_format: explicit
-        library_elements: true
         key_casing: props
+        library_elements: true
     file.settings:
       simpleConfigUpdate:
         description:
@@ -328,8 +328,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              61c680ab-9d12-46f7-bf86-17df7ab44960:
-                uuid: 61c680ab-9d12-46f7-bf86-17df7ab44960
+              d3d38be5-5654-4aea-abd8-b4f338be8360:
+                uuid: d3d38be5-5654-4aea-abd8-b4f338be8360
                 region: content
                 configuration:
                   id: navigation_dashboard
