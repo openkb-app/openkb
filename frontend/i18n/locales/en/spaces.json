@@ -24,6 +24,7 @@
       "moved": "Moved to {space}",
       "errorSession": "Your session has expired — log in again to move this page.",
       "errorForbidden": "You are not allowed to move this page.",
+      "managerRequired": "This page is published. Moving it into a space with review needs a space manager of that space — ask one to move it.",
       "errorNotFound": "That space no longer exists.",
       "errorUnavailable": "OpenKnowledgebase is temporarily unavailable — the page was not moved.",
       "errorFailed": "Moving the page failed. Please try again."

@@ -24,6 +24,7 @@
       "moved": "Nach {space} verschoben",
       "errorSession": "Deine Sitzung ist abgelaufen – erneut anmelden, um diese Seite zu verschieben.",
       "errorForbidden": "Keine Berechtigung, diese Seite zu verschieben.",
+      "managerRequired": "Diese Seite ist veröffentlicht. In einen Bereich mit Prüfung kann sie nur ein Manager dieses Bereichs verschieben – bitte einen Manager darum.",
       "errorNotFound": "Diesen Bereich gibt es nicht mehr.",
       "errorUnavailable": "OpenKnowledgebase ist vorübergehend nicht erreichbar – die Seite wurde nicht verschoben.",
       "errorFailed": "Die Seite konnte nicht verschoben werden. Bitte erneut versuchen."

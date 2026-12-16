@@ -102,6 +102,15 @@ describe('upstreamError', () => {
     expect(err.statusMessage).toBe('editor2 may not update this page.')
   })
 
+  it('keeps a 403\'s code for the caller to tell refusals apart', async () => {
+    const body = JSON.stringify({
+      errors: [{ code: 'manager_required', detail: 'Ask a space manager to move this published page.' }],
+    })
+    const err = await upstreamError(new Response(body, { status: 403 }), 'POST /openkb/node/9/space')
+    expect(err.statusCode).toBe(403)
+    expect(err.data).toEqual({ code: 'manager_required' })
+  })
+
   it('falls back to the status where the upstream worded nothing', async () => {
     const err = await upstreamError(new Response('', { status: 403 }), 'POST /openkb/node/9/commit')
     expect(err.statusMessage).toBe('Request failed (403)')

@@ -46,6 +46,8 @@ export function relaySetCookie(event: H3Event, res: Response): void {
 export interface Violation {
   detail?: string
   source?: { pointer?: string }
+  /** Machine-readable reason, when the route names one. */
+  code?: string
   /** Structured payload the error carries — the publish gate's blocker facts. */
   meta?: { item?: string, steps?: string[] }
 }
@@ -104,9 +106,9 @@ function conflictFacts(errors: Violation[] | undefined): ConflictFacts | undefin
  *   - a 409's two timestamps ride along in `data.conflict`. They are how the
  *     commit path tells a refused stale commit from every other rejection, and
  *     what the reload banner reads.
- *   - a 403's first JSON:API `detail` becomes the statusMessage. One route can
- *     refuse for several reasons that ask the caller for different things, and
- *     only Drupal's own sentence tells them apart.
+ *   - a 403's first JSON:API `detail` becomes the statusMessage, and its `code`,
+ *     if any, rides along in `data.code`. One route can refuse for several
+ *     reasons that ask the caller for different things.
  */
 export async function upstreamError(res: Response, context: string, responseBody?: string) {
   const status = mapUpstreamStatus(res.status)
@@ -126,6 +128,7 @@ export async function upstreamError(res: Response, context: string, responseBody
     : undefined
   const conflict = status === 409 ? conflictFacts(errors) : undefined
   const refusal = status === 403 ? errors?.[0]?.detail : undefined
+  const code = status === 403 ? errors?.[0]?.code : undefined
   return createError({
     statusCode: status,
     statusMessage: status === 503
@@ -133,5 +136,6 @@ export async function upstreamError(res: Response, context: string, responseBody
       : (refusal ?? `Request failed (${status})`),
     ...(violations?.length ? { data: { violations } } : {}),
     ...(conflict ? { data: { conflict } } : {}),
+    ...(typeof code === 'string' ? { data: { code } } : {}),
   })
 }

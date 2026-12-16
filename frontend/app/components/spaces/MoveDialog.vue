@@ -10,6 +10,7 @@
  * listing regroups at once and publishing a pending draft cannot move the
  * page back.
  */
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
@@ -26,6 +27,9 @@ const { t } = useI18n()
 const target = ref<string | undefined>()
 const submitting = ref(false)
 const error = ref<string | null>(null)
+/** A refusal that asks for someone else, not a failure. */
+const notice = ref<string | null>(null)
+const submitButton = useTemplateRef<{ $el?: HTMLElement }>('submitButton')
 
 const { spaces, loading, failed, load } = useSpaceOptions()
 const toast = useToast()
@@ -34,6 +38,7 @@ watch(open, async (isOpen) => {
   if (!isOpen) return
   target.value = undefined
   error.value = null
+  notice.value = null
   await load()
 })
 
@@ -41,6 +46,7 @@ async function move() {
   if (!target.value || submitting.value) return
   submitting.value = true
   error.value = null
+  notice.value = null
   try {
     const result = await csrfFetch<{ space: { id: string, name: string } }>(
       `/api/node/${props.nid}/space`,
@@ -55,7 +61,12 @@ async function move() {
     })
   }
   catch (e: unknown) {
-    const status = (e as { statusCode?: number })?.statusCode
+    const err = (e ?? {}) as { statusCode?: number, data?: { data?: { code?: string } } }
+    const status = err.statusCode
+    if (err.data?.data?.code === 'manager_required') {
+      notice.value = t('spaces.move.managerRequired')
+      return
+    }
     error.value = status === 401
       ? t('spaces.move.errorSession')
       : status === 403
@@ -68,6 +79,11 @@ async function move() {
   }
   finally {
     submitting.value = false
+    // The disabled button dropped focus to <body>; hand it back.
+    if (open.value) {
+      await nextTick()
+      submitButton.value?.$el?.focus()
+    }
   }
 }
 </script>
@@ -103,8 +119,18 @@ async function move() {
           :description="t('spaces.move.loadFailed')"
         />
         <UAlert
+          v-if="notice"
+          data-testid="move-space-notice"
+          role="status"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-info"
+          :description="notice"
+        />
+        <UAlert
           v-if="error"
           data-testid="move-space-error"
+          role="alert"
           color="error"
           variant="soft"
           icon="i-lucide-alert-circle"
@@ -119,6 +145,7 @@ async function move() {
           {{ t('common.cancel') }}
         </UButton>
         <UButton
+          ref="submitButton"
           color="primary"
           icon="i-lucide-folder-input"
           :loading="submitting"
