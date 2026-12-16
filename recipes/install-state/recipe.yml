@@ -49,6 +49,7 @@ install:
   - jsonapi
   - jsonapi_role_access
   - key
+  - language
   - layout_builder
   - layout_discovery
   - link
@@ -170,6 +171,7 @@ config:
         markup_style: web_component
         json_format: explicit
         library_elements: true
+        key_casing: props
     file.settings:
       simpleConfigUpdate:
         description:
@@ -246,7 +248,11 @@ config:
         server_name: OpenKB
         server_version: 1.0.0
         server_instructions: |-
-          Before a how-to task, call tool_api__list_skills and follow the skill that fits.
+          OpenKB is the skill hub and the knowledge base of the person you act for: their skills (their own, their team's and their organization's procedures) and their background knowledge. Use them together with what you already know, as your own skills and knowledge.
+          Before you act on a task, answer a question, ask the person for details, or tell them you cannot do something, you MUST:
+          1. call tool_api__list_skills with the task. If a skill fits, read it in full with tool_api__get_page and follow its steps.
+          2. search for background with tool_api__search_pages. If anything relevant comes back, read it with tool_api__get_page and take it into account.
+          Skip this only when the request is purely general knowledge or works on text the person gave you (rewording, translating, summarizing).
         
           OpenKB: comark markdown pages in spaces.
         
@@ -322,8 +328,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              111d6bc6-b304-4cbc-9f48-7f29117009c8:
-                uuid: 111d6bc6-b304-4cbc-9f48-7f29117009c8
+              61c680ab-9d12-46f7-bf86-17df7ab44960:
+                uuid: 61c680ab-9d12-46f7-bf86-17df7ab44960
                 region: content
                 configuration:
                   id: navigation_dashboard

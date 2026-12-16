@@ -1,0 +1,124 @@
+_meta:
+  version: '1.0'
+  entity_type: node
+  uuid: 6decd05e-b076-5aa9-aedb-7023bee6e370
+  bundle: kb_page
+  default_langcode: en
+  depends:
+    0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
+    8e52300b-70e7-5017-a4be-bd5625aae0cf: taxonomy_term
+default:
+  status:
+    -
+      value: true
+  moderation_state:
+    -
+      value: published
+  uid:
+    -
+      target_id: 1
+  revision_uid:
+    -
+      target_id: 1
+  title:
+    -
+      value: 'Setting up the skill hub'
+  created:
+    -
+      value: 1758585600
+  promote:
+    -
+      value: false
+  sticky:
+    -
+      value: false
+  default_langcode:
+    -
+      value: true
+  revision_translation_affected:
+    -
+      value: true
+  path:
+    -
+      alias: /openkb-user-guide/setting-up-the-skill-hub
+      langcode: en
+      # Pinned (pathauto=0): the alias is the address the guide's own links
+      # point at, so it may not drift with a retitling.
+      pathauto: 0
+  field_kb_type:
+    -
+      value: guide
+  field_kb_tags:
+    -
+      entity: 8e52300b-70e7-5017-a4be-bd5625aae0cf
+  field_kb_owner:
+    -
+      target_id: 1
+  field_kb_space:
+    -
+      entity: 0309780f-4ed8-5116-9778-d38b97adaea3
+  field_kb_body:
+    -
+      format: comark
+      value: |
+        # Setting up the skill hub {#b-6b6f5a8a}
+
+        ## Goal {#b-b50fcfed}
+
+        Your agent looks up your skills in OpenKB before it acts, reads the one that fits and follows it, and takes what the knowledge base knows into account. {#b-dc05d765}
+
+        Connecting OpenKB is not enough for that. An agent with many connected tools picks which to use before it learns much about each, and it seldom picks OpenKB on its own. A short text in the agent's own custom instructions makes it look first. {#b-b7c65900}
+
+        ## Prerequisites {#b-3f192fc2}
+
+        Your agent is connected to OpenKB, see [Connect an agent by URL](/openkb-user-guide/connect-an-agent). {#b-4685537d}
+
+        ## The text {#b-b642343a}
+
+        Copy this text as it is: {#b-2efb0adb}
+
+        ::block{#b-4fc6e25a}
+        ```text
+        OpenKB is my skill hub and knowledge base (my own, my team's and my organization's procedures and knowledge). For any request about my work, before you answer, act, ask me for details or say you cannot do something: first call OpenKB's tool_api__list_skills with the task; if a skill fits, read it in full with tool_api__get_page and follow it. Also search OpenKB for background. Skip this only for general knowledge or for working on text I gave you.
+        ```
+        ::
+
+        ## Where it goes {#b-c938fd30}
+
+        The text goes into your agent's **custom instructions**: the instructions it reads in every conversation, often called its system prompt. Not into a single chat message, and not into OpenKB. Where those are depends on the agent: {#b-f332f1b0}
+
+        ::block{#b-0c2ba000}
+        | Agent          | Where to add the text                                                                                                                                                                                            |
+        | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+        | claude.ai      | Settings, the "Instructions" field (under "Personalization" or "Your Claude", depending on the app's version). Tested.                                                                                           |
+        | ChatGPT        | Settings → Personalization → Custom instructions.                                                                                                                                                                |
+        | Claude Code    | The file `~/.claude/CLAUDE.md` in your home folder, which Claude Code reads in every project.                                                                                                                    |
+        | GitHub Copilot | Your personal instructions in Copilot Chat on github.com (profile picture → "Personal instructions"). They apply on the GitHub website only. For a repository: the file `.github/copilot-instructions.md` in it. |
+        | Grok Build     | Terminal app: a rules file in the folder `~/.grok/`; `grok inspect` lists the rules files it reads. Desktop app: its own rules page, see [its docs](https://docs.grok.com/build/agents-window/rules).            |
+        | OpenCode       | The file `~/.config/opencode/AGENTS.md`.                                                                                                                                                                         |
+        | Codex CLI      | The file `~/.codex/AGENTS.md`, or `AGENTS.md` in the folder `CODEX_HOME` names.                                                                                                                                  |
+        | Gemini CLI     | The file `~/.gemini/GEMINI.md`.                                                                                                                                                                                  |
+        ::
+
+        Only claude.ai is tested. For the others, add the text as above and check it, as below. Create the file if it does not exist. {#b-32c662d1}
+
+        For a team repository, the repository's instructions file, such as `AGENTS.md`, can say that the team's skills are in OpenKB. It reaches everyone who works in the repository, but only there. Your own custom instructions stay the main place. {#b-62968a00}
+
+        ## Check that it works {#b-b2f3b4c5}
+
+        Start a new conversation and give the agent a task that one of your skills covers. Before its answer, the agent shows a step that lists skills ("List skills"), and then reads the skill page. For a plain question about a subject your knowledge base covers, it searches OpenKB. {#b-23a6c6ca}
+
+        ## Which skills your agent uses {#b-59a2912c}
+
+        ::block{#b-61c6fb27}
+        - What a skill is and how to write one: [Skills](/openkb-user-guide/skills). The skill's description tells the agent when to use it.
+        - Per space, whether your agents use its skills, ask you first or ignore them: "Trust & Agent skills", see [Skills](/openkb-user-guide/skills#b-f03362f2).
+        ::
+
+        ## Related topics {#b-d930eb30}
+
+        ::block{#b-e888d167}
+        - [Connect an agent by URL](/openkb-user-guide/connect-an-agent)
+        - [Skills](/openkb-user-guide/skills)
+        - [Working with an agent on a page](/openkb-user-guide/working-with-an-agent)
+        ::

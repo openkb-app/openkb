@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: 5543f92b-9b1b-583e-b241-75eabca34859
   bundle: kb_page
-  default_langcode: en
   depends:
     0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
     2323ab5c-5489-52da-ac0c-0bbb5e646fb1: taxonomy_term
@@ -41,7 +40,7 @@ default:
   path:
     -
       alias: /openkb-user-guide/backups-and-updates
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the guide's own links
       # point at, so it may not drift with a retitling.
       pathauto: 0

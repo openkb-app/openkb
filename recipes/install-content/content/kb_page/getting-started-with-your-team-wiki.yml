@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: 302717e4-9d2e-5d5f-ace8-e93603e9e30b
   bundle: kb_page
-  default_langcode: en
   depends:
     3749b229-05a5-5926-a833-8624a4c98d4a: openkb_space
 default:
@@ -40,7 +39,7 @@ default:
   path:
     -
       alias: /team-wiki/getting-started-with-your-team-wiki
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the tests and other pages
       # point at, so it may not drift with a retitling.
       pathauto: 0

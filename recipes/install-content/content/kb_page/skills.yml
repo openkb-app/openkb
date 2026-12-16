@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: ffb3a69d-ce78-5969-87c7-d01013bf1c8e
   bundle: kb_page
-  default_langcode: en
   depends:
     0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
     8e52300b-70e7-5017-a4be-bd5625aae0cf: taxonomy_term
@@ -41,7 +40,7 @@ default:
   path:
     -
       alias: /openkb-user-guide/skills
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the guide's own links
       # point at, so it may not drift with a retitling.
       pathauto: 0
@@ -124,6 +123,7 @@ default:
         ## Related topics {#b-4188565e}
 
         ::block{#b-99c9130b}
+        - [Setting up the skill hub](/openkb-user-guide/setting-up-the-skill-hub): make your agent look up skills before it acts.
         - [Customizing page types](/openkb-user-guide/customizing-page-types)
         - [Working with an agent on a page](/openkb-user-guide/working-with-an-agent)
         - [How trust works](/openkb-user-guide/how-trust-works)

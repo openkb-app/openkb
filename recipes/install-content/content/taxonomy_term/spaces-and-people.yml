@@ -3,7 +3,6 @@ _meta:
   entity_type: taxonomy_term
   uuid: ec808cff-e174-548d-8d32-2b3b119894e8
   bundle: kb_tags
-  default_langcode: en
 default:
   status:
     -

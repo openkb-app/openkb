@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: df75d510-d373-5e75-869d-dd7dfcb0b008
   bundle: kb_page
-  default_langcode: en
   depends:
     f8bb0b55-9b83-51be-b3e9-3efd8c5ac6de: openkb_space
 default:
@@ -40,7 +39,7 @@ default:
   path:
     -
       alias: /knowledge-base/getting-started-with-your-knowledge-base
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the tests and other pages
       # point at, so it may not drift with a retitling.
       pathauto: 0

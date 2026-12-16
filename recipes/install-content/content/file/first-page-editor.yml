@@ -2,7 +2,6 @@ _meta:
   version: '1.0'
   entity_type: file
   uuid: 763861a6-da15-56be-baeb-4c9a76212407
-  default_langcode: en
 default:
   uid:
     -
