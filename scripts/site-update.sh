@@ -4,6 +4,7 @@
 #
 #  - database updates and deploy hooks,
 #  - config import, when the sync directory holds an export,
+#  - openKB's own texts for the site's languages,
 #  - cache rebuild,
 #  - the install marker the cron service reads.
 #
@@ -21,6 +22,7 @@ $DRUSH deploy:hook -y
 if ls config/sync/*.yml >/dev/null 2>&1; then
   $DRUSH config:import -y
 fi
+./scripts/import-translations.sh
 $DRUSH cache:rebuild
 
 # Reaching this point means the site bootstrapped and its updates ran, so the

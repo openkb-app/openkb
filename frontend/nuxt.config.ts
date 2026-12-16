@@ -26,12 +26,17 @@ export default defineNuxtConfig({
   // - URLs carry no locale prefix.
   // - The UI language: the person's choice (the module cookie, kept by
   //   `setLocale()`), else the browser language, else the default locale.
+  //   Only a locale the site enables in Drupal is shown
+  //   (app/plugins/site-languages.ts).
   i18n: {
     defaultLocale,
     strategy: 'no_prefix',
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'okb_locale',
+      // The session cookie's domain, so Drupal gets the cookie too
+      // (`SESSION_COOKIE_DOMAIN`, docker/frontend/entrypoint.sh).
+      cookieDomain: '',
       fallbackLocale: defaultLocale,
     },
     locales: [

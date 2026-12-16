@@ -1,3 +1,5 @@
+import { FALLBACK_SITE_LANGUAGES, type SiteLanguages } from './site-languages'
+
 /**
  * The session user as the chrome renders them.
  *
@@ -6,7 +8,7 @@
  * page but which stays a valid answer (a session that expired between SSR and
  * the fetch). Every consumer therefore has to render the signed-out case.
  */
-export interface OkbUser {
+export interface OkbUser extends SiteLanguages {
   name: string | null
   uid: number | null
   /** Drupal's `user_picture` file, absolute on the backend origin. */
@@ -57,13 +59,14 @@ export interface OkbUser {
   /** The account's JSON:API id. Null for an anonymous session. */
   uuid: string | null
   /**
-   * The account's `preferred_langcode`, which Drupal sends mails in. Written
-   * from the UI language, never read for it. Null for an anonymous session.
+   * The account's `preferred_langcode`: written from the UI language, read
+   * neither for it nor for mails. Null for an anonymous session.
    */
   langcode: string | null
 }
 
 export const ANONYMOUS_USER: OkbUser = Object.freeze({
+  ...FALLBACK_SITE_LANGUAGES,
   name: null,
   uid: null,
   picture: null,

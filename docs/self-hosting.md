@@ -84,6 +84,22 @@ MAILER_DSN=smtp://LOGIN%40smtp-brevo.com:SMTP_KEY@smtp-relay.brevo.com:2525
 
 Brevo's SMTP login carries an `@`; it is written `%40` in the DSN.
 
+## Languages
+
+The site's languages are Drupal's language list (`/admin/config/regional/language`): which languages the UI offers, in which order, and the default language. Site managers keep it (`configure site languages`); language detection and content language settings stay with administrators.
+
+- The UI language is the person's choice in the account menu, else the browser language, else the default language — among the languages the site offers that the frontend ships (English, German). The frontend keeps it in the `okb_locale` cookie on `SESSION_COOKIE_DOMAIN`, and Drupal answers in it: its forms, messages and mails.
+- A mail goes out in the UI language of the person whose action sends it; a mail sent from cron in the default language. An account records the language its person last used; an account made by an invite starts with the inviter's.
+- A new site offers English and German. Adding a language imports Drupal's translations for it from localize.drupal.org, so the site needs to reach it. openKB's own texts for German, its mail templates included, come with the install and with every `openkb-update`.
+
+Make German the default language, e.g. at install:
+
+```sh
+docker compose exec drupal drush config:set system.site default_langcode de -y
+```
+
+A site that has no German yet adds it first: `drush language:add de`.
+
 ## The reverse proxy
 
 Whatever proxy sits in front has to:

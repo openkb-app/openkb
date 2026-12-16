@@ -32,10 +32,12 @@ parameters:
 
   # A JSON:API read renders processed body text, so core's required contexts
   # would land on the normalization and split its cache. The parameter is
-  # global — every render array, admin UI included — and safe here: one
-  # language, and Drupal's HTML is admin-only under Default Admin, one theme
-  # per URL.
+  # global — every render array, admin UI included. Page bodies carry no
+  # language; custom_elements adds `languages:language_interface` to the CE
+  # answers that attach libraries, the forms among them. Drupal's HTML is
+  # admin-only under Default Admin, one theme per URL.
   # @see \Drupal\Tests\openkb_jsonapi\Kernel\NormalizationCacheContextsTest
+  # @see \Drupal\Tests\openkb_language\Kernel\SiteLanguagesTest
   renderer.config:
     required_cache_contexts: ['user.permissions']
     # Core's defaults, repeated: a container_yamls parameter replaces the whole

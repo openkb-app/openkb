@@ -30,7 +30,10 @@ COPY web web/
 # Next to the composer-installed recipes they build on.
 COPY recipes recipes/
 # What openkb-install and openkb-update run.
-COPY scripts/site-install.sh scripts/site-update.sh scripts/ensure-oauth-keys.sh scripts/setup-collab-oauth.sh scripts/
+COPY scripts/site-install.sh scripts/site-update.sh scripts/ensure-oauth-keys.sh scripts/setup-collab-oauth.sh \
+     scripts/import-translations.sh scripts/
+# openKB's own texts, which import-translations.sh imports.
+COPY translations translations/
 
 # - files/ holds everything that persists: public, private, config sync.
 # - web/files and config/sync point into it.

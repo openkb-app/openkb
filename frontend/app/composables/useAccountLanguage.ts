@@ -5,9 +5,9 @@ import type { OkbUser } from '#shared/utils/user'
 const JSON_API = 'application/vnd.api+json'
 
 /**
- * Keeps the signed-in account's `preferred_langcode` on the UI language, so
- * Drupal sends mails in it. The UI never reads it back: its language is the
- * `okb_locale` cookie's.
+ * Keeps the signed-in account's `preferred_langcode` on the UI language. It
+ * is recorded only: mails go out in the sender's UI language, and the UI's
+ * language is the `okb_locale` cookie's.
  *
  * Browser only, as a write needs the session's CSRF token.
  */

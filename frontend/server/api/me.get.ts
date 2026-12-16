@@ -1,6 +1,6 @@
 import { defineEventHandler } from 'h3'
 import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
-import { drupalFetch, publicDrupalBaseUrl, sitePermissions } from '../utils/drupal'
+import { drupalFetch, publicDrupalBaseUrl, siteInfo } from '../utils/drupal'
 import { resolveActor } from '../utils/actor'
 import { BACKEND_PERMISSION, PROFILE_PERMISSION, UPDATE_STATUS_PERMISSION } from '#shared/utils/user'
 import { PAGE_CREATE_PERMISSION, SPACE_TRUST_PERMISSION, USER_INVITE_PERMISSION } from '#shared/utils/kb-spaces'
@@ -19,11 +19,14 @@ import { canCreateSpace } from '../utils/spaces'
  * `canViewUpdates` and `canViewProfiles` ride along because the chrome needs
  * them before it draws, and this payload already loads once per page. The
  * permission flags come off the permissions Drupal reports for the session
- * ({@link sitePermissions}) — one JSON read, no page rendered; Drupal still
+ * ({@link siteInfo}) — one JSON read, no page rendered; Drupal still
  * decides every access behind them.
  * `canCreatePage` is the site-wide half only: which spaces a page may be
  * created in is `canWrite` on `/api/spaces`. `canInvite` likewise: the space
  * must be one the session manages (`canManage`).
+ *
+ * `languages` and `defaultLanguage` are the site languages, off the same site
+ * info read; anonymous sessions get them too, as the sign-in pages offer them.
  *
  * `canChat` is whether the AI assistant can act for the account. Drupal issues
  * an administrator no agent token: user 1, or an account with an administrator
@@ -61,7 +64,9 @@ function isAdministratorAccount(uid: number, user: JsonApiUsers): boolean {
 export default defineEventHandler(async (event) => {
   const { uid } = await resolveActor(event)
   if (uid == null) {
+    const { languages } = await siteInfo(event)
     return {
+      ...languages,
       name: null,
       uid: null,
       picture: null,
@@ -85,14 +90,15 @@ export default defineEventHandler(async (event) => {
     .addFields('user_role--user_role', ['is_admin'])
     .addInclude(['user_picture', 'roles'])
   const userPath = `/jsonapi/user/user?${params.getQueryString({ encodeValuesOnly: true })}`
-  const [user, permissions, mayCreateSpace] = await Promise.all([
+  const [user, { permissions, languages }, mayCreateSpace] = await Promise.all([
     drupalFetch<JsonApiUsers>(event, userPath),
-    sitePermissions(event),
+    siteInfo(event),
     canCreateSpace(event),
   ])
   const account = user.data?.[0]
   const attrs = account?.attributes
   return {
+    ...languages,
     // Same precedence as Drupal's own getDisplayName() exposure elsewhere
     // (CE-API current_user, the @-mention search).
     name: attrs?.display_name ?? attrs?.name ?? null,

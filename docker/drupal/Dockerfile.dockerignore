@@ -5,6 +5,7 @@
 !openkb
 !recipes
 !scripts
+!translations
 !web
 !docker/drupal
 **/.git*

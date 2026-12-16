@@ -1,0 +1,1208 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: openkb\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Language: de\n"
+
+msgid "%inviter invited you to the space %space."
+msgstr "%inviter hat dich in den Bereich %space eingeladen."
+
+msgid "%label is the type of 1 page. Change its type before deleting %label."
+msgid_plural "%label is the type of @count pages. Change their type before deleting %label."
+msgstr[0] "%label ist der Typ einer Seite. Ändere ihren Typ, bevor du %label löschst."
+msgstr[1] "%label ist der Typ von @count Seiten. Ändere ihren Typ, bevor du %label löschst."
+
+msgid "@description <a href=\":guide\">How trust works</a>"
+msgstr "@description <a href=\":guide\">So funktioniert Vertrauen</a>"
+
+msgid "@missing of the @total pages the tree of /@slug names are not in the space, so it was not written."
+msgstr "@missing der @total Seiten, die der Seitenbaum von /@slug nennt, sind nicht im Bereich, daher wurde er nicht geschrieben."
+
+msgid "@who updates this site for you."
+msgstr "@who aktualisiert diese Website für dich."
+
+msgid "A disabled space is hidden from the knowledge base; administrators and site managers still see it here."
+msgstr "Ein deaktivierter Bereich ist in der Wissensdatenbank ausgeblendet; Administratoren und die Website-Verwaltung sehen ihn hier weiterhin."
+
+msgid "A node's editing record for the frontend: its revision history as custom elements, held to the space that owns the page."
+msgstr "Der Bearbeitungsverlauf einer Seite für das Frontend: ihre Revisionen als Custom Elements, beschränkt auf den Bereich, dem die Seite gehört."
+
+msgid "A space is named by its URL slug: letters, digits, \"-\", \"_\" or \"/\", starting with a letter or digit."
+msgstr "Ein Bereich wird über seinen URL-Slug benannt: Buchstaben, Ziffern, \"-\", \"_\" oder \"/\", beginnend mit einem Buchstaben oder einer Ziffer."
+
+msgid "AI logs"
+msgstr "KI-Protokolle"
+
+msgid "Accept URL"
+msgstr "Annahme-URL"
+
+msgid "Accept invitation"
+msgstr "Einladung annehmen"
+
+msgid "Accept to sign in and set your password."
+msgstr "Annehmen, um dich anzumelden und dein Passwort festzulegen."
+
+msgid "Accept to sign in, choose your name and set your password."
+msgstr "Annehmen, um dich anzumelden, deinen Namen zu wählen und dein Passwort festzulegen."
+
+msgid "Accepted"
+msgstr "Angenommen"
+
+msgid "Acting identity"
+msgstr "Handelnde Identität"
+
+msgid "Add manager"
+msgstr "Zur Verwaltung hinzufügen"
+
+msgid "Add member"
+msgstr "Als Mitglied hinzufügen"
+
+msgid "Add or change the API keys the AI providers authenticate with."
+msgstr "Die API-Schlüssel hinzufügen oder ändern, mit denen sich die KI-Anbieter authentifizieren."
+
+msgid "Add page type"
+msgstr "Seitentyp hinzufügen"
+
+msgid "Add space"
+msgstr "Bereich hinzufügen"
+
+msgid "Add to roster"
+msgstr "Zur Mitgliederliste hinzufügen"
+
+msgid "Add viewer"
+msgstr "Als lesende Person hinzufügen"
+
+msgid "Add, edit, order and delete the languages the site offers, and pick the default language. Language detection and content language settings stay with \"Administer languages\"."
+msgstr "Die Sprachen der Website hinzufügen, bearbeiten, sortieren und löschen sowie die Standardsprache wählen. Spracherkennung und Inhaltssprache bleiben bei „Sprachen verwalten“."
+
+msgid "Add, rename, reorder and delete the types a page can have."
+msgstr "Die Typen, die eine Seite haben kann, hinzufügen, umbenennen, sortieren und löschen."
+
+msgid "Adds the text of the page&#039;s attachments, read by Document Loader, as chunks."
+msgstr "Fügt den von Document Loader gelesenen Text der Anhänge einer Seite als Chunks hinzu."
+
+msgid "Administer page types"
+msgstr "Seitentypen verwalten"
+
+msgid "Administer spaces"
+msgstr "Bereiche verwalten"
+
+msgid "Agent contributions on pages of this type need review"
+msgstr "Agent-Beiträge auf Seiten dieses Typs brauchen eine Prüfung"
+
+msgid "Agent skills"
+msgstr "Agent-Skills"
+
+msgid "Agent skills of %space: %choice."
+msgstr "Agent-Skills von %space: %choice."
+
+msgid "Agent skills of @space"
+msgstr "Agent-Skills von @space"
+
+msgid "Agent tokens"
+msgstr "Agent-Tokens"
+
+msgid "Agents & API clients"
+msgstr "Agenten & API-Clients"
+
+msgid "Agents get these pages as skills, unless a page says otherwise. A skill page cannot be saved without a description."
+msgstr "Agenten erhalten diese Seiten als Skills, außer eine Seite legt etwas anderes fest. Eine Skill-Seite kann nicht ohne Beschreibung gespeichert werden."
+
+msgid "An author is named by their user name, at most @max characters."
+msgstr "Ein Autor wird über seinen Benutzernamen angegeben, höchstens @max Zeichen."
+
+msgid "An invite by email onto a space."
+msgstr "Eine Einladung per E-Mail in einen Bereich."
+
+msgid "Ask first"
+msgstr "Zuerst fragen"
+
+msgid "Attachment chunks"
+msgstr "Anhang-Chunks"
+
+msgid "Attachment text: file @fid (@name) could not be read, kept as no text: @message"
+msgstr "Anhangtext: Datei @fid (@name) konnte nicht gelesen werden, wird ohne Text geführt: @message"
+
+msgid "Attachment text: file @fid (@name) failed @n reads, kept as no text."
+msgstr "Anhangtext: Datei @fid (@name) konnte @n-mal nicht gelesen werden, wird ohne Text geführt."
+
+msgid "Attachment text: file @fid (@name) has no readable text: @reason"
+msgstr "Anhangtext: Datei @fid (@name) hat keinen lesbaren Text: @reason"
+
+msgid "Calculated per space from its manager and member rosters; named by the agent write scope."
+msgstr "Pro Bereich aus seinen Verwaltungs- und Mitgliederlisten berechnet; benannt nach dem Agent-Schreib-Scope."
+
+msgid "Calculated per space from its manager and member rosters; space-scoped publishing rights."
+msgstr "Pro Bereich aus seinen Verwaltungs- und Mitgliederlisten berechnet; Veröffentlichungsrechte je Bereich."
+
+msgid "Calculated per space from its manager roster; gates the space's own settings, roster and review policy."
+msgstr "Pro Bereich aus seiner Verwaltungsliste berechnet; schützt die Einstellungen, die Mitgliederliste und die Prüfregeln des Bereichs."
+
+msgid "Calculated per space from its roster and read access; named by the agent read scope."
+msgstr "Pro Bereich aus seiner Mitgliederliste und seinem Lesezugriff berechnet; benannt nach dem Agent-Lese-Scope."
+
+msgid "Checkpoint of node @nid: dropped file @uuid from @field, which neither the page holds nor the session uploaded."
+msgstr "Zwischenstand von Node @nid: Datei @uuid aus @field entfernt, da sie weder zur Seite gehört noch in der Sitzung hochgeladen wurde."
+
+msgid "Collaborative session access"
+msgstr "Zugriff auf gemeinsame Bearbeitungssitzung"
+
+msgid "Comark sections"
+msgstr "Comark-Abschnitte"
+
+msgid "Configure a Space entity type."
+msgstr "Den Entitätstyp „Bereich“ konfigurieren."
+
+msgid "Configure site languages"
+msgstr "Sprachen der Website konfigurieren"
+
+msgid "Confirm that every page is re-embedded with the new embeddings model."
+msgstr "Bestätige, dass jede Seite mit dem neuen Embedding-Modell neu eingebettet wird."
+
+msgid "Connect an agent, and manage the clients that act as you."
+msgstr "Einen Agenten verbinden und die Clients verwalten, die als du handeln."
+
+msgid "Connect-by-URL for MCP clients: the internal RFC 7591 bridge behind the frontend pass-through, the site policy a self-registration is held to, and the cap that holds every client to the scopes it registered with."
+msgstr "Verbinden per URL für MCP-Clients: die interne RFC-7591-Brücke hinter dem Frontend-Durchgang, die Website-Richtlinie für Selbstregistrierungen und die Begrenzung, die jeden Client auf die bei der Registrierung angegebenen Scopes festlegt."
+
+msgid "Could not reach the release feed. Last success: @date."
+msgstr "Der Release-Feed war nicht erreichbar. Zuletzt erfolgreich: @date."
+
+msgid "Could not read the release feed from @host."
+msgstr "Der Release-Feed von @host konnte nicht gelesen werden."
+
+msgid "Create an account by email, with no role, and send it a one-time login link."
+msgstr "Ein Konto per E-Mail anlegen, ohne Rolle, und ihm einen Einmal-Anmeldelink senden."
+
+msgid "Create and edit pages on your behalf, and delete pages it created that nobody else touched."
+msgstr "In deinem Namen Seiten erstellen und bearbeiten sowie selbst erstellte Seiten löschen, die sonst niemand bearbeitet hat."
+
+msgid "Create new pages."
+msgstr "Neue Seiten erstellen."
+
+msgid "Create spaces"
+msgstr "Bereiche erstellen"
+
+msgid "Database updates are pending: the site is held until an administrator has run update.php."
+msgstr "Datenbank-Updates stehen aus: Die Website ist angehalten, bis ein Administrator update.php ausgeführt hat."
+
+msgid "Decide per space how much you trust its content and whether your agents use its agent skills."
+msgstr "Lege pro Bereich fest, wie sehr du seinen Inhalten vertraust und ob deine Agenten seine Agent-Skills nutzen."
+
+msgid "Default (@level)"
+msgstr "Standard (@level)"
+
+msgid "Delete unpublished pages it created, until someone else edits them."
+msgstr "Unveröffentlichte Seiten löschen, die es selbst erstellt hat, solange niemand anderes sie bearbeitet."
+
+msgid "Description field is required for a page provided to agents as a skill."
+msgstr "Das Beschreibungsfeld ist erforderlich für eine Seite, die Agenten als Skill bereitgestellt wird."
+
+msgid "Development build: no release to compare with."
+msgstr "Entwicklungs-Build: kein Release zum Vergleichen."
+
+msgid "Edit existing pages."
+msgstr "Bestehende Seiten bearbeiten."
+
+msgid "Edit pages in the spaces you may edit."
+msgstr "Seiten in den Bereichen bearbeiten, in denen du bearbeiten darfst."
+
+msgid "Edit the email sent to a person invited by email onto a space who signed in before. Available variables are: [site:name], [site:url], [user:display-name], [user:account-name], [user:mail], [site:login-url], [openkb_invite:inviter], [openkb_invite:space], [openkb_invite:accept-url]."
+msgstr "Die E-Mail bearbeiten, die an eine per E-Mail in einen Bereich eingeladene Person gesendet wird, die sich schon einmal angemeldet hat. Verfügbare Variablen sind: [site:name], [site:url], [user:display-name], [user:account-name], [user:mail], [site:login-url], [openkb_invite:inviter], [openkb_invite:space], [openkb_invite:accept-url]."
+
+msgid "Edit the email sent to a person invited by email onto a space, while they have not signed in yet. Available variables are: [site:name], [site:url], [user:display-name], [user:account-name], [user:mail], [site:login-url], [openkb_invite:inviter], [openkb_invite:space], [openkb_invite:login-url]."
+msgstr "Die E-Mail bearbeiten, die an eine per E-Mail in einen Bereich eingeladene Person gesendet wird, solange sie sich noch nicht angemeldet hat. Verfügbare Variablen sind: [site:name], [site:url], [user:display-name], [user:account-name], [user:mail], [site:login-url], [openkb_invite:inviter], [openkb_invite:space], [openkb_invite:login-url]."
+
+msgid "Enter a valid email address, such as name@example.com."
+msgstr "Gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
+
+msgid "Every space, enabled or disabled: view, edit, delete, revisions."
+msgstr "Jeder Bereich, aktiviert oder deaktiviert: anzeigen, bearbeiten, löschen, Revisionen."
+
+msgid "Field @field is not exposed in the frontmatter: @owner holds its key."
+msgstr "Feld @field ist nicht im Frontmatter verfügbar: @owner belegt seinen Schlüssel."
+
+msgid "Filters queries run in Drupal to the spaces the account may read."
+msgstr "Beschränkt in Drupal ausgeführte Abfragen auf die Bereiche, die das Konto lesen darf."
+
+msgid "For a never-signed-in account"
+msgstr "Für ein Konto, das sich noch nie angemeldet hat"
+
+msgid "Holds a site that booted on a newer image with database updates still pending: maintenance mode until an administrator has run update.php, lifted on the first request that finds nothing pending."
+msgstr "Hält eine Website an, die mit einem neueren Image gestartet ist, während Datenbank-Updates ausstehen: Wartungsmodus, bis ein Administrator update.php ausgeführt hat; aufgehoben bei der ersten Anfrage, die nichts Ausstehendes findet."
+
+msgid "Holds the page types site managers maintain. Publishes the kb_page frontmatter contract as JSON Schema on `GET /openkb/schema`. The `frontmatter` form display is the single exposure contract: fields placed there appear in the schema, in display order, with widget settings as rendering hints. Also carries the allowed HTML tags and attributes of the body text format, the hosts images may load from, the upload limits of the file fields, and the custom-elements formatter that keeps a boolean field a boolean on the wire."
+msgstr "Enthält die Seitentypen, die die Website-Verwaltung pflegt. Veröffentlicht den Frontmatter-Vertrag von kb_page als JSON Schema unter `GET /openkb/schema`. Die Formularanzeige `frontmatter` ist der einzige Vertrag dafür, was freigegeben wird: Dort platzierte Felder erscheinen im Schema, in Anzeigereihenfolge, mit den Widget-Einstellungen als Darstellungshinweise. Enthält außerdem die erlaubten HTML-Tags und -Attribute des Textformats für den Seiteninhalt, die Hosts, von denen Bilder laden dürfen, die Upload-Grenzen der Dateifelder und den Custom-Elements-Formatter, der ein boolesches Feld bei der Übertragung boolesch hält."
+
+msgid "How a site handles available updates: the update module checks daily, nobody gets update notification mails, and the OpenKB update status names newer and security builds."
+msgstr "Wie eine Website mit verfügbaren Updates umgeht: Das Update-Modul prüft täglich, niemand erhält Update-Benachrichtigungen per E-Mail, und der OpenKB-Update-Status nennt neuere Builds und Sicherheits-Builds."
+
+msgid "How to update OpenKB"
+msgstr "So aktualisierst du OpenKB"
+
+msgid "In spaces with agent review on, what an agent wrote on these pages needs a human sign-off before the page is published. Spaces with agent review off never ask for it. Agents may give unpublished pages this type."
+msgstr "In Bereichen mit Agent-Prüfung braucht, was ein Agent auf diesen Seiten geschrieben hat, eine menschliche Freigabe, bevor die Seite veröffentlicht wird. Bereiche ohne Agent-Prüfung fragen nie danach. Agenten dürfen unveröffentlichten Seiten diesen Typ geben."
+
+msgid "Installed build"
+msgstr "Installierter Build"
+
+msgid "Invitation (person invited to a space)"
+msgstr "Einladung (in einen Bereich eingeladene Person)"
+
+msgid "Invitation (person with an account)"
+msgstr "Einladung (Person mit Konto)"
+
+msgid "Invite"
+msgstr "Einladung"
+
+msgctxt "Validation"
+msgid "Invite"
+msgstr "Einladung"
+
+msgid "Invite users"
+msgstr "Benutzer einladen"
+
+msgid "Invited"
+msgstr "Eingeladen"
+
+msgid "Invitee"
+msgstr "Eingeladene Person"
+
+msgid "Inviter"
+msgstr "Einladende Person"
+
+msgid "Invites"
+msgstr "Einladungen"
+
+msgid "Invites people by email onto a space roster over JSON:API: the account, the invite mail, and an invite record per space; the invitee joins on accepting."
+msgstr "Lädt Personen per E-Mail über JSON:API auf die Mitgliederliste eines Bereichs ein: das Konto, die Einladungs-E-Mail und ein Einladungsdatensatz pro Bereich; die eingeladene Person tritt bei, wenn sie annimmt."
+
+msgid "It acts on behalf of you (@user). Everything it writes is recorded as '@user via @name'."
+msgstr "Er handelt in deinem Namen (@user). Alles, was er schreibt, wird als '@user via @name' erfasst."
+
+msgid "It is connected to another account. To connect it to yours, remove this server from your client and add it again: the client then registers anew, for you."
+msgstr "Er ist mit einem anderen Konto verbunden. Um ihn mit deinem zu verbinden, entferne diesen Server aus deinem Client und füge ihn erneut hinzu: Der Client registriert sich dann neu, für dich."
+
+msgid "Join @space"
+msgstr "@space beitreten"
+
+msgid "Last checked"
+msgstr "Zuletzt geprüft"
+
+msgid "Leave empty to name the account from its email address."
+msgstr "Leer lassen, um das Konto nach seiner E-Mail-Adresse zu benennen."
+
+msgid "Level in a space"
+msgstr "Stufe in einem Bereich"
+
+msgid "Link to @path dropped the fragment #@fragment: no block of the page answers it."
+msgstr "Link auf @path hat das Fragment #@fragment verloren: Kein Block der Seite passt dazu."
+
+msgid "List of spaces."
+msgstr "Liste der Bereiche."
+
+msgid "Lupus Decoupled Drupal"
+msgstr "Lupus Decoupled Drupal"
+
+msgid "Manage a space"
+msgstr "Einen Bereich verwalten"
+
+msgid "Manage all spaces"
+msgstr "Alle Bereiche verwalten"
+
+msgid "Manage the space: its roster, read access and outline."
+msgstr "Den Bereich verwalten: seine Mitgliederliste, seinen Lesezugriff und seine Gliederung."
+
+msgid "Managers"
+msgstr "Verwaltung"
+
+msgid "Members"
+msgstr "Mitglieder"
+
+msgid "My agents"
+msgstr "Meine Agenten"
+
+msgid "Name of this agent"
+msgstr "Name dieses Agenten"
+
+msgid "New space %label has been created."
+msgstr "Neuer Bereich %label wurde erstellt."
+
+msgid "Newest build"
+msgstr "Neuester Build"
+
+msgid "No database updates are pending: the update hold is lifted."
+msgstr "Keine Datenbank-Updates ausstehend: Die Update-Sperre ist aufgehoben."
+
+msgid "No space at /@slug, so its page tree was not written."
+msgstr "Kein Bereich unter /@slug, daher wurde sein Seitenbaum nicht geschrieben."
+
+msgid "Obsolete, empty. openkb_collab_api_post_update_retire_media_02() uninstalls it."
+msgstr "Veraltet, leer. openkb_collab_api_post_update_retire_media_02() deinstalliert es."
+
+msgid "One embedding per section of the page, as the comark sidecar cut them: the chunk keeps the block a citation lands on and the headings it sits under. The Main Content field must be the `chunks` property of the comark_indexable processor."
+msgstr "Ein Embedding pro Abschnitt der Seite, so wie der Comark-Sidecar sie geschnitten hat: Der Chunk behält den Block, auf den ein Zitat verweist, und die Überschriften, unter denen er steht. Das Feld „Main Content“ muss die Eigenschaft `chunks` des Prozessors comark_indexable sein."
+
+msgid "Only an administrator may store a key this way. Type the key in, or read it from an environment variable that holds an AI key."
+msgstr "Nur ein Administrator darf einen Schlüssel auf diese Weise speichern. Gib den Schlüssel ein oder lies ihn aus einer Umgebungsvariable, die einen KI-Schlüssel enthält."
+
+msgid "Only environment variables that hold an AI key may be read, those starting with <code>AI_</code>, such as <code>AI_OPENAI_API_KEY</code>."
+msgstr "Nur Umgebungsvariablen mit einem KI-Schlüssel dürfen gelesen werden, also solche, die mit <code>AI_</code> beginnen, z. B. <code>AI_OPENAI_API_KEY</code>."
+
+msgid "OpenKB"
+msgstr "OpenKB"
+
+msgid "OpenKB Agent"
+msgstr "OpenKB Agent"
+
+msgid "OpenKB Agent Registration"
+msgstr "OpenKB Agent Registration"
+
+msgid "OpenKB Collaboration API"
+msgstr "OpenKB Collaboration API"
+
+msgid "OpenKB Files"
+msgstr "OpenKB Files"
+
+msgid "OpenKB Invite"
+msgstr "OpenKB Invite"
+
+msgid "OpenKB JSON:API"
+msgstr "OpenKB JSON:API"
+
+msgid "OpenKB Language"
+msgstr "OpenKB Language"
+
+msgid "OpenKB Mail"
+msgstr "OpenKB Mail"
+
+msgid "OpenKB Mail Theme"
+msgstr "OpenKB Mail Theme"
+
+msgid "OpenKB Media Library"
+msgstr "OpenKB Media Library"
+
+msgid "OpenKB Revision"
+msgstr "OpenKB Revision"
+
+msgid "OpenKB Schema"
+msgstr "OpenKB Schema"
+
+msgid "OpenKB Search"
+msgstr "OpenKB Search"
+
+msgid "OpenKB Space"
+msgstr "OpenKB Space"
+
+msgid "OpenKB Space Access"
+msgstr "OpenKB Space Access"
+
+msgid "OpenKB Update Hold"
+msgstr "OpenKB Update Hold"
+
+msgid "OpenKB Update Status"
+msgstr "OpenKB Update Status"
+
+msgid "OpenKB User"
+msgstr "OpenKB User"
+
+msgid "OpenKB Workflow"
+msgstr "OpenKB Workflow"
+
+msgid "OpenKB agent-identity glue around simple_oauth_personal_consumers: the acting-identity resolution the decoupled frontend reads and the agent-token labelling."
+msgstr "OpenKB-Agentenidentität rund um simple_oauth_personal_consumers: die Auflösung der handelnden Identität, die das entkoppelte Frontend liest, und die Benennung der Agent-Tokens."
+
+msgid "OpenKB chunk index"
+msgstr "OpenKB-Chunk-Index"
+
+msgid "OpenKB commit"
+msgstr "OpenKB-Commit"
+
+msgid "OpenKB frontmatter dry-run validation"
+msgstr "OpenKB-Frontmatter-Testvalidierung"
+
+msgid "OpenKB frontmatter schema"
+msgstr "OpenKB-Frontmatter-Schema"
+
+msgid "OpenKB moderation status"
+msgstr "OpenKB-Moderationsstatus"
+
+msgid "OpenKB site manager"
+msgstr "OpenKB-Website-Verwaltung"
+
+msgid "OpenKB space move"
+msgstr "OpenKB-Bereich verschieben"
+
+msgid "OpenKB space outline"
+msgstr "OpenKB-Bereichsgliederung"
+
+msgid "OpenKB text"
+msgstr "OpenKB-Text"
+
+msgid "OpenKB updates"
+msgstr "OpenKB-Updates"
+
+msgid "Others see this name in mentions and bylines."
+msgstr "Andere sehen diesen Namen in Erwähnungen und Autorenzeilen."
+
+msgid "Others see this name in mentions and bylines. An administrator can change it."
+msgstr "Andere sehen diesen Namen in Erwähnungen und Autorenzeilen. Ein Administrator kann ihn ändern."
+
+msgid "Outline"
+msgstr "Gliederung"
+
+msgid "Page @nid is stored as written: @reason"
+msgstr "Seite @nid wird so gespeichert, wie sie geschrieben wurde: @reason"
+
+msgid "Page @nid keeps its body: it was edited after it was re-spelled."
+msgstr "Seite @nid behält ihren Inhalt: Sie wurde nach der Umschreibung bearbeitet."
+
+msgid "Page @nid keeps its body: re-spelled, its blocks would lose their ids."
+msgstr "Seite @nid behält ihren Inhalt: Umgeschrieben würden ihre Blöcke ihre IDs verlieren."
+
+msgid "Page @nid keeps its body: re-spelled, its text, images or link targets differ."
+msgstr "Seite @nid behält ihren Inhalt: Umgeschrieben würden sich Text, Bilder oder Linkziele unterscheiden."
+
+msgid "Page @nid keeps its body: the sidecar refused it. @message"
+msgstr "Seite @nid behält ihren Inhalt: Der Sidecar hat ihn abgelehnt. @message"
+
+msgid "Page attachments"
+msgstr "Seitenanhänge"
+
+msgid "Page file (id, uuid, label, url, display, name)"
+msgstr "Seitendatei (ID, UUID, Bezeichnung, URL, Anzeige, Name)"
+
+msgid "Page files: upload limits (rate, site quota), the upload routes, who may read and change a file, and how a file is served (download or framed embed)."
+msgstr "Seitendateien: Upload-Grenzen (Rate, Website-Kontingent), die Upload-Routen, wer eine Datei lesen und ändern darf und wie eine Datei ausgeliefert wird (Download oder eingebettet im Frame)."
+
+msgctxt "Validation"
+msgid "Page placement"
+msgstr "Seitenplatzierung"
+
+msgid "Page type"
+msgstr "Seitentyp"
+
+msgid "Page types"
+msgstr "Seitentypen"
+
+msgid "Pages of this type are skills by default"
+msgstr "Seiten dieses Typs sind standardmäßig Skills"
+
+msgid "Parent URL"
+msgstr "Übergeordnete URL"
+
+msgid "Programmatic save published node @nid with pending reviews on: @items."
+msgstr "Programmatisches Speichern hat Node @nid trotz ausstehender Prüfungen veröffentlicht: @items."
+
+msgctxt "Validation"
+msgid "Publication blocked by pending reviews"
+msgstr "Veröffentlichung durch ausstehende Prüfungen blockiert"
+
+msgid "Publish content in a space"
+msgstr "Inhalte in einem Bereich veröffentlichen"
+
+msgid "Publishing is blocked: @blocks still await review."
+msgstr "Veröffentlichen ist blockiert: @blocks warten noch auf Prüfung."
+
+msgid "Publishing is blocked: the body must consist of identified blocks."
+msgstr "Veröffentlichen ist blockiert: Der Inhalt muss aus identifizierten Blöcken bestehen."
+
+msgid "Re-embed every page with the chosen embeddings model"
+msgstr "Jede Seite mit dem gewählten Embedding-Modell neu einbetten"
+
+msgid "Read a page's earlier versions."
+msgstr "Frühere Versionen einer Seite lesen."
+
+msgid "Read access"
+msgstr "Lesezugriff"
+
+msgid "Read and write in the space."
+msgstr "Im Bereich lesen und schreiben."
+
+msgid "Read pages in the spaces you belong to."
+msgstr "Seiten in den Bereichen lesen, zu denen du gehörst."
+
+msgid "Read published pages on your behalf."
+msgstr "In deinem Namen veröffentlichte Seiten lesen."
+
+msgid "Read published pages."
+msgstr "Veröffentlichte Seiten lesen."
+
+msgid "Read the newest version of a page, published or not."
+msgstr "Die neueste Version einer Seite lesen, veröffentlicht oder nicht."
+
+msgid "Read the space."
+msgstr "Den Bereich lesen."
+
+msgid "Read unpublished pages, whoever wrote them."
+msgstr "Unveröffentlichte Seiten lesen, egal wer sie geschrieben hat."
+
+msgid "Readable spaces"
+msgstr "Lesbare Bereiche"
+
+msgid "Refusing @account the collaborative session on node @nid: no edit access to @fields."
+msgstr "@account wird die gemeinsame Bearbeitungssitzung für Node @nid verweigert: kein Bearbeitungszugriff auf @fields."
+
+msgid "Registered client %name (%client_id) with scopes %scopes."
+msgstr "Client %name (%client_id) mit den Scopes %scopes registriert."
+
+msgid "Required for security fixes"
+msgstr "Für Sicherheitskorrekturen erforderlich"
+
+msgid "Required if you want to change the <em>Password</em> field below. <a href=\":request_new_url\">Reset your password</a>."
+msgstr "Erforderlich, wenn du das Feld <em>Passwort</em> unten ändern willst. <a href=\":request_new_url\">Passwort zurücksetzen</a>."
+
+msgctxt "Validation"
+msgid "Reserved username"
+msgstr "Reservierter Benutzername"
+
+msgid "Retrieves sections from the chunk index, each cited at the block it opens on."
+msgstr "Ruft Abschnitte aus dem Chunk-Index ab, jeweils zitiert an dem Block, mit dem er beginnt."
+
+msgid "Review sidecar with names"
+msgstr "Prüf-Sidecar mit Namen"
+
+msgid "Running services"
+msgstr "Laufende Dienste"
+
+msgid "Save a page as a draft."
+msgstr "Eine Seite als Entwurf speichern."
+
+msgid "Save password"
+msgstr "Passwort speichern"
+
+msgid "Saved the page type %label."
+msgstr "Seitentyp %label gespeichert."
+
+msgid "Search by meaning and the assistant find pages with this model. Another model empties the search index: until cron has embedded every page again, they only find pages by their words. The vector floor (<code>openkb_search.settings</code>) is measured for text-embedding-3-small: re-measure it for the new model."
+msgstr "Die Suche nach Bedeutung und der Assistent finden Seiten mit diesem Modell. Ein anderes Modell leert den Suchindex: Bis Cron jede Seite neu eingebettet hat, finden sie Seiten nur über ihre Wörter. Die Vektor-Untergrenze (<code>openkb_search.settings</code>) ist für text-embedding-3-small gemessen: Miss sie für das neue Modell neu."
+
+msgid "Search the pages you may read"
+msgstr "Die Seiten durchsuchen, die du lesen darfst"
+
+msgid "Security fix"
+msgstr "Sicherheitskorrektur"
+
+msgid "Security update available"
+msgstr "Sicherheitsupdate verfügbar"
+
+msgctxt "Validation"
+msgid "Service account email"
+msgstr "E-Mail eines Dienstkontos"
+
+msgid "Set your password"
+msgstr "Passwort festlegen"
+
+msgid "Site languages: site managers keep the language list, Drupal speaks the language the frontend cookie names, and mails go out in the recipient's language."
+msgstr "Sprachen der Website: Die Website-Verwaltung pflegt die Sprachliste, Drupal spricht die Sprache, die das Frontend-Cookie nennt, und E-Mails gehen in der Sprache der empfangenden Person hinaus."
+
+msgctxt "Validation"
+msgid "Skill description"
+msgstr "Skill-Beschreibung"
+
+msgctxt "OpenKB space"
+msgid "Space"
+msgstr "Bereich"
+
+msgid "Space access filter"
+msgstr "Bereichszugriffsfilter"
+
+msgctxt "Validation"
+msgid "Space name"
+msgstr "Bereichsname"
+
+msgctxt "Validation"
+msgid "Space outline"
+msgstr "Bereichsgliederung"
+
+msgctxt "Validation"
+msgid "Space outline pages"
+msgstr "Seiten der Bereichsgliederung"
+
+msgid "Space-scoped access control for pages: one access policy plus one node-grants realm turn a space's roster, read access and status into read/write rules across entity access, collections and search, plus the per-space moderation policy the write surface reads and the page URLs a space rename re-derives. Also each person's trust level per space and choice whether their agents use its skills, on the Trust & Agent skills screen."
+msgstr "Bereichsbezogene Zugriffskontrolle für Seiten: Eine Zugriffsrichtlinie und ein Node-Grants-Realm machen aus Mitgliederliste, Lesezugriff und Status eines Bereichs Lese- und Schreibregeln für Entitätszugriff, Sammlungen und Suche; dazu die Moderationsregeln je Bereich, die die Schreibschnittstelle liest, und die Seiten-URLs, die eine Umbenennung des Bereichs neu ableitet. Außerdem die Vertrauensstufe jeder Person pro Bereich und ihre Wahl, ob ihre Agenten dessen Skills nutzen, im Bildschirm „Vertrauen & Agent-Skills“."
+
+msgid "Spaces"
+msgstr "Bereiche"
+
+msgid "Spaces have no settings of their own. Manage their fields and displays in the tabs above."
+msgstr "Bereiche haben keine eigenen Einstellungen. Ihre Felder und Anzeigen verwaltest du in den Tabs oben."
+
+msgid "Spaces hold agent skills: instructions their members write for AI agents. Decide per space whether your agents use them. This changes nobody's access."
+msgstr "Bereiche enthalten Agent-Skills: Anweisungen, die ihre Mitglieder für KI-Agenten schreiben. Lege pro Bereich fest, ob deine Agenten sie nutzen. Das ändert niemandes Zugriff."
+
+msgid "Spaces you may work in"
+msgstr "Bereiche, in denen du arbeiten darfst"
+
+msgid "Take the docker-compose.yml of the newest release, then run: docker compose pull && docker compose up -d"
+msgstr "Hol dir die docker-compose.yml des neuesten Releases und führe dann aus: docker compose pull && docker compose up -d"
+
+msgid "The %field field configures @count text formats; one is the contract, so consumers are left without a format."
+msgstr "Das Feld %field konfiguriert @count Textformate; nur eines ist der Vertrag, daher bleiben die Nutzer ohne Format."
+
+msgid "The OpenKB block-level review model: per-block attribution, the per-space review policy, the publish gate and its review sidecar."
+msgstr "Das blockbasierte Prüfmodell von OpenKB: Zuordnung pro Block, die Prüfregeln je Bereich, die Veröffentlichungssperre und ihr Prüf-Sidecar."
+
+msgid "The OpenKB decoupled write surface for person actions: moving a page to another space."
+msgstr "Die entkoppelte Schreibschnittstelle von OpenKB für Aktionen von Personen: eine Seite in einen anderen Bereich verschieben."
+
+msgid "The OpenKB frame of the HTML mails: header with the site name, card, footer."
+msgstr "Der OpenKB-Rahmen der HTML-E-Mails: Kopfzeile mit dem Namen der Website, Karte, Fußzeile."
+
+msgid "The UI language the frontend keeps in its cookie."
+msgstr "Die Oberflächensprache, die das Frontend in seinem Cookie speichert."
+
+msgid "The URL of the page's nearest published ancestor in its space's tree; the space's URL for a top-level page."
+msgstr "Die URL des nächsten veröffentlichten Vorfahren der Seite im Seitenbaum ihres Bereichs; bei einer Seite der obersten Ebene die URL des Bereichs."
+
+msgid "The access and members of every space: list, view, enable or disable and edit any space, in the backend and over JSON:API. Gives no access to its pages."
+msgstr "Zugriff und Mitglieder jedes Bereichs: jeden Bereich auflisten, anzeigen, aktivieren oder deaktivieren und bearbeiten, im Backend und über JSON:API. Gibt keinen Zugriff auf seine Seiten."
+
+msgid "The account holding the email; the save sets it."
+msgstr "Das Konto mit dieser E-Mail-Adresse; wird beim Speichern gesetzt."
+
+msgid "The collaboration server's service role holds this, to persist collaborated edits and sign-offs in any space."
+msgstr "Die Dienstrolle des Kollaborationsservers hat diese Berechtigung, um gemeinsam bearbeitete Änderungen und Freigaben in jedem Bereich zu speichern."
+
+msgid "The collaboration server's service role holds this. Create OAuth clients on behalf of a registrant the bridge cannot authenticate; it grants no access of its own, since a registered client still has to walk a human through /oauth/authorize."
+msgstr "Die Dienstrolle des Kollaborationsservers hat diese Berechtigung. OAuth-Clients im Namen einer registrierenden Partei anlegen, die die Brücke nicht authentifizieren kann; sie gibt selbst keinen Zugriff, da ein registrierter Client trotzdem einen Menschen durch /oauth/authorize führen muss."
+
+msgid "The display name of who sent the invite."
+msgstr "Der Anzeigename der Person, die die Einladung gesendet hat."
+
+msgid "The email address %mail is reserved for service accounts."
+msgstr "Die E-Mail-Adresse %mail ist für Dienstkonten reserviert."
+
+msgid "The installed OpenKB build, newer builds and missing security fixes."
+msgstr "Der installierte OpenKB-Build, neuere Builds und fehlende Sicherheitskorrekturen."
+
+msgid "The invitee's one-time login link, where they set a password."
+msgstr "Der Einmal-Anmeldelink der eingeladenen Person, über den sie ein Passwort festlegt."
+
+msgid "The mails a person gets from OpenKB as HTML mails in the OpenKB look: the invites and the account mails, as Easy Email templates."
+msgstr "Die E-Mails, die eine Person von OpenKB bekommt, als HTML-E-Mails im OpenKB-Design: die Einladungen und die Konto-E-Mails, als Easy-Email-Vorlagen."
+
+msgid "The name %label gives no URL. Use at least one letter or number."
+msgstr "Der Name %label ergibt keine URL. Verwende mindestens einen Buchstaben oder eine Ziffer."
+
+msgid "The name %label is reserved for a system page."
+msgstr "Der Name %label ist für eine Systemseite reserviert."
+
+msgid "The name of the space the invite is onto."
+msgstr "Der Name des Bereichs, in den eingeladen wird."
+
+msgid "The owner of a new space manages it."
+msgstr "Wer einen neuen Bereich erstellt, verwaltet ihn."
+
+msgid "The page tree as JSON: an ordered list of {\"id\", \"children\"} entries."
+msgstr "Der Seitenbaum als JSON: eine geordnete Liste von {\"id\", \"children\"}-Einträgen."
+
+msgid "The page where an invitee with an account accepts the invite."
+msgstr "Die Seite, auf der eine eingeladene Person mit Konto die Einladung annimmt."
+
+msgid "The product's OpenSearch text analysis: one language-agnostic analyzer, named on every fulltext field of the page index through the backend's field-mapping event. Language-specific analysis is project configuration on the same event."
+msgstr "Die OpenSearch-Textanalyse des Produkts: ein sprachunabhängiger Analyzer, der über das Field-Mapping-Event des Backends jedem Volltextfeld des Seitenindex zugewiesen wird. Sprachspezifische Analyse ist Projektkonfiguration über dasselbe Event."
+
+msgid "The roster the invitee joins: manager, member or viewer."
+msgstr "Die Mitgliederliste, der die eingeladene Person beitritt: Verwaltung, Mitglied oder lesend."
+
+msgid "The search index cannot use this embeddings model: @message"
+msgstr "Der Suchindex kann dieses Embedding-Modell nicht verwenden: @message"
+
+msgid "The search index embeds with %model now. Cron embeds every page again."
+msgstr "Der Suchindex bettet jetzt mit %model ein. Cron bettet jede Seite neu ein."
+
+msgid "The space %label has been updated."
+msgstr "Der Bereich %label wurde aktualisiert."
+
+msgid "The space at /@slug already holds a page tree, which was left alone."
+msgstr "Der Bereich unter /@slug hat bereits einen Seitenbaum, der unverändert blieb."
+
+msgid "The space content entity: identity, roster, read access and outline of one OpenKB space, with its own access handling and revision log."
+msgstr "Die Inhaltsentität „Bereich“: Identität, Mitgliederliste, Lesezugriff und Gliederung eines OpenKB-Bereichs, mit eigener Zugriffsbehandlung und eigenem Revisionsprotokoll."
+
+msgid "The stored value is not shown. Leave the field blank to keep it."
+msgstr "Der gespeicherte Wert wird nicht angezeigt. Lass das Feld leer, um ihn zu behalten."
+
+msgid "The surfaces the collaboration server reaches Drupal through, and the identity it reaches them with: the commit and checkpoint write, the `use collaboration api` permission the space policy honors, and the drush command that provisions the server's OAuth consumer from a deployment's environment."
+msgstr "Die Schnittstellen, über die der Kollaborationsserver Drupal erreicht, und die Identität, mit der er sie erreicht: das Schreiben von Commits und Zwischenständen, die Berechtigung `use collaboration api`, die die Bereichsrichtlinie beachtet, und der Drush-Befehl, der den OAuth-Consumer des Servers aus der Umgebung eines Deployments anlegt."
+
+msgid "The text of the page attachments, JSON: file, file_name, file_url, part and text per chunk. Read by the comark_sections embedding strategy."
+msgstr "Der Text der Seitenanhänge als JSON: file, file_name, file_url, part und text pro Chunk. Wird von der Embedding-Strategie comark_sections gelesen."
+
+msgid "The types a page can have."
+msgstr "Die Typen, die eine Seite haben kann."
+
+msgid "The upload quota %quota is no number of bytes, so every upload is refused."
+msgstr "Das Upload-Kontingent %quota ist keine Anzahl von Bytes, daher wird jeder Upload abgelehnt."
+
+msgid "The upload quota is misconfigured. Ask an administrator."
+msgstr "Das Upload-Kontingent ist falsch konfiguriert. Wende dich an einen Administrator."
+
+msgid "The username %name is reserved."
+msgstr "Der Benutzername %name ist reserviert."
+
+msgid "The username cannot be an email address."
+msgstr "Der Benutzername darf keine E-Mail-Adresse sein."
+
+msgid "The username cannot contain \" via \"."
+msgstr "Der Benutzername darf nicht \" via \" enthalten."
+
+msgid "There is no document type \"@type\". The types are: @types."
+msgstr "Es gibt keinen Dokumenttyp \"@type\". Die Typen sind: @types."
+
+msgid "There is no update range \"@range\". The ranges are: @ranges."
+msgstr "Es gibt keinen Aktualisierungszeitraum \"@range\". Die Zeiträume sind: @ranges."
+
+msgid "This email already has a pending invitation to this space."
+msgstr "Für diese E-Mail-Adresse gibt es bereits eine offene Einladung in diesen Bereich."
+
+msgid "This file would exceed the upload quota of @quota (@used used)."
+msgstr "Diese Datei würde das Upload-Kontingent von @quota überschreiten (@used belegt)."
+
+msgid "Trust"
+msgstr "Vertrauen"
+
+msgid "Trust & Agent skills"
+msgstr "Vertrauen & Agent-Skills"
+
+msgid "Trust of %space: %level."
+msgstr "Vertrauen in %space: %level."
+
+msgid "Trust of @space"
+msgstr "Vertrauen in @space"
+
+msgid "UI language cookie"
+msgstr "Cookie für die Oberflächensprache"
+
+msgid "Update the images: docker compose pull && docker compose up -d"
+msgstr "Images aktualisieren: docker compose pull && docker compose up -d"
+
+msgid "Use"
+msgstr "Nutzen"
+
+msgid "Use the client registration API"
+msgstr "Die Client-Registrierungs-API verwenden"
+
+msgid "Use the collaboration API"
+msgstr "Die Kollaborations-API verwenden"
+
+msgid "User accounts: the profile screen in the frontend, accounts named from their email, the usernames and mails no person may take, and the user lookup."
+msgstr "Benutzerkonten: der Profilbildschirm im Frontend, nach ihrer E-Mail-Adresse benannte Konten, die Benutzernamen und E-Mail-Adressen, die keine Person verwenden darf, und die Benutzersuche."
+
+msgid "View content in a space"
+msgstr "Inhalte in einem Bereich anzeigen"
+
+msgid "Viewers"
+msgstr "Lesende"
+
+msgid "Welcome to @space"
+msgstr "Willkommen in @space"
+
+msgid "What pages store and frontmatter names, e.g. <code>type: runbook</code>. It cannot be changed later."
+msgstr "Was Seiten speichern und im Frontmatter angeben, z. B. <code>type: runbook</code>. Kann später nicht mehr geändert werden."
+
+msgid "What the site_manager role sets up in the admin backend: the AI menu without what openKB does not use, keys only from AI-key environment variables or typed in, the vector database settings left to whoever administers search, and the admin dashboard."
+msgstr "Was die Rolle site_manager im Admin-Backend einrichtet: das KI-Menü ohne das, was openKB nicht nutzt, Schlüssel nur aus KI-Umgebungsvariablen oder direkt eingegeben, die Einstellungen der Vektordatenbank für die Person, die die Suche verwaltet, und das Admin-Dashboard."
+
+msgid "What to do"
+msgstr "Was zu tun ist"
+
+msgid "When the invitee accepted; empty while pending."
+msgstr "Wann die eingeladene Person angenommen hat; leer, solange die Einladung offen ist."
+
+msgid "Whether the invitee had never signed in when invited, so the mail carries the one-time login link; the save sets it."
+msgstr "Ob sich die eingeladene Person beim Einladen noch nie angemeldet hatte, sodass die E-Mail den Einmal-Anmeldelink enthält; wird beim Speichern gesetzt."
+
+msgid "Whether your agents use the agent skills of this space. You can change it later under \"Trust & Agent skills\"."
+msgstr "Ob deine Agenten die Agent-Skills dieses Bereichs nutzen. Du kannst das später unter „Vertrauen & Agent-Skills“ ändern."
+
+msgid "Who may read the space: its roster, or every signed-in user."
+msgstr "Wer den Bereich lesen darf: die Mitgliederliste oder alle angemeldeten Benutzer."
+
+msgid "Write content in a space"
+msgstr "Inhalte in einem Bereich schreiben"
+
+msgid "Write page text in openKB's Markdown."
+msgstr "Seitentext im Markdown von openKB schreiben."
+
+msgid "You are not allowed to invite people to this space."
+msgstr "Du darfst keine Personen in diesen Bereich einladen."
+
+msgid "You cannot read any space yet."
+msgstr "Du kannst noch keinen Bereich lesen."
+
+msgid "You have used a one-time login link. You can set your new password now."
+msgstr "Du hast einen Einmal-Anmeldelink verwendet. Du kannst jetzt dein neues Passwort festlegen."
+
+msgid "You sent too many invitations. Try again later."
+msgstr "Du hast zu viele Einladungen gesendet. Versuche es später erneut."
+
+msgctxt "OpenKB"
+msgid "Your name"
+msgstr "Dein Name"
+
+
+msgid "invite"
+msgstr "Einladung"
+
+msgid "invites"
+msgstr "Einladungen"
+
+msgid "openKB AI"
+msgstr "openKB AI"
+
+msgid "openKB-specific consumer of the Vercel AI SDK Chat bridge. Owns the `openkb` ai_assistant config entity: system prompt, comark/MDC formatting contract, and the ai_rag_cite grounding settings that point retrieval at the kb_chunks section index. The chat's tools are the site's Tool API tools, which reach it as drupal/ai function calls through `tool_ai_connector`, described by their `mcp_tool_config` description override where set; this module ships none."
+msgstr "openKB-spezifischer Nutzer der Chat-Brücke des Vercel AI SDK. Besitzt die ai_assistant-Konfigurationsentität `openkb`: Systemprompt, Comark/MDC-Formatierungsvertrag und die ai_rag_cite-Grounding-Einstellungen, die die Suche auf den Abschnittsindex kb_chunks richten. Die Werkzeuge des Chats sind die Tool-API-Werkzeuge der Website, die ihn als drupal/ai-Funktionsaufrufe über `tool_ai_connector` erreichen, beschrieben durch ihre `mcp_tool_config`-Beschreibung, wo gesetzt; dieses Modul liefert keine mit."
+
+msgid "page type"
+msgstr "Seitentyp"
+
+msgid "page types"
+msgstr "Seitentypen"
+
+
+msgid "space"
+msgstr "Bereich"
+
+msgid "spaces"
+msgstr "Bereiche"
+
+# The mail templates of openkb_mail: locale writes them as config translations.
+
+msgid "Account details for [easy_email:recipient_uid:0:entity:display-name] at [site:name] (approved)"
+msgstr "Kontodaten für [easy_email:recipient_uid:0:entity:display-name] bei [site:name] (freigegeben)"
+
+msgid ""
+"<p>[easy_email:recipient_uid:0:entity:display-name],</p>\n"
+"<p>Your account at [site:name] has been activated.</p>\n"
+"<p>You may now log in by clicking this link:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:one-time-login-url]\">Log in and set your password</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>This link can only be used once to log in and will lead you to a page where you can set your password.</p>\n"
+"<p>After setting your password, you will be able to log in at <a href=\"[site:login-url]\">[site:login-url]</a> in the future using:</p>\n"
+"<p>username: [easy_email:recipient_uid:0:entity:account-name]<br>password: Your password</p>\n"
+"<p>--&nbsp; [site:name] team</p>"
+msgstr ""
+"<p>[easy_email:recipient_uid:0:entity:display-name],</p>\n"
+"<p>Dein Konto bei [site:name] wurde aktiviert.</p>\n"
+"<p>Du kannst dich jetzt über diesen Link anmelden:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:one-time-login-url]\">Anmelden und Passwort festlegen</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>Der Link funktioniert nur einmal und führt zu einer Seite, auf der du dein Passwort festlegst.</p>\n"
+"<p>Danach meldest du dich künftig unter <a href=\"[site:login-url]\">[site:login-url]</a> an mit:</p>\n"
+"<p>Benutzername: [easy_email:recipient_uid:0:entity:account-name]<br>Passwort: Dein Passwort</p>\n"
+"<p>--&nbsp; Das Team von [site:name]</p>"
+
+msgid ""
+"[easy_email:recipient_uid:0:entity:display-name],\n"
+"\n"
+"Your account at [site:name] has been activated.\n"
+"\n"
+"You may now log in by clicking this link or copying and pasting it into your browser:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:one-time-login-url]\n"
+"\n"
+"This link can only be used once to log in and will lead you to a page where you can set your password.\n"
+"\n"
+"After setting your password, you will be able to log in at [site:login-url] in the future using:\n"
+"\n"
+"username: [easy_email:recipient_uid:0:entity:account-name]\n"
+"password: Your password\n"
+"\n"
+"--  [site:name] team"
+msgstr ""
+"[easy_email:recipient_uid:0:entity:display-name],\n"
+"\n"
+"Dein Konto bei [site:name] wurde aktiviert.\n"
+"\n"
+"Du kannst dich jetzt über diesen Link anmelden, oder ihn kopieren und in den Browser einfügen:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:one-time-login-url]\n"
+"\n"
+"Der Link funktioniert nur einmal und führt zu einer Seite, auf der du dein Passwort festlegst.\n"
+"\n"
+"Danach meldest du dich künftig unter [site:login-url] an mit:\n"
+"\n"
+"Benutzername: [easy_email:recipient_uid:0:entity:account-name]\n"
+"Passwort: Dein Passwort\n"
+"\n"
+"--  Das Team von [site:name]"
+
+msgid "Account cancellation request for [easy_email:recipient_uid:0:entity:display-name] at [site:name]"
+msgstr "Anfrage zur Kündigung des Kontos von [easy_email:recipient_uid:0:entity:display-name] bei [site:name]"
+
+msgid ""
+"<p>[easy_email:recipient_uid:0:entity:display-name]</p>\n"
+"<p>A request to cancel your account has been made at [site:name].</p>\n"
+"<p>You may now cancel your account on <a href=\"[site:url]\">[site:url-brief]</a> by clicking this link:</p>\n"
+"<table class=\"button button--danger\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:cancel-url]\">Cancel your account</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p><strong>NOTE: The cancellation of your account is not reversible.</strong></p>\n"
+"<p>This link expires in one day and nothing will happen if it is not used.</p>\n"
+"<p>--&nbsp; [site:name] team</p>"
+msgstr ""
+"<p>[easy_email:recipient_uid:0:entity:display-name]</p>\n"
+"<p>Bei [site:name] wurde angefragt, dein Konto zu kündigen.</p>\n"
+"<p>Du kannst dein Konto auf <a href=\"[site:url]\">[site:url-brief]</a> über diesen Link kündigen:</p>\n"
+"<table class=\"button button--danger\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:cancel-url]\">Konto kündigen</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p><strong>HINWEIS: Die Kündigung deines Kontos lässt sich nicht rückgängig machen.</strong></p>\n"
+"<p>Der Link läuft nach einem Tag ab. Wird er nicht verwendet, passiert nichts.</p>\n"
+"<p>--&nbsp; Das Team von [site:name]</p>"
+
+msgid ""
+"[easy_email:recipient_uid:0:entity:display-name]\n"
+"\n"
+"A request to cancel your account has been made at [site:name].\n"
+"\n"
+"You may now cancel your account on [site:url-brief] by clicking this link or copying and pasting it into your browser:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:cancel-url]\n"
+"\n"
+"NOTE: The cancellation of your account is not reversible.\n"
+"\n"
+"This link expires in one day and nothing will happen if it is not used.\n"
+"\n"
+"--  [site:name] team"
+msgstr ""
+"[easy_email:recipient_uid:0:entity:display-name]\n"
+"\n"
+"Bei [site:name] wurde angefragt, dein Konto zu kündigen.\n"
+"\n"
+"Du kannst dein Konto auf [site:url-brief] über diesen Link kündigen, oder ihn kopieren und in den Browser einfügen:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:cancel-url]\n"
+"\n"
+"HINWEIS: Die Kündigung deines Kontos lässt sich nicht rückgängig machen.\n"
+"\n"
+"Der Link läuft nach einem Tag ab. Wird er nicht verwendet, passiert nichts.\n"
+"\n"
+"--  Das Team von [site:name]"
+
+msgid "An administrator created an account for you at [site:name]"
+msgstr "Eine Administratorin oder ein Administrator hat ein Konto für dich bei [site:name] angelegt"
+
+msgid ""
+"<p>[easy_email:recipient_uid:0:entity:display-name],</p>\n"
+"<p>A site administrator at [site:name] has created an account for you. You may now log in by clicking this link:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:one-time-login-url]\">Log in and set your password</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>This link can only be used once to log in and will lead you to a page where you can set your password.</p>\n"
+"<p>After setting your password, you will be able to log in at <a href=\"[site:login-url]\">[site:login-url]</a> in the future using:</p>\n"
+"<p>username: [easy_email:recipient_uid:0:entity:name]<br>password: Your password</p>\n"
+"<p>--&nbsp; [site:name] team</p>"
+msgstr ""
+"<p>[easy_email:recipient_uid:0:entity:display-name],</p>\n"
+"<p>Bei [site:name] wurde ein Konto für dich angelegt. Du kannst dich jetzt über diesen Link anmelden:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:one-time-login-url]\">Anmelden und Passwort festlegen</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>Der Link funktioniert nur einmal und führt zu einer Seite, auf der du dein Passwort festlegst.</p>\n"
+"<p>Danach meldest du dich künftig unter <a href=\"[site:login-url]\">[site:login-url]</a> an mit:</p>\n"
+"<p>Benutzername: [easy_email:recipient_uid:0:entity:name]<br>Passwort: Dein Passwort</p>\n"
+"<p>--&nbsp; Das Team von [site:name]</p>"
+
+msgid ""
+"[easy_email:recipient_uid:0:entity:display-name],\n"
+"\n"
+"A site administrator at [site:name] has created an account for you. You may now log in by clicking this link or copying and pasting it into your browser:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:one-time-login-url]\n"
+"\n"
+"This link can only be used once to log in and will lead you to a page where you can set your password.\n"
+"\n"
+"After setting your password, you will be able to log in at [site:login-url] in the future using:\n"
+"\n"
+"username: [easy_email:recipient_uid:0:entity:name]\n"
+"password: Your password\n"
+"\n"
+"--  [site:name] team"
+msgstr ""
+"[easy_email:recipient_uid:0:entity:display-name],\n"
+"\n"
+"Bei [site:name] wurde ein Konto für dich angelegt. Du kannst dich jetzt über diesen Link anmelden, oder ihn kopieren und in den Browser einfügen:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:one-time-login-url]\n"
+"\n"
+"Der Link funktioniert nur einmal und führt zu einer Seite, auf der du dein Passwort festlegst.\n"
+"\n"
+"Danach meldest du dich künftig unter [site:login-url] an mit:\n"
+"\n"
+"Benutzername: [easy_email:recipient_uid:0:entity:name]\n"
+"Passwort: Dein Passwort\n"
+"\n"
+"--  Das Team von [site:name]"
+
+msgid "[easy_email:field_openkb_invite:entity:inviter] invited you to [site:name]"
+msgstr "[easy_email:field_openkb_invite:entity:inviter] hat dich zu [site:name] eingeladen"
+
+msgid ""
+"<p>[easy_email:field_openkb_invite:entity:inviter] invited you to the space \"[easy_email:field_openkb_invite:entity:space]\" on [site:name].</p>\n"
+"<p>Use this link to sign in and set your password:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:field_openkb_invite:entity:login-url]\">Sign in and set your password</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>Sign in with your email address. The link works once.</p>"
+msgstr ""
+"<p>[easy_email:field_openkb_invite:entity:inviter] hat dich in den Bereich „[easy_email:field_openkb_invite:entity:space]“ auf [site:name] eingeladen.</p>\n"
+"<p>Mit diesem Link meldest du dich an und legst dein Passwort fest:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:field_openkb_invite:entity:login-url]\">Anmelden und Passwort festlegen</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>Melde dich mit deiner E-Mail-Adresse an. Der Link funktioniert einmal.</p>"
+
+msgid ""
+"[easy_email:field_openkb_invite:entity:inviter] invited you to the space \"[easy_email:field_openkb_invite:entity:space]\" on [site:name].\n"
+"\n"
+"Use this link to sign in and set your password:\n"
+"\n"
+"[easy_email:field_openkb_invite:entity:login-url]\n"
+"\n"
+"Sign in with your email address. The link works once."
+msgstr ""
+"[easy_email:field_openkb_invite:entity:inviter] hat dich in den Bereich „[easy_email:field_openkb_invite:entity:space]“ auf [site:name] eingeladen.\n"
+"\n"
+"Mit diesem Link meldest du dich an und legst dein Passwort fest:\n"
+"\n"
+"[easy_email:field_openkb_invite:entity:login-url]\n"
+"\n"
+"Melde dich mit deiner E-Mail-Adresse an. Der Link funktioniert einmal."
+
+msgid "[easy_email:field_openkb_invite:entity:inviter] invited you to [easy_email:field_openkb_invite:entity:space]"
+msgstr "[easy_email:field_openkb_invite:entity:inviter] hat dich zu [easy_email:field_openkb_invite:entity:space] eingeladen"
+
+msgid ""
+"<p>[easy_email:field_openkb_invite:entity:inviter] invited you to the space \"[easy_email:field_openkb_invite:entity:space]\" on [site:name].</p>\n"
+"<p>Sign in and accept the invitation here:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:field_openkb_invite:entity:accept-url]\">Accept the invitation</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>"
+msgstr ""
+"<p>[easy_email:field_openkb_invite:entity:inviter] hat dich in den Bereich „[easy_email:field_openkb_invite:entity:space]“ auf [site:name] eingeladen.</p>\n"
+"<p>Melde dich an und nimm die Einladung hier an:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:field_openkb_invite:entity:accept-url]\">Einladung annehmen</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>"
+
+msgid ""
+"[easy_email:field_openkb_invite:entity:inviter] invited you to the space \"[easy_email:field_openkb_invite:entity:space]\" on [site:name].\n"
+"\n"
+"Sign in and accept the invitation here:\n"
+"\n"
+"[easy_email:field_openkb_invite:entity:accept-url]"
+msgstr ""
+"[easy_email:field_openkb_invite:entity:inviter] hat dich in den Bereich „[easy_email:field_openkb_invite:entity:space]“ auf [site:name] eingeladen.\n"
+"\n"
+"Melde dich an und nimm die Einladung hier an:\n"
+"\n"
+"[easy_email:field_openkb_invite:entity:accept-url]"
+
+msgid "Replacement login information for [easy_email:recipient_uid:0:entity:display-name] at [site:name]"
+msgstr "Neue Anmeldedaten für [easy_email:recipient_uid:0:entity:display-name] bei [site:name]"
+
+msgid ""
+"<p>[easy_email:recipient_uid:0:entity:display-name],</p>\n"
+"<p>A request to reset the password for your account has been made at [site:name].</p>\n"
+"<p>You may now log in by clicking this link:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:one-time-login-url]\">Log in and reset your password</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>This link can only be used once to log in and will lead you to a page where you can set your password. It expires after one day and nothing will happen if it's not used.</p>\n"
+"<p>--&nbsp; [site:name] team</p>"
+msgstr ""
+"<p>[easy_email:recipient_uid:0:entity:display-name],</p>\n"
+"<p>Bei [site:name] wurde angefragt, das Passwort deines Kontos zurückzusetzen.</p>\n"
+"<p>Du kannst dich jetzt über diesen Link anmelden:</p>\n"
+"<table class=\"button\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n"
+"  <tr>\n"
+"    <td>\n"
+"      <a href=\"[easy_email:recipient_uid:0:entity:one-time-login-url]\">Anmelden und Passwort zurücksetzen</a>\n"
+"    </td>\n"
+"  </tr>\n"
+"</table>\n"
+"<p>Der Link funktioniert nur einmal und führt zu einer Seite, auf der du dein Passwort festlegst. Er läuft nach einem Tag ab. Wird er nicht verwendet, passiert nichts.</p>\n"
+"<p>--&nbsp; Das Team von [site:name]</p>"
+
+msgid ""
+"[easy_email:recipient_uid:0:entity:display-name],\n"
+"\n"
+"A request to reset the password for your account has been made at [site:name].\n"
+"\n"
+"You may now log in by clicking this link or copying and pasting it into your browser:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:one-time-login-url]\n"
+"\n"
+"This link can only be used once to log in and will lead you to a page where you can set your password. It expires after one day and nothing will happen if it's not used.\n"
+"\n"
+"--  [site:name] team"
+msgstr ""
+"[easy_email:recipient_uid:0:entity:display-name],\n"
+"\n"
+"Bei [site:name] wurde angefragt, das Passwort deines Kontos zurückzusetzen.\n"
+"\n"
+"Du kannst dich jetzt über diesen Link anmelden, oder ihn kopieren und in den Browser einfügen:\n"
+"\n"
+"[easy_email:recipient_uid:0:entity:one-time-login-url]\n"
+"\n"
+"Der Link funktioniert nur einmal und führt zu einer Seite, auf der du dein Passwort festlegst. Er läuft nach einem Tag ab. Wird er nicht verwendet, passiert nichts.\n"
+"\n"
+"--  Das Team von [site:name]"
+
+# mail_login's shipped login label; openKB's sign-in form shows "Email address".
+# Keyed on mail_login's source string: a localize.drupal.org translation of it
+# replaces this one on locale:update.
+msgid "Log in by username/email address"
+msgstr "E-Mail-Adresse"

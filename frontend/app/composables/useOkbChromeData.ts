@@ -17,13 +17,18 @@ import { canCreatePageIn, type KbRecentPage } from '#shared/utils/kb-spaces'
 /** The key the session user is read under. */
 export const CURRENT_USER_KEY = 'okb-current-user'
 
-/** The signed-in account, plus the bits the avatar needs. */
-export function useCurrentUser() {
-  const { data: user } = useFetch<OkbUser>('/api/me', {
+/** The keyed read of the session user; awaitable until it is in. */
+export function fetchCurrentUser() {
+  return useFetch<OkbUser>('/api/me', {
     key: CURRENT_USER_KEY,
     ...SHARED_READ,
     default: () => ANONYMOUS_USER,
   })
+}
+
+/** The signed-in account, plus the bits the avatar needs. */
+export function useCurrentUser() {
+  const { data: user } = fetchCurrentUser()
   return {
     user,
     name: computed(() => user.value?.name ?? null),

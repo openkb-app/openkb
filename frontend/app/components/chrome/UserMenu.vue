@@ -21,7 +21,7 @@
  *   password, picture) rendered in this frontend through the CE API.
  *
  * "Language" picks the UI language with `setLocale()`, shown only while the
- * app ships more than one.
+ * site offers more than one.
  *
  * Two entries address the Drupal backend directly, a full navigation to
  * `public.drupalBaseUrl`: the backend itself, for an admin session only, and
@@ -46,6 +46,7 @@ import { ConfigProvider } from 'reka-ui'
 import { useI18n } from 'vue-i18n'
 import { accountItemIcon, isLogoutItem, signInItem, type AccountMenuItem } from '#shared/utils/account-menu'
 import { backendUrl } from '#shared/utils/user'
+import { offeredLocaleCodes } from '#shared/utils/site-languages'
 import { updateHintItem } from '~/composables/useUpdateNotice'
 import { deleteOfflineCopies, offlineCopiesOf } from '~/utils/offline-copies'
 
@@ -69,7 +70,7 @@ const menuIdPrefix = useId()
 let rekaIds = 0
 const nextRekaId = () => `${menuIdPrefix}-${rekaIds++}`
 
-const { name, uid, avatar, isSignedIn, isAdmin } = useCurrentUser()
+const { user, name, uid, avatar, isSignedIn, isAdmin } = useCurrentUser()
 const { accountMenu } = await useAccountMenu()
 const updateNotice = useUpdateNotice()
 
@@ -107,20 +108,26 @@ const helpItems = computed<DropdownMenuItem[]>(() => [{
   to: '/help/shortcuts',
 }])
 
-// The UI language, when the app ships more than one. `setLocale()` keeps
-// the module cookie current, so the next server render matches.
+// The UI language, when the site offers more than one: the shipped locales
+// Drupal enables, in Drupal's order. `setLocale()` keeps the module cookie
+// current, so the next server render matches.
 const languageItems = computed<DropdownMenuItem[]>(() => {
-  if (locales.value.length < 2) {
+  const offered = offeredLocaleCodes(locales.value.map(({ code }) => code), user.value)
+  if (offered.length < 2) {
     return []
   }
-  const choices = locales.value.map(({ code, language, name }) => ({
-    label: name ?? code,
-    lang: language ?? code,
-    slot: 'language' as const,
-    type: 'checkbox' as const,
-    checked: locale.value === code,
-    onSelect: () => setLocale(code),
-  }))
+  const offeredLocales = locales.value.filter(({ code }) => offered.includes(code))
+  offeredLocales.sort((a, b) => offered.indexOf(a.code) - offered.indexOf(b.code))
+  const choices = offeredLocales.map(({ code, language, name }) => {
+    return {
+      label: name ?? code,
+      lang: language ?? code,
+      slot: 'language' as const,
+      type: 'checkbox' as const,
+      checked: locale.value === code,
+      onSelect: () => setLocale(code),
+    }
+  })
   return [{
     label: t('chrome.userMenu.language'),
     icon: 'i-lucide-languages',

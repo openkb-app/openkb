@@ -13,11 +13,13 @@ import handler from './me.get'
 const drupalFetch = vi.fn()
 const resolveActor = vi.fn()
 const sitePermissions = vi.fn()
+const SITE_LANGUAGES = { languages: ['de', 'en'], defaultLanguage: 'de' }
+const siteInfo = vi.fn(async (...a: unknown[]) => ({ permissions: await sitePermissions(...a), languages: SITE_LANGUAGES }))
 const canCreateSpace = vi.fn()
 
 vi.mock('../utils/drupal', () => ({
   drupalFetch: (...a: unknown[]) => drupalFetch(...a),
-  sitePermissions: (...a: unknown[]) => sitePermissions(...a),
+  siteInfo: (...a: unknown[]) => siteInfo(...a),
   publicDrupalBaseUrl: () => 'http://drupal.test',
 }))
 vi.mock('../utils/actor', () => ({
@@ -30,6 +32,7 @@ vi.mock('../utils/spaces', () => ({
 const event = {} as H3Event
 
 const ANONYMOUS = {
+  ...SITE_LANGUAGES,
   name: null,
   uid: null,
   picture: null,
@@ -60,6 +63,7 @@ describe('GET /api/me', () => {
     drupalFetch.mockReset()
     resolveActor.mockReset()
     sitePermissions.mockReset().mockResolvedValue({})
+    siteInfo.mockClear()
     canCreateSpace.mockReset().mockResolvedValue(false)
   })
 
@@ -75,13 +79,13 @@ describe('GET /api/me', () => {
     await expect(callMe()).resolves.toMatchObject({ name: 'Jane Doe', uid: 7 })
   })
 
-  it('answers an anonymous session with nulls, not an error', async () => {
+  it('answers an anonymous session with nulls and the site languages, not an error', async () => {
     resolveActor.mockResolvedValueOnce({ type: 'anonymous', uid: null, name: null, via: null })
     await expect(callMe()).resolves.toEqual(ANONYMOUS)
     // JSON:API is closed to anonymous: not asked.
     expect(drupalFetch).not.toHaveBeenCalled()
-    // No probe for a session that has no identity to probe with.
-    expect(sitePermissions).not.toHaveBeenCalled()
+    // The sign-in pages offer the site languages.
+    expect(siteInfo).toHaveBeenCalledWith(event)
     expect(canCreateSpace).not.toHaveBeenCalled()
   })
 

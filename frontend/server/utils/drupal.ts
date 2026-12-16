@@ -4,6 +4,7 @@ import { SPACE_TYPE, type KbSpace } from '#shared/utils/kb-spaces'
 import { PAGE_FILE_FIELDS } from '#shared/utils/files'
 import type { InlineCommentRecord } from '#shared/block-comments'
 import { NO_ACTOR_NAMES, type ActorNames } from '#shared/page-blocks'
+import { FALLBACK_SITE_LANGUAGES, type SiteLanguages } from '#shared/utils/site-languages'
 import { fetchUpstream, upstreamError, UPSTREAM_UNAVAILABLE } from './upstream'
 import { COLLAB_DRUPAL_TIMEOUT_MS } from './collab-timing'
 import { forwardedAuthHeaders } from './actor'
@@ -141,38 +142,60 @@ export function jsonApiNextPath(page: JsonApiPage): string | null {
   }
 }
 
+/** What `GET /api/site-info` answers that the app reads. */
+export interface SiteInfo {
+  /** The permissions `lupus_decoupled_site_info.settings` lists, per account. */
+  permissions: Record<string, boolean>
+  /** The site languages (openkb_language). */
+  languages: SiteLanguages
+}
+
 /**
- * The permissions Drupal reports for the calling session.
+ * The site info Drupal reports for the calling session.
  *
  * `GET /api/site-info` answers, per account, the permissions
- * `lupus_decoupled_site_info.settings` lists — a plain JSON read, so nothing
- * renders a page and nothing drains the session's message queue into a
- * response nobody displays. Resolved once per request and shared by every
- * consumer.
+ * `lupus_decoupled_site_info.settings` lists, and the site languages — a plain
+ * JSON read, so nothing renders a page and nothing drains the session's
+ * message queue into a response nobody displays. Resolved once per request and
+ * shared by every consumer.
  *
  * A read that fails answers no permissions, which is the fail-closed answer
  * every caller wants: a control is not drawn, and Drupal still decides the
- * action behind it.
+ * action behind it. The languages are then English only.
  */
-export function sitePermissions(event: H3Event): Promise<Record<string, boolean>> {
-  const cached = event.context.okbSitePermissions as Promise<Record<string, boolean>> | undefined
+export function siteInfo(event: H3Event): Promise<SiteInfo> {
+  const cached = event.context.okbSiteInfo as Promise<SiteInfo> | undefined
   if (cached) return cached
 
-  const promise = (async (): Promise<Record<string, boolean>> => {
+  const promise = (async (): Promise<SiteInfo> => {
     try {
-      const info = await drupalFetch<{ permissions?: Record<string, boolean> }>(
+      const info = await drupalFetch<{
+        permissions?: Record<string, boolean>
+        languages?: string[]
+        default_language?: string
+      }>(
         event,
         '/api/site-info?_format=json',
         { headers: { Accept: 'application/json' } },
       )
-      return info.permissions ?? {}
+      return {
+        permissions: info.permissions ?? {},
+        languages: info.languages?.length && info.default_language
+          ? { languages: info.languages, defaultLanguage: info.default_language }
+          : FALLBACK_SITE_LANGUAGES,
+      }
     }
     catch {
-      return {}
+      return { permissions: {}, languages: FALLBACK_SITE_LANGUAGES }
     }
   })()
-  event.context.okbSitePermissions = promise
+  event.context.okbSiteInfo = promise
   return promise
+}
+
+/** The permissions Drupal reports for the calling session ({@link siteInfo}). */
+export async function sitePermissions(event: H3Event): Promise<Record<string, boolean>> {
+  return (await siteInfo(event)).permissions
 }
 
 /** One kb_page node, as a CE read answers it — not the `.md` / MCP

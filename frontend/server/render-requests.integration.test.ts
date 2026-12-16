@@ -13,7 +13,8 @@ import { DRUPAL_URL, drupalLogin } from './test-support/drupal-session'
  * - No page type sends more than its budget.
  * - One space read (`/openkb/spaces?outline=`) per render in a space, none
  *   where the first path segment names no space.
- * - A sign-in page sends its own page read alone: no shell read.
+ * - A sign-in page sends its own page read and the reads of `/api/me`, for
+ *   the site languages: no other shell read.
  * - Opening the editor: the browser's API reads send one Drupal request each.
  *
  * Runs a second copy of the built server (`.output`) with a preload that logs
@@ -56,11 +57,13 @@ const PAGES = [
 
 /**
  * Pages without the shell, and the only Drupal requests their render sends
- * for a visitor whose session expired.
+ * for a visitor whose session expired: `/api/me` (identity, site languages)
+ * and the page's own read.
  */
-const SHELL_FREE_PAGES = [
-  ['sign-in page', '/user/login', ['GET /ce-api/user/login']],
-  ['access denied', '/access-denied', []],
+const ME_READS = ['GET /openkb/agent/identity', SITE_INFO_REQUEST]
+const PAGES_WITHOUT_THE_SHELL = [
+  ['sign-in page', '/user/login', [...ME_READS, 'GET /ce-api/user/login']],
+  ['access denied', '/access-denied', ME_READS],
 ] as const
 
 let server: ChildProcess
@@ -201,7 +204,7 @@ describe('Drupal requests of a server render', () => {
     ])
   })
 
-  it.each(SHELL_FREE_PAGES)('%s (%s) sends no shell read', async (_, path, expected) => {
+  it.each(PAGES_WITHOUT_THE_SHELL)('%s (%s) sends only the `/api/me` reads', async (_, path, expected) => {
     // The first render warms the server's own caches.
     await renderRequests(path, STALE_SESSION_COOKIE)
     expect(await renderRequests(path, STALE_SESSION_COOKIE)).toEqual(expected)

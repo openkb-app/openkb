@@ -123,6 +123,8 @@ services:
     environment:
       DRUPAL_BASE_URL: ${DRUPAL_BASE_URL:?set DRUPAL_BASE_URL, see .env.example}
       DRUPAL_FRONTEND_BASE_URL: ${DRUPAL_FRONTEND_BASE_URL:?set DRUPAL_FRONTEND_BASE_URL, see .env.example}
+      # The UI language cookie is scoped to it too, so Drupal reads it.
+      SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:-}
       OKB_COLLAB_CLIENT_ID: ${OKB_COLLAB_CLIENT_ID:-}
       OKB_COLLAB_CLIENT_SECRET: ${OKB_COLLAB_CLIENT_SECRET:-}
       # Collab timing knobs (frontend/server/utils/collab-timing.ts, tuning
