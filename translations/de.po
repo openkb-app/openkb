@@ -607,6 +607,10 @@ msgctxt "OpenKB space"
 msgid "Space"
 msgstr "Bereich"
 
+# Core translates the plain "Space" as the typing space; openKB has none.
+msgid "Space"
+msgstr "Bereich"
+
 msgid "Space access filter"
 msgstr "Bereichszugriffsfilter"
 
@@ -1202,7 +1206,5 @@ msgstr ""
 "--  Das Team von [site:name]"
 
 # mail_login's shipped login label; openKB's sign-in form shows "Email address".
-# Keyed on mail_login's source string: a localize.drupal.org translation of it
-# replaces this one on locale:update.
 msgid "Log in by username/email address"
 msgstr "E-Mail-Adresse"

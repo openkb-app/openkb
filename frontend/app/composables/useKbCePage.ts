@@ -1,11 +1,6 @@
 import type { InjectionKey, Ref } from 'vue'
 import { flattenDrupalMessages, type DrupalMessage, type DrupalMessages } from '#shared/utils/drupal-messages'
-
-/** A local task as the CE-API response carries it — Drupal's access answer. */
-interface LocalTask {
-  label?: string
-  url?: string
-}
+import { findNodeTask, type LocalTask } from '#shared/utils/local-tasks'
 
 /** A CE page response, as the catch-all fetched it. */
 export interface KbCePage {
@@ -55,15 +50,15 @@ export function useKbCePage() {
     const tasks = page.value?.local_tasks?.primary ?? []
     return Array.isArray(tasks) ? tasks : []
   })
-  const canEdit = computed(() => localTasks.value.some(t => t?.label === 'Edit'))
+  const canEdit = computed(() => findNodeTask(localTasks.value, 'edit') !== null)
   // Delete is its own Drupal permission — with editorial moderation an editor
   // who may update a page is not necessarily allowed to remove it, so this
   // asks the payload for the Delete task rather than reusing canEdit.
-  const canDelete = computed(() => localTasks.value.some(t => t?.label === 'Delete'))
+  const canDelete = computed(() => findNodeTask(localTasks.value, 'delete') !== null)
   // The *Revisions* task, taken whole — Drupal ships it only to a session that
   // may follow it, so this asks the revision-access question directly instead
   // of standing in for it with edit access.
-  const historyHref = computed(() => localTasks.value.find(t => t?.label === 'Revisions')?.url ?? null)
+  const historyHref = computed(() => findNodeTask(localTasks.value, 'revisions')?.url ?? null)
   const title = computed(() => page.value?.title ?? '')
 
   /**

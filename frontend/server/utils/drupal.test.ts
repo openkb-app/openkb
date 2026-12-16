@@ -251,7 +251,7 @@ describe('fetchCePageFollowingRedirects', () => {
   })
 })
 
-/** A `kb_page` CE page by nid, with the tasks Drupal offers this account. */
+/** A `kb_page` CE page by nid, with the tasks (`/node/3/<task>` paths) Drupal offers this account. */
 const page = (body: string, tasks: string[], blockMeta = '') => ({
   content: {
     element: 'node-kb-page',
@@ -266,7 +266,7 @@ const page = (body: string, tasks: string[], blockMeta = '') => ({
       space: { uuid: 't-9', name: 'Team wiki' },
     },
   },
-  local_tasks: { primary: tasks.map(label => ({ label })) },
+  local_tasks: { primary: tasks.map(task => ({ label: task, url: task === 'view' ? '/team-wiki/getting-started' : `/node/3/${task}` })) },
 })
 const cookie = { Cookie: 'SESS=x' }
 
@@ -291,7 +291,7 @@ const live = (): CePageRead => ({
 
 describe('fetchCeNode', () => {
   it('reads the live revision in one request, tasks and all', async () => {
-    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['View', 'Edit', 'Latest version']) } })
+    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['view', 'edit', 'latest']) } })
     const read = await fetchCeNode(cookie, 3)
     expect(calls.map(call => call.url)).toEqual(['http://drupal.test/ce-api/node/3'])
     expect(read).toMatchObject({ canEdit: true, hasDraft: true })
@@ -308,7 +308,7 @@ describe('fetchCeNode', () => {
 
 describe('fetchCeWorkingCopy', () => {
   it('reads the live revision in one request when no draft task is offered', async () => {
-    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['View', 'Edit']) } })
+    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['view', 'edit']) } })
     const read = await fetchCeWorkingCopy(cookie, 3)
     expect(calls).toHaveLength(1)
     expect(calls[0]!.url).toBe('http://drupal.test/ce-api/node/3')
@@ -321,8 +321,8 @@ describe('fetchCeWorkingCopy', () => {
     // The draft page's own tasks are not the page's: `canEdit` stays the
     // canonical read's answer.
     const calls = stubFetch({
-      '/ce-api/node/3/latest': { body: page('Draft body.', ['View']) },
-      '/ce-api/node/3': { body: page('Live body.', ['View', 'Edit', 'Latest version']) },
+      '/ce-api/node/3/latest': { body: page('Draft body.', ['view']) },
+      '/ce-api/node/3': { body: page('Live body.', ['view', 'edit', 'latest']) },
     })
     const read = await fetchCeWorkingCopy(cookie, 3)
     expect(calls.map(call => call.url)).toEqual([
@@ -335,7 +335,7 @@ describe('fetchCeWorkingCopy', () => {
   })
 
   it('reads no draft for an account the task is withheld from', async () => {
-    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['View', 'Revisions']) } })
+    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['view', 'revisions']) } })
     const read = await fetchCeWorkingCopy(cookie, 3)
     expect(calls).toHaveLength(1)
     expect(read).toMatchObject({ hasDraft: false, canEdit: false })
@@ -349,8 +349,8 @@ describe('fetchCeWorkingCopy', () => {
   // dirty, minting a checkpoint revision on every visit.
   it('carries the block-provenance sidecar of the revision it read', async () => {
     stubFetch({
-      '/ce-api/node/3/latest': { body: page('Draft body.', ['View'], '{"b-draft":{}}') },
-      '/ce-api/node/3': { body: page('Live body.', ['View', 'Latest version'], '{"b-live":{}}') },
+      '/ce-api/node/3/latest': { body: page('Draft body.', ['view'], '{"b-draft":{}}') },
+      '/ce-api/node/3': { body: page('Live body.', ['view', 'latest'], '{"b-live":{}}') },
     })
     const read = await fetchCeWorkingCopy(cookie, 3)
     expect(read.page.body).toBe('Draft body.')
@@ -359,8 +359,8 @@ describe('fetchCeWorkingCopy', () => {
 
   it('bounds each of its requests by a timeout of its own', async () => {
     const calls = stubFetch({
-      '/ce-api/node/3/latest': { body: page('Draft body.', ['View']) },
-      '/ce-api/node/3': { body: page('Live body.', ['View', 'Latest version']) },
+      '/ce-api/node/3/latest': { body: page('Draft body.', ['view']) },
+      '/ce-api/node/3': { body: page('Live body.', ['view', 'latest']) },
     })
     await fetchCeWorkingCopy(cookie, 3, undefined, 10_000)
     const [live, draft] = calls.map(call => call.init.signal)
@@ -370,7 +370,7 @@ describe('fetchCeWorkingCopy', () => {
   })
 
   it('forwards a Bearer token as the only carrier, as the actor rule has it', async () => {
-    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['View']) } })
+    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['view']) } })
     await fetchCeWorkingCopy({ Authorization: 'Bearer t-1' }, 3)
     const headers = calls[0]!.init.headers as Record<string, string>
     expect(headers.Authorization).toBe('Bearer t-1')
@@ -393,7 +393,7 @@ describe('fetchCeWorkingCopy', () => {
   })
 
   it('takes a live read the caller already holds instead of reading it again', async () => {
-    const calls = stubFetch({ '/ce-api/node/3/latest': { body: page('Draft body.', ['View']) } })
+    const calls = stubFetch({ '/ce-api/node/3/latest': { body: page('Draft body.', ['view']) } })
     const read = await fetchCeWorkingCopy(cookie, 3, live())
     expect(calls.map(call => call.url)).toEqual(['http://drupal.test/ce-api/node/3/latest'])
     expect(read.page.body).toBe('Draft body.')
@@ -407,7 +407,7 @@ describe('fetchCeWorkingCopy', () => {
   })
 
   it('ignores a live read of another page and reads this one', async () => {
-    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['View']) } })
+    const calls = stubFetch({ '/ce-api/node/3': { body: page('Live body.', ['view']) } })
     await fetchCeWorkingCopy(cookie, 3, { ...live(), page: { ...live().page, nid: 4 } })
     expect(calls.map(call => call.url)).toEqual(['http://drupal.test/ce-api/node/3'])
   })

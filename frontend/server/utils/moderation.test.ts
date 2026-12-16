@@ -70,7 +70,7 @@ describe('publishedContent', () => {
   const LIVE_CHANGED = 1785000000
   const DRAFT_CHANGED = 1785003600
 
-  /** A `kb_page` CE page, as the full display projects one. */
+  /** A `kb_page` CE page, as the full display projects one; tasks are `/node/7/<task>` paths. */
   function cePage(props: Record<string, unknown>, tasks: string[]) {
     return {
       body: {
@@ -78,7 +78,7 @@ describe('publishedContent', () => {
           element: 'node-kb-page',
           props: { uuid: 'uuid-1', nid: 7, path: '/wiki/page', ...props },
         },
-        local_tasks: { primary: tasks.map(label => ({ label })) },
+        local_tasks: { primary: tasks.map(task => ({ label: task, url: `/node/7/${task}` })) },
       },
     }
   }
@@ -89,11 +89,11 @@ describe('publishedContent', () => {
       // Matched before the canonical read — its URL contains that one.
       '/ce-api/node/7/latest': cePage(
         { title: 'Draft title', body: 'draft body', changed: DRAFT_CHANGED, description: 'draft description' },
-        ['Edit'],
+        ['edit'],
       ),
       '/ce-api/node/7': cePage(
         { title: 'Live title', body: 'live body', changed: LIVE_CHANGED, description: 'live description' },
-        ['Edit', 'Latest version'],
+        ['edit', 'latest'],
       ),
     })
   }
@@ -125,7 +125,7 @@ describe('publishedContent', () => {
     const calls = stubFetch({
       '/ce-api/node/7': cePage(
         { title: 'Live title', body: 'live body', changed: LIVE_CHANGED, description: 'live description' },
-        ['Edit'],
+        ['edit'],
       ),
     })
     const content = await publishedContent(AUTH, 7, { fetchSpecs: async () => SPECS })

@@ -5,6 +5,7 @@ import { PAGE_FILE_FIELDS } from '#shared/utils/files'
 import type { InlineCommentRecord } from '#shared/block-comments'
 import { NO_ACTOR_NAMES, type ActorNames } from '#shared/page-blocks'
 import { FALLBACK_SITE_LANGUAGES, type SiteLanguages } from '#shared/utils/site-languages'
+import { findNodeTask, type LocalTask } from '#shared/utils/local-tasks'
 import { fetchUpstream, upstreamError, UPSTREAM_UNAVAILABLE } from './upstream'
 import { COLLAB_DRUPAL_TIMEOUT_MS } from './collab-timing'
 import { forwardedAuthHeaders } from './actor'
@@ -256,7 +257,7 @@ export interface KbPageNode {
 interface CeResponse {
   content?: { element?: string, props?: Record<string, unknown> }
   /** Drupal's access answer for this account — an `Edit` task is node.update. */
-  local_tasks?: { primary?: Array<{ label?: string }> }
+  local_tasks?: { primary?: LocalTask[] }
   /** The answer for a path that redirects (lupus_ce_renderer). */
   redirect?: { url?: unknown, external?: unknown }
 }
@@ -412,13 +413,10 @@ export interface CePageRead {
   hasDraft: boolean
 }
 
-/** The task labels a CE response carries, which are Drupal's access answers. */
-function ceTasks(response: CeResponse): string[] {
+/** The local tasks a CE response carries, which are Drupal's access answers. */
+function ceTasks(response: CeResponse): LocalTask[] {
   const tasks = response.local_tasks?.primary
-  if (!Array.isArray(tasks)) return []
-  return tasks
-    .map(task => task?.label)
-    .filter((label): label is string => typeof label === 'string')
+  return Array.isArray(tasks) ? tasks : []
 }
 
 /** The page a CE response carries, or `null` when it is not one. */
@@ -431,8 +429,8 @@ function cePageRead(response: CeResponse): CePageRead | null {
   return {
     page,
     props,
-    canEdit: tasks.includes('Edit'),
-    hasDraft: tasks.includes('Latest version'),
+    canEdit: findNodeTask(tasks, 'edit') !== null,
+    hasDraft: findNodeTask(tasks, 'latest') !== null,
   }
 }
 
