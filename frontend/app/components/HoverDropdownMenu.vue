@@ -79,10 +79,29 @@ function trigger(): HTMLElement | null {
   return triggerHost.value?.$el ?? null
 }
 
-/** This instance's open menu: reka names it on its own trigger. */
-function menuElement(): HTMLElement | null {
-  const id = trigger()?.getAttribute('aria-controls')
+/** The menu a trigger opened: reka names it in the trigger's `aria-controls`. */
+function controlledMenu(controller: Element | null | undefined): HTMLElement | null {
+  const id = controller?.getAttribute('aria-controls')
   return id ? document.getElementById(id) : null
+}
+
+/** This instance's open menu. */
+function menuElement(): HTMLElement | null {
+  return controlledMenu(trigger())
+}
+
+/**
+ * This instance's open menu and its open submenus. Reka portals each submenu
+ * out of its parent, so it is found through its open sub trigger.
+ */
+function openMenus(): HTMLElement[] {
+  const menus: HTMLElement[] = []
+  let menu = menuElement()
+  while (menu) {
+    menus.push(menu)
+    menu = controlledMenu(menu.querySelector('[aria-haspopup="menu"][aria-expanded="true"]'))
+  }
+  return menus
 }
 
 function hoverFrom(event: PointerEvent): boolean {
@@ -91,6 +110,10 @@ function hoverFrom(event: PointerEvent): boolean {
 
 function overTrigger(target: EventTarget | null): boolean {
   return target instanceof Node && !!trigger()?.contains(target)
+}
+
+function overOpenMenu(target: EventTarget | null): boolean {
+  return target instanceof Node && openMenus().some(menu => menu.contains(target))
 }
 
 function onPointerEnter(event: PointerEvent): void {
@@ -105,11 +128,10 @@ function onPointerLeave(event: PointerEvent): void {
   if (owner.value === 'pointer') startClose()
 }
 
-/** Closes once the pointer is on neither the trigger nor the menu. */
+/** Closes once the pointer is on neither the trigger nor an open menu. */
 function trackPointer(event: PointerEvent): void {
   if (owner.value !== 'pointer' || !hoverFrom(event)) return
-  const target = event.target
-  if (overTrigger(target) || (target instanceof Node && !!menuElement()?.contains(target))) stopClose()
+  if (overTrigger(event.target) || overOpenMenu(event.target)) stopClose()
   else if (!closing.value) startClose()
 }
 

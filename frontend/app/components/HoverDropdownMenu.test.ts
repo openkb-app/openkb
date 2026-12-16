@@ -122,6 +122,33 @@ describe('HoverDropdownMenu', () => {
     expect(menu()).not.toBeNull()
   })
 
+  it('stays open while the pointer is on an open submenu', async () => {
+    mount()
+    point('pointerenter', trigger())
+    await settle(150)
+    // Reka portals the submenu out of the menu; its open sub trigger names it.
+    const subTrigger = document.createElement('div')
+    subTrigger.setAttribute('aria-haspopup', 'menu')
+    subTrigger.setAttribute('aria-expanded', 'true')
+    subTrigger.setAttribute('aria-controls', 'stub-submenu')
+    menu()!.appendChild(subTrigger)
+    const submenu = document.createElement('div')
+    submenu.id = 'stub-submenu'
+    const language = document.createElement('div')
+    submenu.appendChild(language)
+    document.body.appendChild(submenu)
+
+    point('pointerleave', trigger())
+    point('pointerover', subTrigger)
+    point('pointerover', language)
+    await settle(1000)
+    expect(menu()).not.toBeNull()
+
+    point('pointerover', document.body)
+    await settle(400)
+    expect(menu(), 'off both menus').toBeNull()
+  })
+
   it('closes after the close delay once the pointer is on neither', async () => {
     mount()
     point('pointerenter', trigger())
