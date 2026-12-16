@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: 901efb18-fc26-5223-8ff8-642c90023894
   bundle: kb_page
-  default_langcode: en
   depends:
     0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
     8e52300b-70e7-5017-a4be-bd5625aae0cf: taxonomy_term
@@ -41,7 +40,7 @@ default:
   path:
     -
       alias: /openkb-user-guide/ai
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the guide's own links
       # point at, so it may not drift with a retitling.
       pathauto: 0
@@ -73,4 +72,5 @@ default:
         - [Agent tokens](/openkb-user-guide/agent-tokens)
         - [Reviewing agent edits](/openkb-user-guide/reviewing-agent-edits)
         - [Working with an agent on a page](/openkb-user-guide/working-with-an-agent)
+        - [Setting up the skill hub](/openkb-user-guide/setting-up-the-skill-hub)
         ::

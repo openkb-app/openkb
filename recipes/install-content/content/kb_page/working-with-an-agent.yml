@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: 4352bac4-feef-530e-b5cd-0d7a2ac29af8
   bundle: kb_page
-  default_langcode: en
   depends:
     0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
     8e52300b-70e7-5017-a4be-bd5625aae0cf: taxonomy_term
@@ -41,7 +40,7 @@ default:
   path:
     -
       alias: /openkb-user-guide/working-with-an-agent
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the guide's own links
       # point at, so it may not drift with a retitling.
       pathauto: 0
@@ -87,7 +86,7 @@ default:
 
         Ask the agent to name a person, for example "make Oliver the owner of this decision": it finds the account with `tool_api__find_users`, which answers the names and user IDs you could pick yourself, nothing else. {#b-58e1abc2}
 
-        Before a how-to task, the agent looks up your team's skills with `tool_api__list_skills`: the published pages of the type "Runbook" in the spaces you may read. It reads the one that fits with `tool_api__get_page` and follows its steps. To give agents a procedure, publish it as a Runbook page with a description that says when it applies. {#b-0fe7a02c}
+        Before it acts on a request, the agent looks up your skills with `tool_api__list_skills`: the published pages provided to agents as skills in the spaces you may read. It reads the one that fits with `tool_api__get_page` and follows its steps. To make it look them up every time, see [Setting up the skill hub](/openkb-user-guide/setting-up-the-skill-hub). To give agents a procedure, make a page a skill with a description that says when it applies, see [Skills](/openkb-user-guide/skills). {#b-0fe7a02c}
 
         ## Related topics {#b-2eec5673}
 
@@ -95,4 +94,5 @@ default:
         - [Reviewing agent edits](/openkb-user-guide/reviewing-agent-edits)
         - [Collaborative editing](/openkb-user-guide/collaborative-editing): comments and assignees in detail.
         - [Agents as users](/openkb-user-guide/agents-as-users)
+        - [Setting up the skill hub](/openkb-user-guide/setting-up-the-skill-hub)
         ::

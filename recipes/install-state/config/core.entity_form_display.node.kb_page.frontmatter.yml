@@ -73,6 +73,7 @@ hidden:
   field_kb_contributors: true
   field_kb_images: true
   field_kb_space: true
+  langcode: true
   path: true
   promote: true
   status: true

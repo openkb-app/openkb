@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.kb_page
+id: node.kb_page
+target_entity_type_id: node
+target_bundle: kb_page
+default_langcode: und
+language_alterable: false

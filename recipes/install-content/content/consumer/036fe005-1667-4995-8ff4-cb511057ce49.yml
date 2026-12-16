@@ -2,7 +2,6 @@ _meta:
   version: '1.0'
   entity_type: consumer
   uuid: 036fe005-1667-4995-8ff4-cb511057ce49
-  default_langcode: en
 default:
   label:
     -

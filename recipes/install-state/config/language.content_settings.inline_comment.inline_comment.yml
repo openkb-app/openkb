@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - inline_comment
+id: inline_comment.inline_comment
+target_entity_type_id: inline_comment
+target_bundle: inline_comment
+default_langcode: und
+language_alterable: false

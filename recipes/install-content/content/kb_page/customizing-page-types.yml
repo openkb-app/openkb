@@ -3,7 +3,6 @@ _meta:
   entity_type: node
   uuid: 89dd5028-2b2d-5292-8a53-476b3c3bb61e
   bundle: kb_page
-  default_langcode: en
   depends:
     0309780f-4ed8-5116-9778-d38b97adaea3: openkb_space
     2323ab5c-5489-52da-ac0c-0bbb5e646fb1: taxonomy_term
@@ -41,7 +40,7 @@ default:
   path:
     -
       alias: /openkb-user-guide/customizing-page-types
-      langcode: en
+      langcode: und
       # Pinned (pathauto=0): the alias is the address the guide's own links
       # point at, so it may not drift with a retitling.
       pathauto: 0
