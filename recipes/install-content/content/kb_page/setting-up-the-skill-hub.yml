@@ -87,19 +87,19 @@ default:
         The text goes into your agent's **custom instructions**: the instructions it reads in every conversation, often called its system prompt. Not into a single chat message, and not into OpenKB. Where those are depends on the agent: {#b-f332f1b0}
 
         ::block{#b-0c2ba000}
-        | Agent          | Where to add the text                                                                                                                                                                                            |
-        | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-        | claude.ai      | Settings, the "Instructions" field (under "Personalization" or "Your Claude", depending on the app's version). Tested.                                                                                           |
-        | ChatGPT        | Settings → Personalization → Custom instructions.                                                                                                                                                                |
-        | Claude Code    | The file `~/.claude/CLAUDE.md` in your home folder, which Claude Code reads in every project.                                                                                                                    |
-        | GitHub Copilot | Your personal instructions in Copilot Chat on github.com (profile picture → "Personal instructions"). They apply on the GitHub website only. For a repository: the file `.github/copilot-instructions.md` in it. |
-        | Grok Build     | Terminal app: a rules file in the folder `~/.grok/`; `grok inspect` lists the rules files it reads. Desktop app: its own rules page, see [its docs](https://docs.grok.com/build/agents-window/rules).            |
-        | OpenCode       | The file `~/.config/opencode/AGENTS.md`.                                                                                                                                                                         |
-        | Codex CLI      | The file `~/.codex/AGENTS.md`, or `AGENTS.md` in the folder `CODEX_HOME` names.                                                                                                                                  |
-        | Gemini CLI     | The file `~/.gemini/GEMINI.md`.                                                                                                                                                                                  |
+        | Agent                          | Where to add the text                                                                                                                                                                                                                  |
+        | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+        | [claude.ai](https://claude.ai) | Settings, the "Instructions" field (under "Personalization" or "Your Claude", depending on the app's version).                                                                                                                         |
+        | ChatGPT                        | Settings → Personalization → Custom instructions.                                                                                                                                                                                      |
+        | Claude Code                    | The file `~/.claude/CLAUDE.md` in your home folder, which Claude Code reads in every project.                                                                                                                                          |
+        | GitHub Copilot                 | Your personal instructions in Copilot Chat on [github.com](https://github.com) (profile picture → "Personal instructions"). They apply on the GitHub website only. For a repository: the file `.github/copilot-instructions.md` in it. |
+        | Grok Build                     | Terminal app: a rules file in the folder `~/.grok/`; `grok inspect` lists the rules files it reads. Desktop app: its own rules page, see [its docs](https://docs.grok.com/build/agents-window/rules).                                  |
+        | OpenCode                       | The file `~/.config/opencode/AGENTS.md`.                                                                                                                                                                                               |
+        | Codex CLI                      | The file `~/.codex/AGENTS.md`, or `AGENTS.md` in the folder `CODEX_HOME` names.                                                                                                                                                        |
+        | Gemini CLI                     | The file `~/.gemini/GEMINI.md`.                                                                                                                                                                                                        |
         ::
 
-        Only claude.ai is tested. For the others, add the text as above and check it, as below. Create the file if it does not exist. {#b-32c662d1}
+        Create the file if it does not exist. {#b-32c662d1}
 
         For a team repository, the repository's instructions file, such as `AGENTS.md`, can say that the team's skills are in OpenKB. It reaches everyone who works in the repository, but only there. Your own custom instructions stay the main place. {#b-62968a00}
 
