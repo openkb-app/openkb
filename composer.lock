@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "57614aca63554f2d71c13aebe7e59f34",
+    "content-hash": "1c2a87bd8a7cc049a1a29615f6a541e7",
     "packages": [
         {
             "name": "ahmaadkhader/pdf-to-html",
@@ -4873,9 +4873,10 @@
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/openkb.git",
-                "reference": "a7113b50d46cd46e68f008432dd3ecf333762154"
+                "reference": "4eefd4c02f2c80a792fb1e5b06a875c902fafe12"
             },
             "require": {
+                "drupal/administerusersbyrole": "^3.6.0",
                 "drupal/ai": "^1.5.3",
                 "drupal/ai_file_to_text": "^1.0.1",
                 "drupal/ai_vdb_provider_opensearch": "1.1.0-alpha2",
@@ -4966,7 +4967,7 @@
             "support": {
                 "source": "https://github.com/openkb-app/openkb"
             },
-            "time": "2026-12-15T17:26:21+00:00"
+            "time": "2026-12-16T07:40:57+00:00"
         },
         {
             "name": "drupal/pathauto",
