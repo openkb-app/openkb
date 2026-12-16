@@ -134,11 +134,6 @@ config:
   # refuse the difference instead.
   strict: false
   actions:
-    administerusersbyrole.settings:
-      simpleConfigUpdate:
-        roles:
-          site_manager: safe
-          collab_server: unsafe
     ai.settings:
       simpleConfigUpdate:
         prompt_logging: false
@@ -327,8 +322,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              c21cde76-b7d2-42f6-b882-31219f5580b5:
-                uuid: c21cde76-b7d2-42f6-b882-31219f5580b5
+              111d6bc6-b304-4cbc-9f48-7f29117009c8:
+                uuid: 111d6bc6-b304-4cbc-9f48-7f29117009c8
                 region: content
                 configuration:
                   id: navigation_dashboard
