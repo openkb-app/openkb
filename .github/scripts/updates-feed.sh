@@ -16,9 +16,11 @@ set -euo pipefail
 repo=${1:?usage: updates-feed.sh <owner/repo>}
 
 # The version a compose file pins for <image>, e.g. `mariadb:11.4.14` → 11.4.14.
+# Only `image:` lines count: `http://opensearch:9200` is a URL, not a pin.
 pinned_version() {
   local compose=$1 image=$2
-  grep -oE "[-_./a-z]*${image}:[0-9][0-9.]*" <<< "$compose" | head -1 | sed 's/.*://' || true
+  grep -E '^[[:space:]]*image:' <<< "$compose" \
+    | grep -oE "[-_./a-z]*${image}:[0-9][0-9.]*" | head -1 | sed 's/.*://' || true
 }
 
 entries=()
