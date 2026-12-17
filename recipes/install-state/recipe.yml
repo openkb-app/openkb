@@ -371,8 +371,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              01dc9a71-a9fc-420b-a16f-7e403ecc95fc:
-                uuid: 01dc9a71-a9fc-420b-a16f-7e403ecc95fc
+              80d6b07e-24d8-49d5-a3a0-700ee4cf1f8c:
+                uuid: 80d6b07e-24d8-49d5-a3a0-700ee4cf1f8c
                 region: content
                 configuration:
                   id: navigation_dashboard
@@ -456,6 +456,9 @@ config:
           - agent_read
           - agent_write
         unclaimed_retention: 604800
+    system.date:
+      simpleConfigUpdate:
+        first_day: 1
     system.file:
       simpleConfigUpdate:
         allow_insecure_uploads: false
