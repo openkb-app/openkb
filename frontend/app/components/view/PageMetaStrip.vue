@@ -42,12 +42,12 @@ const emit = defineEmits<{
   editField: [key: string]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const changedMs = computed(() => changedToMs(props.changed))
 
 const now = useKbNow()
 
-const updatedLabel = computed(() => lastUpdatedLabel(changedMs.value, now.value))
+const updatedLabel = computed(() => lastUpdatedLabel(changedMs.value, now.value, locale.value, t('time.justNow')))
 const updatedTitle = computed(() => absoluteDate(changedMs.value) ?? undefined)
 
 // The `.md` link opens the page as OKF Markdown, the copy takes the same text.

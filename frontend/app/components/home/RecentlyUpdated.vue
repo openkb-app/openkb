@@ -13,8 +13,13 @@ withDefaults(defineProps<{
   showSpace?: boolean
 }>(), { showSpace: true })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const now = useKbNow()
+
+/** A page's last-updated label, in the UI language. */
+function updatedLabel(changed: number): string | null {
+  return lastUpdatedLabel(changed || null, now.value, locale.value, t('time.justNow'))
+}
 </script>
 
 <template>
@@ -46,11 +51,11 @@ const now = useKbNow()
             {{ t('home.recent.inSpace', { space: page.space.name }) }}
           </span>
           <span
-            v-if="lastUpdatedLabel(page.changed || null, now)"
+            v-if="updatedLabel(page.changed)"
             class="ml-auto shrink-0 text-[11px] text-dimmed"
             :title="absoluteDate(page.changed || null) ?? undefined"
           >
-            {{ lastUpdatedLabel(page.changed || null, now) }}
+            {{ updatedLabel(page.changed) }}
           </span>
         </NuxtLink>
       </li>

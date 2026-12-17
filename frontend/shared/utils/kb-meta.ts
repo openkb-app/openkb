@@ -44,18 +44,22 @@ const DAY = 24 * HOUR
 const WEEK = 7 * DAY
 
 /**
- * Coarse "last updated" label — minutes to months.
+ * Coarse "last updated" label — minutes to months — in the UI language.
  *
  * Buckets come from the plain epoch difference, never from calendar fields, so
  * the server-rendered string and the hydrating client agree regardless of their
  * respective time zones.
+ *
+ * @param locale
+ *   The UI locale, e.g. `de`.
+ * @param justNow
+ *   The UI's own word for under a minute ago.
  */
-export function lastUpdatedLabel(ms: number | null, nowMs: number): string | null {
+export function lastUpdatedLabel(ms: number | null, nowMs: number, locale: string, justNow: string): string | null {
   if (ms === null) return null
   const diff = nowMs - ms
-  if (diff < 0) return 'just now'
-  if (diff < MINUTE) return 'just now'
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  if (diff < MINUTE) return justNow
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   if (diff < HOUR) return rtf.format(-Math.floor(diff / MINUTE), 'minute')
   if (diff < DAY) return rtf.format(-Math.floor(diff / HOUR), 'hour')
   if (diff < WEEK) return rtf.format(-Math.floor(diff / DAY), 'day')

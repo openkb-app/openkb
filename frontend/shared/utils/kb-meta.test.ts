@@ -51,21 +51,37 @@ describe('changedToMs', () => {
 describe('lastUpdatedLabel', () => {
   const now = 1785077569000
 
+  /** The label in English, as the English UI renders it. */
+  const en = (ms: number | null) => lastUpdatedLabel(ms, now, 'en', 'just now')
+
+  /** The label in German, as the German UI renders it. */
+  const de = (ms: number | null) => lastUpdatedLabel(ms, now, 'de', 'gerade eben')
+
   it('buckets from minutes up to months', () => {
-    expect(lastUpdatedLabel(now - 30_000, now)).toBe('just now')
-    expect(lastUpdatedLabel(now - 5 * 60_000, now)).toBe('5 minutes ago')
-    expect(lastUpdatedLabel(now - 3 * 3_600_000, now)).toBe('3 hours ago')
-    expect(lastUpdatedLabel(now - 2 * 86_400_000, now)).toBe('2 days ago')
-    expect(lastUpdatedLabel(now - 3 * 7 * 86_400_000, now)).toBe('3 weeks ago')
-    expect(lastUpdatedLabel(now - 200 * 86_400_000, now)).toBe('6 months ago')
+    expect(en(now - 30_000)).toBe('just now')
+    expect(en(now - 5 * 60_000)).toBe('5 minutes ago')
+    expect(en(now - 3 * 3_600_000)).toBe('3 hours ago')
+    expect(en(now - 2 * 86_400_000)).toBe('2 days ago')
+    expect(en(now - 3 * 7 * 86_400_000)).toBe('3 weeks ago')
+    expect(en(now - 200 * 86_400_000)).toBe('6 months ago')
+  })
+
+  it('speaks the UI language', () => {
+    expect(de(now - 30_000)).toBe('gerade eben')
+    expect(de(now - 5 * 60_000)).toBe('vor 5 Minuten')
+    expect(de(now - 3_600_000)).toBe('vor 1 Stunde')
+    expect(de(now - 2 * 86_400_000)).toBe('vorgestern')
+    expect(de(now - 3 * 7 * 86_400_000)).toBe('vor 3 Wochen')
+    expect(de(now - 200 * 86_400_000)).toBe('vor 6 Monaten')
   })
 
   it('reads a clock that runs behind as "just now" rather than the future', () => {
-    expect(lastUpdatedLabel(now + 60_000, now)).toBe('just now')
+    expect(en(now + 60_000)).toBe('just now')
+    expect(de(now + 60_000)).toBe('gerade eben')
   })
 
   it('has no label without a timestamp', () => {
-    expect(lastUpdatedLabel(null, now)).toBeNull()
+    expect(en(null)).toBeNull()
   })
 })
 

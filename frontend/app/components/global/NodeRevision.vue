@@ -11,7 +11,7 @@ import { revisionMarkers, type RevisionProps } from '../../utils/revision-histor
 import { stateLabel } from '#shared/utils/moderation'
 
 const props = defineProps<RevisionProps>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const markers = computed(() => revisionMarkers(t, props))
 const stateText = computed(() => stateLabel(props.state))
@@ -23,7 +23,7 @@ const createdMs = computed(() => {
 
 // The app's own last-updated vocabulary; the exact moment is in the tooltip.
 const now = useKbNow()
-const whenLabel = computed(() => lastUpdatedLabel(createdMs.value, now.value))
+const whenLabel = computed(() => lastUpdatedLabel(createdMs.value, now.value, locale.value, t('time.justNow')))
 const whenTitle = computed(() => absoluteDateTime(createdMs.value) ?? undefined)
 </script>
 
