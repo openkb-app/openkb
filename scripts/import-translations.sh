@@ -3,8 +3,9 @@
 # Imports openKB's own texts: translations/<langcode>.po for each language the
 # site has. Invoked by site-install.sh and site-update.sh.
 #
-#  - Only strings nobody customized change: a text a site changed in the
-#    interface translation UI stays.
+#  - openKB's texts always win: imported as customized, over every existing
+#    translation. locale's updates from localize.drupal.org keep customized
+#    strings, and a site's own changes in the UI are not kept.
 #  - locale writes the strings of config texts (mail templates) as config
 #    translations.
 #  - A language without a file, and a site without locale, get nothing.
@@ -30,5 +31,5 @@ for file in translations/*.po; do
     continue
   fi
   echo "Importing $file..."
-  $DRUSH locale:import "$langcode" "$PWD/$file" --type=not-customized --override=not-customized
+  $DRUSH locale:import "$langcode" "$PWD/$file" --type=customized --override=all
 done

@@ -22,7 +22,8 @@
 #    The `admin` password comes from ADMIN_PASSWORD, or is generated and
 #    printed,
 #  - openKB's own texts for the site's languages (scripts/import-translations.sh;
-#    --init gets them from scripts/site-update.sh),
+#    --init gets them from scripts/site-update.sh); the installer imports
+#    Drupal's from localize.drupal.org,
 #  - wire the frontend URL: the comark search processor resolves the Nuxt
 #    sidecar from it at index time,
 #  - install-content where the image ships it: the entities every site starts
