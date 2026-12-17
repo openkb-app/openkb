@@ -211,7 +211,7 @@ services:
   # volatile-lru evicts cache items (all carry a TTL), never the tag
   # invalidation counters: losing one makes invalidated items valid again.
   valkey:
-    image: ${OPENKB_VALKEY_IMAGE:-valkey/valkey:9.2.1-alpine}
+    image: ${OPENKB_VALKEY_IMAGE:-valkey/valkey:9.2.2-alpine}
     << : *container-defaults
     command:
       - valkey-server
