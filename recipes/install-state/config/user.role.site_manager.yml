@@ -13,6 +13,7 @@ dependencies:
     - key
     - navigation
     - node
+    - openkb_language
     - openkb_schema
     - openkb_space
     - system
@@ -38,6 +39,7 @@ permissions:
   - 'administer kb page types'
   - 'administer keys'
   - 'cancel users by role'
+  - 'configure site languages'
   - 'create terms in kb_tags'
   - 'create users'
   - 'delete terms in kb_tags'

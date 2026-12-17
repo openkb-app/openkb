@@ -1,0 +1,13 @@
+display:
+  default:
+    display_title: Standard
+    display_options:
+      fields:
+        label:
+          label: Name
+        uid:
+          label: Eigentümer
+        changed:
+          label: Geändert
+  block_1:
+    display_title: Block

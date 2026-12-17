@@ -1,0 +1,104 @@
+label: 'Inhaltsblöcke des Dashboards'
+description: 'Listen von Inhalten, die sich auf den aktuellen Benutzer beziehen und im Dashboard verwendet werden sollen.'
+display:
+  default:
+    display_title: Standard
+    display_options:
+      title: 'Mein neuester Inhalt'
+      fields:
+        title:
+          label: Titel
+          separator: ', '
+        type:
+          label: Inhaltstyp
+          separator: ', '
+        changed:
+          label: 'Letzte Aktualisierung'
+          settings:
+            future_format: 'in @interval'
+            past_format: 'vor @interval'
+          separator: ', '
+      exposed_form:
+        options:
+          submit_button: Filter
+          reset_button_label: Zurücksetzen
+          exposed_sorts_label: 'Sortieren nach'
+          sort_asc_label: Aufsteigend
+          sort_desc_label: Absteigend
+      empty:
+        area_text_custom:
+          content: 'Sie haben noch keine Inhalte verfasst.'
+      sorts:
+        changed:
+          expose:
+            label: Geändert
+      arguments:
+        uid:
+          exception:
+            title: Alle
+      use_more_text: 'Alle Inhalte anzeigen'
+      link_url: /admin/content
+  block_edited_content:
+    display_title: 'Bearbeiteter Inhaltsblock'
+    display_options:
+      title: 'Inhalt, den ich kürzlich bearbeitet habe'
+      empty:
+        area_text_custom:
+          content: 'Sie haben keinen Inhalt bearbeitet.'
+      arguments:
+        revision_uid:
+          exception:
+            title: Alle
+        uid:
+          exception:
+            title: Alle
+      display_description: 'Vom aktuellen Benutzer bearbeiteter Inhalt.'
+      display_comment: 'Block von Inhalten anderer Autoren, die vom aktuellen Benutzer bearbeitet wurden, um im Dashboard verwendet zu werden.'
+      block_description: 'Vom aktuellen Benutzer bearbeiteter Inhalt'
+      block_category: Inhaltsverwaltung
+  block_own_drafts:
+    display_title: 'Block für Entwürfe'
+    display_options:
+      title: 'Meine Entwürfe'
+      empty:
+        area_text_custom:
+          content: 'Sie haben keine ausstehenden Entwürfe.'
+      display_description: 'Entwürfe des aktuellen Benutzers.'
+      display_comment: 'Block der unveröffentlichten Inhalte des aktuellen Benutzers, der im Dashboard verwendet werden soll.'
+      block_description: 'Die Entwürfe des aktuellen Benutzers'
+      block_category: Inhaltsverwaltung
+  block_own_recent_content:
+    display_title: 'Block mit aktuellen Inhalten'
+    display_options:
+      display_description: 'Aktuelle Inhalte des aktuellen Benutzers.'
+      display_comment: 'Block von Inhalten, die der aktuelle Benutzer veröffentlicht hat und die im Dashboard verwendet werden sollen.'
+      block_description: 'Inhalt des aktuellen Benutzers'
+      block_category: Inhaltsverwaltung
+  block_site_content:
+    display_title: 'Inhalt der Website'
+    display_options:
+      title: 'Inhalt der Website'
+      fields:
+        node_bulk_form:
+          action_title: Aktion
+        title:
+          label: Titel
+          separator: ', '
+        type:
+          label: Inhaltstyp
+          separator: ', '
+        changed:
+          label: Aktualisiert
+          separator: ', '
+        name:
+          label: Autor
+          separator: ', '
+      filters:
+        title:
+          expose:
+            label: Suchen
+        type:
+          expose:
+            label: Inhaltstyp
+      block_description: 'Inhalt der Website'
+      block_category: Inhaltsverwaltung
