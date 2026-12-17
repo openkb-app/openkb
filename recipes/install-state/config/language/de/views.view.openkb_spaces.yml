@@ -1,0 +1,33 @@
+display:
+  default:
+    display_title: Standard
+    display_options:
+      fields:
+        views_bulk_operations_bulk_form:
+          action_title: Aktion
+          selected_actions:
+            -
+              preconfiguration:
+                label_override: Aktivieren
+            -
+              preconfiguration:
+                label_override: Deaktivieren
+        label:
+          label: Name
+        managers_target_id:
+          separator: ', '
+        created:
+          label: Erstellt
+        status:
+          label: Status
+        operations:
+          label: Aktionen
+      filters:
+        label:
+          expose:
+            label: Titel
+      exposed_form:
+        options:
+          submit_button: Filter
+  page_1:
+    display_title: Seite

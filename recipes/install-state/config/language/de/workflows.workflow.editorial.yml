@@ -1,0 +1,10 @@
+label: Editorial
+type_settings:
+  states:
+    draft:
+      label: Entwurf
+    published:
+      label: Veröffentlicht
+  transitions:
+    publish:
+      label: Veröffentlichen

@@ -3,6 +3,7 @@ status: true
 dependencies:
   config:
     - filter.format.restricted_html
+    - rest.resource.lupus_decoupled_site_info
     - rest.resource.rest_menu_item
   module:
     - filter
@@ -14,5 +15,6 @@ weight: 0
 is_admin: false
 permissions:
   - 'access content'
+  - 'restful get lupus_decoupled_site_info'
   - 'restful get rest_menu_item'
   - 'use text format restricted_html'

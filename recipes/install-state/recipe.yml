@@ -53,6 +53,7 @@ install:
   - layout_builder
   - layout_discovery
   - link
+  - locale
   - lupus_ce_renderer
   - lupus_decoupled
   - lupus_decoupled_ce_api
@@ -82,6 +83,7 @@ install:
   - openkb_files
   - openkb_invite
   - openkb_jsonapi
+  - openkb_language
   - openkb_mail
   - openkb_mail_theme
   - openkb_revision
@@ -96,7 +98,6 @@ install:
   - openkb_user
   - openkb_workflow
   - options
-  - page_cache
   - path
   - path_alias
   - pathauto
@@ -198,12 +199,40 @@ config:
         negate: false
         roles:
           authenticated: authenticated
+    language.entity.de:
+      createIfNotExists:
+        langcode: en
+        status: true
+        dependencies: {  }
+        id: de
+        label: German
+        direction: ltr
+        weight: 1
+        locked: false
+    language.types:
+      simpleConfigUpdate:
+        all:
+          - language_interface
+          - language_content
+          - language_url
+        configurable:
+          - language_interface
+        negotiation:
+          language_content:
+            enabled:
+              language-interface: 0
+          language_url:
+            enabled:
+              language-url: 0
+              language-url-fallback: 1
+          language_interface:
+            enabled:
+              openkb-locale-cookie: -10
+              language-selected: 0
     lupus_decoupled_site_info.settings:
       simpleConfigUpdate:
         expose:
           - 'system.site:name'
-          - 'system.site:slogan'
-          - 'system.site:mail'
         permissions:
           - 'create openkb_space'
           - 'create kb_page content'
@@ -328,8 +357,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              dc438218-f5f1-4777-a475-dcf902bcc01c:
-                uuid: dc438218-f5f1-4777-a475-dcf902bcc01c
+              d0cf3b8c-cd3c-496d-ba99-5f2feb4b4862:
+                uuid: d0cf3b8c-cd3c-496d-ba99-5f2feb4b4862
                 region: content
                 configuration:
                   id: navigation_dashboard
@@ -473,6 +502,7 @@ config:
     user.role.anonymous:
       grantPermissions:
         - 'access content'
+        - 'restful get lupus_decoupled_site_info'
         - 'restful get rest_menu_item'
         - 'use text format restricted_html'
     user.role.authenticated:
@@ -535,6 +565,7 @@ config:
         - 'administer kb page types'
         - 'administer keys'
         - 'cancel users by role'
+        - 'configure site languages'
         - 'create terms in kb_tags'
         - 'create users'
         - 'delete terms in kb_tags'

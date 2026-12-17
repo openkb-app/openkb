@@ -1,0 +1,16 @@
+display:
+  default:
+    display_title: Standard
+    display_options:
+      fields:
+        name:
+          label: Name
+        login:
+          label: 'Letzte Anmeldung'
+  block_new:
+    display_options:
+      fields:
+        name:
+          label: Name
+        created:
+          label: 'Mitglied seit'
