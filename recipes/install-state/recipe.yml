@@ -229,6 +229,20 @@ config:
             enabled:
               openkb-locale-cookie: -10
               language-selected: 0
+    locale.settings:
+      simpleConfigUpdate:
+        cache_strings: true
+        translate_english: false
+        javascript:
+          directory: languages
+        translation:
+          use_source: remote_and_local
+          default_filename: '%project-%version.%language.po'
+          default_server_pattern: 'https://ftp.drupal.org/files/translations/%core/%project/%project-%version.%language.po'
+          overwrite_customized: false
+          overwrite_not_customized: true
+          update_interval_days: 7
+          import_enabled: true
     lupus_decoupled_site_info.settings:
       simpleConfigUpdate:
         expose:
@@ -357,8 +371,8 @@ config:
                   icon_class: help
                 weight: -2
                 additional: {  }
-              d0cf3b8c-cd3c-496d-ba99-5f2feb4b4862:
-                uuid: d0cf3b8c-cd3c-496d-ba99-5f2feb4b4862
+              01dc9a71-a9fc-420b-a16f-7e403ecc95fc:
+                uuid: 01dc9a71-a9fc-420b-a16f-7e403ecc95fc
                 region: content
                 configuration:
                   id: navigation_dashboard
