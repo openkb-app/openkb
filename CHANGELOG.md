@@ -128,6 +128,14 @@
 
 - Describe the in-app profile form in UserMenu. ([cfbe27b](https://github.com/openkb-app/openkb/commit/cfbe27b2b27934c700ee4946d0e063c9bdcc7c6f))
 
+### Image revision r1 (2026-12-18)
+
+**Security release.**
+
+Rebuilt on newer images; nothing else changed.
+
+- `dunglas/frankenphp:1.14.1-php8.4-alpine` (`17810f101de4`) → `dunglas/frankenphp:1.14.2-php8.4-alpine` (`31081c3d0c62`)
+
 ## [1.0.0-beta5](https://github.com/openkb-app/openkb/compare/v1.0.0-beta4...v1.0.0-beta5) - 2026-11-27
 
 ### Features
