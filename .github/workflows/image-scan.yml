@@ -1,11 +1,11 @@
 # Daily checks of the images, each a job that fails on findings:
 # - `scan`: the published `openkb-drupal` and `openkb-frontend`, each at `1.x`
 #   and at the newest release, for fixed HIGH and CRITICAL vulnerabilities and
-#   for secrets. Findings: a table per image in the run summary, and SARIF in
-#   code scanning.
+#   for secrets. Findings: one line each and a total in the job log, a table
+#   per image in the run summary, and SARIF in code scanning.
 # - `base images`: the FrankenPHP and Node pins of `1.x` against upstream
-#   security releases, which Trivy does not see. Findings: a table in the run
-#   summary; dependabot brings the bump.
+#   security releases, which Trivy does not see. Findings: a table in the job
+#   log and the run summary; dependabot brings the bump.
 #
 # The red run is the alert, posted to Slack by the GitHub app's subscription to
 # this workflow.
@@ -95,10 +95,18 @@ jobs:
           sarif_file: trivy.sarif
           category: ${{ matrix.image }}-${{ matrix.tag == '1.x' && '1.x' || 'release' }}
 
+      # One line per finding in the job log, then the total.
       - name: Fail on findings
         run: |
+          jq -r --arg image "$IMAGE" '
+            (.Results[]? | .Vulnerabilities[]?
+              | "\($image) \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) \(.Severity) \(.VulnerabilityID)"),
+            (.Results[]? | .Target as $target | .Secrets[]?
+              | "\($image) secret \(.RuleID) \(.Severity) \($target):\(.StartLine)")
+          ' trivy.json
           count=$(jq '[.Results[]? | (.Vulnerabilities // []) + (.Secrets // []) | .[]] | length' trivy.json)
-          [ "$count" = 0 ] || { echo "$IMAGE: $count findings, listed in the run summary." >&2; exit 1; }
+          echo "$IMAGE: $count findings."
+          [ "$count" = 0 ] || exit 1
 
   # - FrankenPHP: its advisories are repository advisories on php/frankenphp,
   #   and the binary carries no `github.com/dunglas/frankenphp` version.
@@ -156,5 +164,6 @@ jobs:
               echo "| --- | --- | --- | --- |"
               printf '%s\n' "${rows[@]}"
             fi
-          } >> "$GITHUB_STEP_SUMMARY"
-          [ "${#rows[@]}" = 0 ] || { echo "Base images: ${#rows[@]} upstream security fixes newer than the pins, listed in the run summary." >&2; exit 1; }
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Base images: ${#rows[@]} upstream security fixes newer than the pins."
+          [ "${#rows[@]}" = 0 ] || exit 1
