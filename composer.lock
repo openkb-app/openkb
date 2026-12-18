@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "423a29695aa33190b15e5170cb951ef0",
+    "content-hash": "7a0d7f3ea8aab43741305184e772b4c7",
     "packages": [
         {
             "name": "ahmaadkhader/pdf-to-html",
@@ -20694,7 +20694,7 @@
     "platform": {},
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.4.28"
+        "php": "8.4.29"
     },
     "plugin-api-version": "2.11.0"
 }
