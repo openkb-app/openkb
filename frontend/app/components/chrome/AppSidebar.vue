@@ -29,8 +29,6 @@ const roster = computed<KbSpaceTree | null>(() => (activeSpace.value
   ? trees.value.find(group => group.space.id === activeSpace.value!.id) ?? null
   : null))
 
-const spaceMenuOpen = ref(false)
-
 /** A row of the shared menu; the sidebar applies the pick by navigating. */
 function openSpace(slug: string | null) {
   return slug ? navigateTo(`/${slug}`) : undefined
@@ -44,15 +42,14 @@ const pointerOver = ref(false)
 const focusWithin = ref(false)
 
 // A menu or dialog in the rail renders its content outside it, so the rail
-// stays open for as long as one is on screen. The space popover is this
-// component's own; the rest register through the hold.
+// stays open for as long as one is on screen. Each registers through the hold.
 const menuHolds = ref(0)
 provide(railHoldKey, (held: boolean) => {
   menuHolds.value += held ? 1 : -1
 })
 
 const railOpen = computed(() => collapsed.value
-  && (pointerOver.value || focusWithin.value || spaceMenuOpen.value || menuHolds.value > 0))
+  && (pointerOver.value || focusWithin.value || menuHolds.value > 0))
 
 /**
  * What the slots render. Takes the slot's own flag, never the ref: the mobile
@@ -180,9 +177,10 @@ watch(collapsed, endVisit)
             <UIcon name="i-lucide-folders" class="size-4 text-dimmed" />
           </span>
 
+          <!-- Open state stays per instance: the sidebar renders this slot
+               twice, in the desktop rail and in the mobile drawer. -->
           <div class="min-w-0 flex-1">
             <SpaceMenu
-              v-model:open="spaceMenuOpen"
               :selected="activeSlug"
               @select="openSpace"
             >

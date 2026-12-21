@@ -33,6 +33,9 @@ const emit = defineEmits<{ (e: 'select', slug: string | null): void }>()
 
 const open = defineModel<boolean>('open', { default: false })
 
+// In the collapsed sidebar rail, the rail stays expanded while the menu is open.
+useRailHold(open)
+
 const { t } = useI18n()
 
 const { spaces } = useSpaces()
