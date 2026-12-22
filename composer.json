@@ -48,7 +48,7 @@
         "drupal/services_env_parameter": "^1.4.0",
         "drupal/trash": "^3.1.1",
         "drush/drush": "^13.8.0",
-        "league/commonmark": "^2.10.9",
+        "league/commonmark": "^2.11.1",
         "symfony/filesystem": "^7.4.27",
         "symfony/http-foundation": "^7.4.27",
         "symfony/http-kernel": "^7.4.27",
