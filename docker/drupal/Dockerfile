@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # openkb-drupal: FrankenPHP serving Drupal on :8080, plus drush and composer.
 
-FROM dunglas/frankenphp:1.14.2-php8.4-alpine@sha256:31081c3d0c628a22b6cb50a9ec1424aa9e8087d2079a680fc3c214dc7893634a AS base
+FROM dunglas/frankenphp:1.14.3-php8.4-alpine@sha256:45a172ce53969810c6812369ccfe22b9a8d5a1b82edee8e8d7eb09b5f523eeaf AS base
 
 # poppler-utils: AI File to Text reads PDFs with its pdftotext, in far less
 # PHP memory than its PHP parser takes.
